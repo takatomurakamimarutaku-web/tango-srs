@@ -258,6 +258,7 @@ export const fr: Messages = {
   backupErrVersion: 'Sauvegarde créée par une version plus récente. Mettez l’app à jour puis réessayez',
   backupErrInvalid: 'Sauvegarde endommagée ({where}). Rien n’a été modifié',
   backupErrDuplicate: 'Identifiant en double dans la sauvegarde ({where}). Rien n’a été modifié',
+  backupErrDeck: 'La sauvegarde fait référence à un paquet inexistant ({where}). Rien n’a été modifié',
   backupErrRead: 'Impossible de lire le fichier',
   resetSeed: 'Revenir aux données initiales',
   resetSeedHelp: 'Remet mots, chapitres et historique à l’état initial. Les réglages sont conservés',

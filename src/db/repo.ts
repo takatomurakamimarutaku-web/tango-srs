@@ -1,22 +1,47 @@
 // アプリのデータの読み書き。
 import { type YMD } from '../core/date';
+import { defaultDeck, resolveActiveDeckId, sortDecks } from '../core/deck';
 import { countQuotaReviews } from '../core/srs';
 import { normalizeSettings } from '../core/settings';
-import { type Chapter, type ReviewLog, type Settings, type Word } from '../core/types';
-import { reqToPromise, txDone } from './idb';
+import { type Chapter, type Deck, type ReviewLog, type Settings, type Word } from '../core/types';
+import { ACTIVE_DECK_KEY, reqToPromise, txDone } from './idb';
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-export async function getAll<T>(db: IDBDatabase, store: 'words' | 'chapters' | 'reviewLogs'): Promise<T[]> {
+export async function getAll<T>(db: IDBDatabase, store: 'decks' | 'words' | 'chapters' | 'reviewLogs'): Promise<T[]> {
   const tx = db.transaction(store, 'readonly');
   return reqToPromise(tx.objectStore(store).getAll() as IDBRequest<T[]>);
 }
 
 export const getWords = (db: IDBDatabase) => getAll<Word>(db, 'words');
 export const getChapters = (db: IDBDatabase) => getAll<Chapter>(db, 'chapters');
+
+/** 単語帳を並び順で返す。 */
+export async function getDecks(db: IDBDatabase): Promise<Deck[]> {
+  return sortDecks(await getAll<Deck>(db, 'decks'));
+}
+
+/**
+ * 開いている単語帳の id。保存されている id が無い・消えているときは先頭の単語帳にして保存し直す。
+ * 単語帳が1冊も無いとき(通常は起きない)は既定の単語帳を作る。
+ */
+export async function getActiveDeckId(db: IDBDatabase, nowIso: string = new Date().toISOString()): Promise<string> {
+  const tx = db.transaction(['decks', 'meta'], 'readwrite');
+  const decks = (await reqToPromise(tx.objectStore('decks').getAll())) as Deck[];
+  const stored = ((await reqToPromise(tx.objectStore('meta').get(ACTIVE_DECK_KEY))) as { value?: unknown } | undefined)?.value;
+  let id = resolveActiveDeckId(decks, stored);
+  if (id == null) {
+    const d = defaultDeck(nowIso);
+    tx.objectStore('decks').put(d);
+    id = d.id;
+  }
+  if (id !== stored) tx.objectStore('meta').put({ key: ACTIVE_DECK_KEY, value: id });
+  await txDone(tx);
+  return id;
+}
 
 export async function getSettings(db: IDBDatabase): Promise<Settings> {
   const tx = db.transaction('settings', 'readonly');

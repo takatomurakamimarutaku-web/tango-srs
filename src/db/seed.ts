@@ -1,5 +1,6 @@
 // 初回起動時に vocab_seed.json を IndexedDB に取り込む。2回目以降は取り込まない。
 import { isYmd } from '../core/date';
+import { DEFAULT_DECK_ID } from '../core/deck';
 import type { Chapter, Word } from '../core/types';
 import { reqToPromise, txDone } from './idb';
 
@@ -7,18 +8,18 @@ export type SeedFile = {
   schemaVersion: number;
   source?: string;
   levels?: number[];
-  chapters: Chapter[];
-  words: Array<Omit<Word, 'updatedAt'> & { updatedAt?: string }>;
+  chapters: Array<Omit<Chapter, 'deckId'>>;
+  words: Array<Omit<Word, 'updatedAt' | 'deckId'> & { updatedAt?: string }>;
 };
 
 export const SEED_FLAG_KEY = 'seedImported';
 
-/** 初期データを検証し、アプリの Word 形式に整える。 */
+/** 初期データを検証し、アプリの Word 形式に整える。初期データは既定の単語帳に入れる。 */
 export function prepareSeed(seed: SeedFile, nowIso: string): { chapters: Chapter[]; words: Word[] } {
   if (!seed || !Array.isArray(seed.words) || !Array.isArray(seed.chapters)) {
     throw new Error('初期データの形式が正しくありません');
   }
-  const chapters = seed.chapters.map((c, i) => ({ id: c.id, name: c.name, order: c.order ?? i }));
+  const chapters: Chapter[] = seed.chapters.map((c, i) => ({ id: c.id, deckId: DEFAULT_DECK_ID, name: c.name, order: c.order ?? i }));
   const words: Word[] = seed.words.map((w) => {
     if (!w.id || !w.word || typeof w.meaning !== 'string') {
       throw new Error(`初期データの単語が不正です: ${JSON.stringify(w).slice(0, 80)}`);
@@ -26,6 +27,7 @@ export function prepareSeed(seed: SeedFile, nowIso: string): { chapters: Chapter
     const nextDue = w.mastered ? null : isYmd(w.nextDue) ? w.nextDue : null;
     return {
       ...w,
+      deckId: DEFAULT_DECK_ID,
       level: w.mastered ? null : w.level,
       lastReviewed: isYmd(w.lastReviewed) ? w.lastReviewed : null,
       nextDue,
