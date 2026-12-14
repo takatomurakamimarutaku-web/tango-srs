@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { getChapters, getWords, countReviewedOn } from '../db/repo';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
-import { mascotLine } from './mascot';
+import { firstTime, mascotLine } from './mascot';
 import { h, mount } from './dom';
 
 function stat(label: string, value: number, testId: string, extraClass = '') {
@@ -49,9 +49,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content' },
       ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
-      todayCount > 0
-        ? mascotLine('normal', t('mascotHelloFr'), t('mascotHomeDue', { count: todayCount }))
-        : mascotLine('happy', t('mascotOkFr'), t('mascotHomeDone')),
+      firstTime('welcome')
+        ? mascotLine('happy', t('mascotHelloFr'), t('mascotWelcome'))
+        : todayCount > 0
+          ? mascotLine('normal', t('mascotHelloFr'), t('mascotHomeDue', { count: todayCount }))
+          : stats.due > 0 && remaining === 0
+            ? mascotLine('think', t('mascotOkFr'), t('mascotHomeLimit', { limit: ctx.settings.dailyLimit }))
+            : mascotLine('happy', t('mascotBravoFr'), t('mascotHomeDone')),
       h(
         'section',
         { class: 'stats' },

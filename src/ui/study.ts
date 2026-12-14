@@ -5,8 +5,8 @@ import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
-import { moodForResult } from '../core/mascot';
-import { mascotLine } from './mascot';
+import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
+import { firstTime, mascotLine, updateMascot } from './mascot';
 
 type Result = { before: Word; after: Word; correct: boolean };
 
@@ -42,7 +42,21 @@ function gradeRow(label: string, answer: string, value: boolean | null, onSet: (
   );
 }
 
+function resultLine(tier: ResultTier): [string, string] {
+  if (tier === 'perfect') return [t('mascotPerfectFr'), t('mascotPerfect')];
+  if (tier === 'good') return [t('mascotGoodFr'), t('mascotGood')];
+  if (tier === 'ok') return [t('mascotOkTierFr'), t('mascotOkTier')];
+  return [t('mascotOkFr'), t('mascotLow')];
+}
+
+function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
+  const el = mascotLine(...args);
+  el.classList.add('mascot--tip');
+  return el;
+}
+
 export async function renderStudy(ctx: AppContext): Promise<void> {
+  let showHintTip: boolean | null = null;
   const today = ctx.today();
   const [words, chapters, reviewedToday] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countReviewedOn(ctx.db, today)]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
@@ -79,18 +93,29 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const correct = results.filter((r) => r.correct).length;
     const newlyMastered = results.filter((r) => r.after.mastered && !r.before.mastered).length;
     const wrong = results.filter((r) => !r.correct);
-    mount(
-      ctx.root,
-      header(null),
-      h(
-        'main',
-        { class: 'content', 'data-testid': 'summary' },
-        h('h1', null, t('resultTitle')),
-        (() => {
-          const mood = moodForResult(correct, results.length);
-          if (mood === 'happy') return mascotLine(mood, t('mascotGoodFr'), t('mascotGood'), true);
-          return mascotLine(mood, t('mascotOkFr'), mood === 'sad' ? t('mascotSad') : t('mascotOk'), true);
-        })(),
+    // 結果発表: 「結果発表〜!」→「ドゥルルル…」→ 正解数とヨコンのしぐさ。タップで飛ばせる
+    const tier = resultTier(correct, results.length);
+    const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
+    const reveal = h(
+      'div',
+      { class: 'result-reveal', 'data-testid': 'result-reveal' },
+      h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`),
+      h('p', { class: 'result-score__sub muted small' }, t('mascotScoreSub', { mastered: newlyMastered })),
+    );
+    const timers: number[] = [];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      timers.forEach((id) => clearTimeout(id));
+      updateMascot(mascot, poseForTier(tier), ...resultLine(tier));
+      reveal.classList.add('is-on');
+      rest.classList.add('is-on');
+      main.classList.remove('result-skip');
+    };
+    const rest = h(
+      'div',
+      { class: 'result-reveal' },
         h(
           'section',
           { class: 'stats' },
@@ -109,9 +134,22 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
               ),
             ]
           : null,
-      ),
-      h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
     );
+    const main = h(
+      'main',
+      { class: 'content result-skip', 'data-testid': 'summary', 'data-tier': tier, onclick: finish, 'aria-label': t('mascotTapSkip') },
+      h('h1', null, t('resultTitle')),
+      mascot,
+      reveal,
+      rest,
+    );
+    mount(ctx.root, header(null), main, h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))));
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+    } else {
+      timers.push(window.setTimeout(() => { if (!done) updateMascot(mascot, 'normal', '', t('mascotDrum')); }, 600));
+      timers.push(window.setTimeout(finish, 1500));
+    }
   };
 
   const draw = () => {
@@ -119,7 +157,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, mascotLine('normal', t('mascotOkFr'), t('mascotEmpty'), true)),
+        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
@@ -171,7 +209,10 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
           h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { card.revealed = true; draw(); }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
         );
 
-    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, body), footer);
+    // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
+    if (showHintTip === null) showHintTip = firstTime('hint');
+    const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('think', t('mascotHintFr'), t('mascotHintTip')) : null;
+    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, body), footer);
   };
 
   draw();

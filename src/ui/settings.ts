@@ -9,6 +9,7 @@ import { h, mount } from './dom';
 import { setFlash, takeFlash } from './flash';
 import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
+import { mascotLine } from './mascot';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
@@ -140,8 +141,10 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       { class: 'content' },
       saved,
       h('h2', null, t('settingsLearning')),
+      mascotLine('think', t('mascotConseilFr'), t('mascotLimitTip')),
       learningSection(ctx, onSaved),
       h('h2', null, t('settingsData')),
+      mascotLine('sad', t('mascotAttentionFr'), t('mascotBackupTip')),
       dataSection(ctx, afterDataChange, show),
       h('h2', null, t('settingsAppInfo')),
       h(
