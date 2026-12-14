@@ -36,11 +36,15 @@ export type ReviewLog = {
 
 export type OnWrong = 'reset' | 'down';
 
+/** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
+export type AnswerMode = 'self' | 'typed';
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  answerMode: AnswerMode;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -50,4 +54,5 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  answerMode: 'self',
 };
