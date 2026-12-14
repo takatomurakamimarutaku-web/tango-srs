@@ -19,6 +19,7 @@ import { computePace } from '../core/pace';
 import { paceSummary } from './pace';
 import { sessionLengthSwitch } from './sessionLength';
 import { showListChapter } from './list';
+import { showToast } from './toast';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -80,6 +81,8 @@ function progressRing(done: number, total: number): HTMLElement {
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlashEntry();
+  // ふつうのお知らせは下のトーストで出す(ヨコンのお礼だけ画面の上に出す)
+  if (flash && !flash.fr) showToast(flash.message);
   const [words, chapters, counts, logs, nudge] = await Promise.all([
     getWords(ctx.db, ctx.deckId),
     getChapters(ctx.db, ctx.deckId),
@@ -168,7 +171,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content home' },
       ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
-      flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash.message)) : null,
+      flash?.fr ? mascotLine('bow', flash.fr, flash.message) : null,
       h(
         'section',
         { class: `hero${goal.achieved ? ' hero--done' : ''}`, 'aria-label': t('homeGoal') },

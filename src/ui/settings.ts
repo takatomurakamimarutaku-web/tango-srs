@@ -19,6 +19,7 @@ import { applyTextSize } from './textSize';
 import { reminderSection } from './reminder';
 import { SESSION_LENGTHS, isSessionLength } from '../core/sessionLength';
 import { sessionLengthLabel } from './sessionLength';
+import { showToast } from './toast';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
@@ -246,11 +247,17 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 export async function renderSettings(ctx: AppContext): Promise<void> {
   const [words, seedDeck] = await Promise.all([getWords(ctx.db, ctx.deckId), getDeck(ctx.db, DEFAULT_DECK_ID)]);
   const flash = takeFlash();
-  const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
-  if (!flash) saved.hidden = true;
+  const saved = h('p', { class: 'notice', role: 'alert', 'data-testid': 'settings-error', hidden: true });
+  if (flash) showToast(flash);
+  // できたお知らせは下のトースト(スクロール位置は動かさない)。エラーは消えないよう画面の上に赤で出す
   const show = (message: string, isError = false) => {
+    if (!isError) {
+      saved.hidden = true;
+      showToast(message);
+      return;
+    }
     saved.textContent = message;
-    saved.classList.toggle('notice--error', isError);
+    saved.classList.add('notice--error');
     saved.hidden = false;
     window.scrollTo(0, 0);
   };
@@ -265,8 +272,8 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       void renderSettings(ctx);
       return;
     }
-    saved.textContent = t('settingsSaved');
-    saved.hidden = false;
+    saved.hidden = true;
+    showToast(t('settingsSaved'));
     textarea.value = info();
   };
   const info = () =>

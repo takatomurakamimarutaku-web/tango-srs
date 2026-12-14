@@ -25,6 +25,7 @@ import { headwordContent } from './ruby';
 import { listChapterForNew } from './list';
 import { dictionaryPanel } from './dictionary';
 import { frontQuery } from '../core/dictionary';
+import { confirmSheet } from './confirm';
 
 const ERROR_TEXT: Record<FormError, MessageKey> = {
   wordRequired: 'editErrWordRequired',
@@ -219,9 +220,9 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
     }
   });
 
-  back.addEventListener('click', () => {
+  back.addEventListener('click', async () => {
     read();
-    if (isFormDirty(initial, form) && !window.confirm(t('editConfirmDiscard'))) return;
+    if (isFormDirty(initial, form) && !(await confirmSheet({ message: t('editConfirmDiscard'), ok: t('confirmDiscard'), danger: true }))) return;
     ctx.navigate('#/list');
   });
 
@@ -231,7 +232,7 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   deleteBtn?.addEventListener('click', async () => {
     if (!base) return;
     // ユーザーデータを消すので必ず確認する(CLAUDE.md)
-    if (!window.confirm(t('editConfirmDelete', { word: base.word }))) return;
+    if (!(await confirmSheet({ message: t('editConfirmDelete', { word: base.word }), ok: t('confirmDelete'), danger: true }))) return;
     deleteBtn.disabled = true;
     try {
       await deleteWord(ctx.db, base.id);

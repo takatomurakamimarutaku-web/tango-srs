@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { deleteChapter, getChapters, getWords, newId, putChapters } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { confirmSheet } from './confirm';
 
 const ERR = { nameRequired: 'chaptersErrRequired', nameDuplicate: 'chaptersErrDuplicate' } as const;
 const errText = (e: ChapterNameError | null) => (e ? t(ERR[e]) : '');
@@ -95,7 +96,7 @@ export async function renderChapters(ctx: AppContext): Promise<void> {
     const remove = () =>
       run(async () => {
         // ユーザーデータを変えるので必ず確認する(CLAUDE.md)
-        if (!window.confirm(t('chaptersConfirmDelete', { name: c.name, count }))) return;
+        if (!(await confirmSheet({ message: t('chaptersConfirmDelete', { name: c.name, count }), ok: t('confirmDelete'), danger: true }))) return;
         const detached = detachWords(words, c.id, new Date().toISOString());
         await deleteChapter(ctx.db, c.id, detached);
         const ids = new Map(detached.map((w) => [w.id, w]));

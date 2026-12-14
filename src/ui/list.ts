@@ -14,6 +14,8 @@ import { tabBar } from './tabbar';
 import { setFlash, takeFlashEntry } from './flash';
 import { mascotLine } from './mascot';
 import { plainHeadwordWithRuby } from './ruby';
+import { confirmSheet } from './confirm';
+import { showToast } from './toast';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
@@ -146,6 +148,8 @@ async function draw(ctx: AppContext): Promise<void> {
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
   const flash = takeFlashEntry();
+  // ふつうのお知らせ(保存・削除・一括操作の結果)は下のトーストで出す。ヨコンのお礼だけ画面の上に出す
+  if (flash && !flash.fr) showToast(flash.message);
 
   // 存在しない章が条件に残っていたら外す
   if (query.chapter !== 'all' && query.chapter !== 'none' && !names.has(query.chapter)) query = { ...query, chapter: 'all' };
@@ -296,7 +300,7 @@ async function draw(ctx: AppContext): Promise<void> {
       const p = parseProgress(v);
       if (p == null) return;
       const label = progressLabel(p);
-      if (!window.confirm(t('listBulkConfirmLevel', { count: selected.size, level: label }))) return;
+      if (!(await confirmSheet({ message: t('listBulkConfirmLevel', { count: selected.size, level: label }), ok: t('confirmChange') }))) return;
       const changed = bulkSetProgress(pickSelected(words, selected), p, today, new Date().toISOString());
       await putWords(ctx.db, changed);
       await after(changed.length === 0 ? t('listBulkNoChange') : t('listBulkLevelDone', { count: changed.length, level: label }));
@@ -309,7 +313,7 @@ async function draw(ctx: AppContext): Promise<void> {
       const targets = pickSelected(words, selected);
       if (targets.length === 0) return;
       // ユーザーデータを消すので必ず確認する(CLAUDE.md)。学習履歴は1語の削除と同じく残す
-      if (!window.confirm(t('listBulkConfirmDelete', { count: targets.length }))) return;
+      if (!(await confirmSheet({ message: t('listBulkConfirmDelete', { count: targets.length }), ok: t('confirmDelete'), danger: true }))) return;
       await deleteWords(ctx.db, targets.map((w) => w.id));
       selecting = false;
       selected = new Set();
@@ -354,7 +358,7 @@ async function draw(ctx: AppContext): Promise<void> {
       h('h1', null, t('listTitle')),
       topActions,
     ),
-    h('main', { class: `content${selecting ? ' is-selecting' : ''}` }, flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
+    h('main', { class: `content${selecting ? ' is-selecting' : ''}` }, flash?.fr ? mascotLine('bow', flash.fr, flash.message) : null, filters, listEl),
     bottom,
   );
 }

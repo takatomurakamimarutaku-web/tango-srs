@@ -18,6 +18,7 @@ import { isStandalone, persistState, type PersistState } from './storage';
 import { applyTheme } from './theme';
 import { applyTextSize } from './textSize';
 import { APP_VERSION, formatBuildTime } from './version';
+import { confirmSheet } from './confirm';
 
 function errorMessage(e: BackupError): string {
   switch (e.code) {
@@ -176,9 +177,11 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
         return;
       }
       const date = r.exportedAt ? formatBuildTime(r.exportedAt) : t('backupDateUnknown');
-      const ok = window.confirm(
-        t('backupConfirmRestore', { date, words: r.data.words.length, chapters: r.data.chapters.length, logs: r.data.reviewLogs.length }),
-      );
+      const ok = await confirmSheet({
+        message: t('backupConfirmRestore', { date, words: r.data.words.length, chapters: r.data.chapters.length, logs: r.data.reviewLogs.length }),
+        ok: t('confirmRestore'),
+        danger: true,
+      });
       if (!ok) return;
       await restoreBackup(ctx.db, r.data, new Date().toISOString());
       ctx.settings = await getSettings(ctx.db);
@@ -210,7 +213,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
   });
 
   const reset = guard(async () => {
-    if (!window.confirm(t('resetConfirm', { name: seedDeckName }))) return;
+    if (!(await confirmSheet({ message: t('resetConfirm', { name: seedDeckName }), ok: t('confirmReset'), danger: true }))) return;
     let prepared;
     try {
       prepared = prepareSeed(await fetchSeed(import.meta.env.BASE_URL), new Date().toISOString());

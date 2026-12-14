@@ -6,6 +6,7 @@ import { getWords, putDeck, saveSettings } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { setFlash, takeFlash } from './flash';
+import { showToast } from './toast';
 
 /** ホームと設定に出す1行の要約。目標日が無ければ null。 */
 export function paceSummary(p: Pace): string {
@@ -23,12 +24,8 @@ export async function renderPace(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const words = await getWords(ctx.db, ctx.deckId);
   const flash = takeFlash();
-  const status = h('p', { class: 'notice', role: 'status', 'data-testid': 'pace-status' }, flash ?? '');
-  if (!flash) status.hidden = true;
-  const say = (msg: string) => {
-    status.textContent = msg;
-    status.hidden = false;
-  };
+  if (flash) showToast(flash);
+  const say = (msg: string) => showToast(msg);
 
   // 日付の入力欄(iPhone ではカレンダーが出る)。決定(change)で保存する
   const input = h('input', { id: 'pace-date', type: 'date', class: 'field__input', min: today, 'data-testid': 'pace-date' });
@@ -126,7 +123,6 @@ export async function renderPace(ctx: AppContext): Promise<void> {
     h(
       'main',
       { class: 'content' },
-      status,
       h('p', { class: 'muted small' }, t('paceHelp', { name: ctx.deck.name, min: ctx.settings.levels.reduce((s, n) => s + n, 0), steps: ctx.settings.levels.join('+') })),
       h(
         'section',
