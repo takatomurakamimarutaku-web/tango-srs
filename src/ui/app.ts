@@ -18,6 +18,7 @@ import { renderLegal } from './legal';
 import { tipSeen } from './mascot';
 import { shouldAutoOpenGuide } from '../core/guide';
 import { applyTheme } from './theme';
+import { applyTextSize } from './textSize';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
 import { renderStudy } from './study';
@@ -57,6 +58,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
   const deck = (await getDeck(db, deckId))!;
   setLang(settings.uiLang);
   applyTheme(settings.theme);
+  applyTextSize(settings.textSize);
 
   const ctx: AppContext = {
     db,

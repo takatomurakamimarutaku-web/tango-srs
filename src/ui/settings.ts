@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, isUiLang, parseDailyLimit, parseNewPerDay } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, isTextSize, isUiLang, parseDailyLimit, parseNewPerDay } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { langName, setLang, t } from '../i18n';
@@ -15,6 +15,7 @@ import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 import { mascotLine } from './mascot';
 import { canSpeak } from './speech';
 import { applyTheme } from './theme';
+import { applyTextSize } from './textSize';
 import { reminderSection } from './reminder';
 import { SESSION_LENGTHS, isSessionLength } from '../core/sessionLength';
 import { sessionLengthLabel } from './sessionLength';
@@ -201,6 +202,26 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { theme: v }).then(() => onSaved(false));
   });
 
+  // 文字の大きさ: 学習カードの見出し語と答え。見本をその場で大きくして見せる
+  const textSize = h('select', { id: 'set-text-size', class: 'field__input', 'data-testid': 'set-text-size' });
+  textSize.append(
+    h('option', { value: 'normal' }, t('textSizeNormal')),
+    h('option', { value: 'large' }, t('textSizeLarge')),
+    h('option', { value: 'xlarge' }, t('textSizeXlarge')),
+  );
+  textSize.value = ctx.settings.textSize;
+  textSize.addEventListener('change', () => {
+    const v = isTextSize(textSize.value) ? textSize.value : 'normal';
+    applyTextSize(v);
+    void updateSettings(ctx, { textSize: v }).then(() => onSaved(false));
+  });
+  const textSizePreview = h(
+    'div',
+    { class: 'text-size-preview', 'aria-hidden': 'true', 'data-testid': 'text-size-preview' },
+    h('span', { class: 'text-size-preview__word' }, t('textSizePreviewWord')),
+    h('span', { class: 'text-size-preview__answer', lang: 'fr' }, t('textSizePreviewAnswer')),
+  );
+
   const field = (id: string, label: string, input: HTMLElement, help: string | null, extra?: HTMLElement) =>
     h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input, extra, help ? h('div', { class: 'field__help muted' }, help) : null);
 
@@ -217,6 +238,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
     field('set-theme', t('settingsTheme'), theme, t('settingsThemeHelp')),
+    field('set-text-size', t('settingsTextSize'), textSize, t('settingsTextSizeHelp'), textSizePreview),
     speechField,
   );
 }
