@@ -2,10 +2,11 @@ import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
 import { t } from '../i18n';
 import { getChapters, getWords, countReviewedOn } from '../db/repo';
 import type { AppContext } from './app';
+import { brandLogo } from './brand';
 import { h, mount } from './dom';
 
-function stat(label: string, value: number, testId: string) {
-  return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
+function stat(label: string, value: number, testId: string, extraClass = '') {
+  return h('div', { class: `stat${extraClass ? ` ${extraClass}` : ''}`, 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
 }
 
 export async function renderHome(ctx: AppContext): Promise<void> {
@@ -34,7 +35,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     h(
       'header',
       { class: 'topbar' },
-      h('h1', null, t('appName')),
+      brandLogo(),
       h(
         'nav',
         { class: 'topbar__nav' },
@@ -49,7 +50,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       h(
         'section',
         { class: 'stats' },
-        stat(t('homeTodayCount'), todayCount, 'today-count'),
+        stat(t('homeTodayCount'), todayCount, 'today-count', 'stat--hero'),
         stat(t('homeOverdue'), stats.overdue, 'overdue-count'),
         stat(t('homeMastered'), stats.mastered, 'mastered-count'),
         stat(t('homeTotal'), stats.total, 'total-count'),
