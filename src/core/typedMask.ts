@@ -1,7 +1,7 @@
 // 入力式の回答で、入力中に「答えの文字数」と「位置ごとに合っているか」を見せるための表示(マスク)。DOM に依存しない純粋関数のみ。
 // 例: 正解 chat、入力 ch → ○○・・。位置ごとの単純な比較で、1文字抜けるとそれ以降は×になる(了承済み)。
 import { romajiToHiragana } from './furigana';
-import { answerCandidates, editDistance, normalizeFrench } from './typedAnswer';
+import { answerCandidates, editDistance, normalizeAnswer, plainAnswer } from './typedAnswer';
 
 /**
  * マスクの1マス。
@@ -13,15 +13,14 @@ import { answerCandidates, editDistance, normalizeFrench } from './typedAnswer';
  */
 export type MaskCell = 'ok' | 'ng' | 'empty' | 'over' | 'gap';
 
-const COMBINING = /[̀-ͯ]/g;
-
-function stripAccents(s: string): string {
-  return s.normalize('NFD').replace(COMBINING, '').normalize('NFC');
-}
-
-/** 比較用: フランス語の正規化(大文字小文字・記号・合字)に加えてアクセントも外す */
-function plain(s: string): string {
-  return stripAccents(normalizeFrench(s));
+/**
+ * 答えの表示用の形(大文字小文字・記号・アクセントを外す)。判定(typedAnswer)と同じ言語ごとの規則を使う。
+ * ドイツ語は ä を a と打つ人と ae と打つ人がいるので、両方の形を候補にして入力に近い方で表示する。
+ */
+function plainForms(s: string, lang: string): string[] {
+  const forms = [plainAnswer(s, lang)];
+  if (lang === 'de') forms.push(plainAnswer(normalizeAnswer(s, lang), lang));
+  return [...new Set(forms)];
 }
 
 /** 語ごと・位置ごとに比べる。語の区切りは空白。 */
@@ -45,25 +44,27 @@ function wordwiseMask(input: string, answer: string): MaskCell[] {
 function nearestCandidate(inputPlain: string, cands: string[]): string | null {
   if (cands.length === 0) return null;
   if (inputPlain === '') return cands[0];
+  // 入力途中でも選べるよう、まず「入力と同じ長さまでの部分」との近さで比べ、同じなら全体との近さで比べる
   let best = cands[0];
-  let bestD = Infinity;
+  let bestKey: [number, number] = [Infinity, Infinity];
   for (const c of cands) {
-    const d = editDistance(inputPlain, c);
-    if (d < bestD) {
+    const key: [number, number] = [editDistance(inputPlain, Array.from(c).slice(0, Array.from(inputPlain).length).join('')), editDistance(inputPlain, c)];
+    if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
       best = c;
-      bestD = d;
+      bestKey = key;
     }
   }
   return best;
 }
 
 /**
- * 意味(フランス語など)の入力中の表示。大文字小文字・アクセント・記号は合っている扱い。
+ * 意味(と、表が日本語でない単語帳の読み)の入力中の表示。大文字小文字・アクセント・記号は合っている扱い。
+ * lang は答えの言語。ß=ss、ä=ae(ドイツ語)、空白を使わない言語(日中韓)の空白なども判定と同じ規則でそろえる。
  * 正解が「/」「;」で複数あれば、入力に最も近い候補の文字数で表示する。
  */
-export function meaningMask(input: string, answer: string): MaskCell[] {
-  const cands = answerCandidates(answer).map(plain).filter(Boolean);
-  const inp = plain(input);
+export function meaningMask(input: string, answer: string, lang = 'fr'): MaskCell[] {
+  const cands = answerCandidates(answer).flatMap((c) => plainForms(c, lang)).filter(Boolean);
+  const inp = plainAnswer(input, lang);
   const target = nearestCandidate(inp, cands);
   return target == null ? [] : wordwiseMask(inp, target);
 }
