@@ -12,6 +12,7 @@ import { renderChapters } from './chapters';
 import { renderEdit } from './edit';
 import { renderImportCsv } from './importCsv';
 import { renderList } from './list';
+import { applyTheme } from './theme';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
 import { renderStudy } from './study';
@@ -39,6 +40,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
   const importedCount = await importSeedIfNeeded(db, () => fetchSeed(import.meta.env.BASE_URL));
   const settings = await getSettings(db);
   setLang(settings.uiLang);
+  applyTheme(settings.theme);
 
   const ctx: AppContext = {
     db,
