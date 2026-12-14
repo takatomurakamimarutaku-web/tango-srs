@@ -56,5 +56,6 @@ export function normalizeSettings(raw: unknown): Settings {
     theme: isThemePref(r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
     reminderTime: typeof r.reminderTime === 'string' && parseReminderTime(r.reminderTime) ? r.reminderTime : DEFAULT_SETTINGS.reminderTime,
     badge: typeof r.badge === 'boolean' ? r.badge : DEFAULT_SETTINGS.badge,
+    answerMode: r.answerMode === 'self' || r.answerMode === 'typed' ? r.answerMode : DEFAULT_SETTINGS.answerMode,
   };
 }

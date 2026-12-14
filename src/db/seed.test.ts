@@ -94,8 +94,8 @@ describe('importSeedIfNeeded', () => {
 describe('repo', () => {
   it('設定の既定値と保存', async () => {
     const db = await freshDb();
-    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, uiLang: 'ja', theme: 'system', autoSpeak: false, reminderTime: '20:00', badge: false, furigana: 'answer' });
-    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:30', badge: true, furigana: 'off' });
+    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, uiLang: 'ja', theme: 'system', autoSpeak: false, reminderTime: '20:00', badge: false, furigana: 'answer', answerMode: 'self' });
+    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:30', badge: true, furigana: 'off', answerMode: 'typed' });
     const s = await getSettings(db);
     expect(s.dailyLimit).toBe(20);
     expect(s.theme).toBe('dark');
@@ -103,6 +103,7 @@ describe('repo', () => {
     expect(s.reminderTime).toBe('07:30');
     expect(s.badge).toBe(true);
     expect(s.furigana).toBe('off');
+    expect(s.answerMode).toBe('typed');
   });
 
   it('countReviewedOn は同じ単語を1回と数える', async () => {

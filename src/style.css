@@ -172,6 +172,16 @@ rt { font-size: 0.5em; font-weight: 400; color: var(--muted); font-family: inher
 .btn.btn--speak { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--primary); background: transparent; border-color: var(--line); }
 .btn.btn--speak:active { background: var(--mark); }
 
+/* 入力式の回答 */
+.typed-form { display: grid; gap: 12px; }
+.typed-input[lang='fr'] { font-family: var(--serif); font-size: 1.25rem; }
+.typed { margin-top: 6px; font-size: 0.9375rem; display: grid; gap: 2px; }
+.typed__input { word-break: break-word; }
+.typed__verdict { font-weight: 600; font-size: 0.875rem; }
+.typed--exact .typed__verdict, .typed--accent .typed__verdict { color: var(--ok); }
+.typed--close .typed__verdict { color: var(--accent); }
+.typed--wrong .typed__verdict { color: var(--muted); }
+
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .kv:last-child { border-bottom: 0; }
 .kv__v { text-align: right; word-break: break-all; }

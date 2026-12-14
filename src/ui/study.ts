@@ -1,5 +1,6 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
 // mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
+// 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
@@ -12,6 +13,7 @@ import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
 import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
+import { judgeMeaning, judgeReading, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
 
 type Result = { before: Word; after: Word; correct: boolean };
 
@@ -21,19 +23,77 @@ type CardState = {
   readingOk: boolean | null;
   meaningOk: boolean | null;
   saving: boolean;
+  /** 入力式のときの入力値と判定 */
+  readingInput: string;
+  meaningInput: string;
+  readingVerdict: TypedVerdict | null;
+  meaningVerdict: TypedVerdict | null;
 };
 
-const freshCard = (): CardState => ({ revealed: false, hint: false, readingOk: null, meaningOk: null, saving: false });
+const freshCard = (): CardState => ({
+  revealed: false,
+  hint: false,
+  readingOk: null,
+  meaningOk: null,
+  saving: false,
+  readingInput: '',
+  meaningInput: '',
+  readingVerdict: null,
+  meaningVerdict: null,
+});
+
+type Typed = { input: string; verdict: TypedVerdict };
+
+const VERDICT_KEY = {
+  exact: 'verdictExact',
+  accent: 'verdictAccent',
+  close: 'verdictClose',
+  wrong: 'verdictWrong',
+} as const;
+
+function typedLine(typed: Typed): HTMLElement {
+  return h(
+    'div',
+    { class: `typed typed--${typed.verdict}`, 'data-verdict': typed.verdict },
+    h('div', { class: 'typed__input' }, h('span', { class: 'muted' }, `${t('studyYourAnswer')}: `), typed.input.trim() || t('studyNoInput')),
+    h('div', { class: 'typed__verdict' }, t(VERDICT_KEY[typed.verdict])),
+  );
+}
+
+function typedField(id: string, label: string, placeholder: string, value: string, lang: string, enterkeyhint: string, onInput: (v: string) => void, onEnter: () => void): HTMLElement {
+  const input = h('input', {
+    id,
+    class: 'field__input typed-input',
+    type: 'text',
+    lang,
+    placeholder,
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    autocorrect: 'off',
+    spellcheck: 'false',
+    enterkeyhint,
+    'data-testid': id,
+  });
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault();
+      onEnter();
+    }
+  });
+  return h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input);
+}
 
 function headword(w: Word, withFurigana: boolean): HTMLElement {
   return h('div', { class: 'card__word', 'data-testid': 'headword' }, ...headwordContent(w, withFurigana, 'card__focus-alt'));
 }
 
-function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null): HTMLElement {
+function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null, typed: Typed | null = null): HTMLElement {
   return h(
     'div',
     { class: 'grade', 'data-testid': testId },
-    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker)),
+    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker), typed ? typedLine(typed) : null),
     h(
       'div',
       { class: 'grade__btns' },
@@ -221,6 +281,38 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const w = queue[index];
     const needReading = hasReading(w);
     const graded = card.meaningOk != null && (!needReading || card.readingOk != null);
+    const typedMode = ctx.settings.answerMode === 'typed';
+
+    const autoSpeakAnswer = () => {
+      const fr = speechText(w, 'fr-FR');
+      if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
+    };
+    const check = () => {
+      if (card.revealed) return;
+      if (needReading) {
+        card.readingVerdict = judgeReading(card.readingInput, w.reading ?? '');
+        card.readingOk = verdictToOk(card.readingVerdict);
+      }
+      card.meaningVerdict = judgeMeaning(card.meaningInput, w.meaning);
+      card.meaningOk = verdictToOk(card.meaningVerdict);
+      card.revealed = true;
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      draw();
+      autoSpeakAnswer();
+    };
+    const typedOf = (input: string, verdict: TypedVerdict | null): Typed | null => (typedMode && verdict ? { input, verdict } : null);
+
+    const inputs =
+      typedMode && !card.revealed
+        ? h(
+            'div',
+            { class: 'typed-form' },
+            needReading
+              ? typedField('typed-reading', t('studyTypeReading'), t('studyTypeReadingPh'), card.readingInput, 'ja', 'next', (v) => { card.readingInput = v; }, () => document.getElementById('typed-meaning')?.focus())
+              : null,
+            typedField('typed-meaning', t('studyTypeMeaning'), t('studyTypeMeaningPh'), card.meaningInput, 'fr', 'done', (v) => { card.meaningInput = v; }, check),
+          )
+        : null;
 
     const body = h(
       'section',
@@ -242,11 +334,13 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             'div',
             { class: 'answers' },
             needReading
-              ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
+              ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading', '', null, typedOf(card.readingInput, card.readingVerdict))
               : h('div', { class: 'muted small' }, t('studyNoReading')),
-            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr')),
+            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr'), typedOf(card.meaningInput, card.meaningVerdict)),
+            typedMode ? h('p', { class: 'muted small' }, t('studyTypedFixHint')) : null,
           )
         : null,
+      inputs,
     );
 
     const footer = card.revealed
@@ -260,13 +354,14 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
           'footer',
           { class: 'actions row' },
           h('button', { class: 'btn', type: 'button', disabled: card.hint, onclick: () => { card.hint = true; draw(); }, 'data-testid': 'hint-btn' }, t('studyHint')),
-          h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
-            card.revealed = true;
-            draw();
-            // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
-            const fr = speechText(w, 'fr-FR');
-            if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
-          }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
+          typedMode
+            ? h('button', { class: 'btn btn--primary', type: 'button', onclick: check, 'data-testid': 'check' }, t('studyCheck'))
+            : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+                card.revealed = true;
+                draw();
+                // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
+                autoSpeakAnswer();
+              }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
         );
 
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)

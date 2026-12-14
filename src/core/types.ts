@@ -43,6 +43,9 @@ export type FuriganaMode = 'answer' | 'always' | 'off';
 /** 画面の色。system は端末のダークモード設定に従う。 */
 export type ThemePref = 'system' | 'light' | 'dark';
 
+/** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
+export type AnswerMode = 'self' | 'typed';
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
@@ -56,6 +59,7 @@ export type Settings = {
   reminderTime: string;
   /** ホーム画面のアイコンに今日の復習件数を表示する(Badging API) */
   badge: boolean;
+  answerMode: AnswerMode;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -70,4 +74,5 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   reminderTime: '20:00',
   badge: false,
+  answerMode: 'self',
 };

@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
@@ -47,6 +47,11 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ reminderTime: '25:00', badge: 'yes' })).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings({ reminderTime: '7:5' }).reminderTime).toBe('20:00');
     expect(normalizeSettings({ onWrong: 'down', dailyLimit: 30, uiLang: 'ja', levels: [2, 4, 7, 10, 15] })).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down' });
+  });
+  it('answerMode が無い古い設定は self、未知の値も self', () => {
+    expect(normalizeSettings({ onWrong: 'down' }).answerMode).toBe('self');
+    expect(normalizeSettings({ answerMode: 'voice' }).answerMode).toBe('self');
+    expect(normalizeSettings({ answerMode: 'typed' }).answerMode).toBe('typed');
   });
   it('既定値の levels 配列を共有しない', () => {
     const s = normalizeSettings({});
