@@ -6,9 +6,11 @@ import { h } from './dom';
 
 const NS = 'http://www.w3.org/2000/svg';
 const INK = '#2b2326';
-const FUR = '#e3803a';
-const CREAM = '#fff7ee';
-const TIP = '#3a2a26';
+// 白狐: 白い毛に朱の模様(耳の先・しっぽの先・狐面)。白地でも形がわかるよう薄い輪郭線を付ける
+const FUR = '#fffaf5';
+const CREAM = '#ffffff';
+const TIP = '#c0392b';
+const OUTLINE = { stroke: '#e6d2c6', 'stroke-width': 2.5, 'stroke-linejoin': 'round' };
 const MARK = '#c0392b';
 const GOLD = '#b8873d';
 
@@ -49,8 +51,8 @@ export function mascotShapes(pose: MascotPose): Shape[] {
   const extras: Shape[] = [];
   if (pose === 'perfect') {
     // 両手を上げる
-    extras.push(['ellipse', { cx: 36, cy: 120, rx: 11, ry: 9, fill: FUR }], ['ellipse', { cx: 36, cy: 118, rx: 6, ry: 5, fill: CREAM }]);
-    extras.push(['ellipse', { cx: 164, cy: 120, rx: 11, ry: 9, fill: FUR }], ['ellipse', { cx: 164, cy: 118, rx: 6, ry: 5, fill: CREAM }]);
+    extras.push(['ellipse', { cx: 36, cy: 120, rx: 11, ry: 9, fill: FUR, ...OUTLINE }], ['ellipse', { cx: 36, cy: 118, rx: 6, ry: 5, fill: CREAM }]);
+    extras.push(['ellipse', { cx: 164, cy: 120, rx: 11, ry: 9, fill: FUR, ...OUTLINE }], ['ellipse', { cx: 164, cy: 118, rx: 6, ry: 5, fill: CREAM }]);
   }
   if (pose === 'sad') extras.push(['path', { d: 'M162 62Q170 76 162 82Q154 76 162 62Z', fill: '#8fc1df' }]);
   if (pose === 'think') extras.push(['path', { d: 'M156 44Q156 34 166 34Q176 34 176 43Q176 50 168 53L168 58M168 64L168 66', fill: 'none', stroke: GOLD, 'stroke-width': 4, 'stroke-linecap': 'round' }]);
@@ -63,24 +65,25 @@ export function mascotShapes(pose: MascotPose): Shape[] {
       { class: 'mascot__whole' },
       [
         ['g', { class: 'mascot__tail' }, [
-          ['path', { d: 'M150 160Q192 150 186 112Q170 140 140 146Z', fill: FUR }],
-          ['path', { d: 'M186 112Q190 128 178 136Q182 122 186 112Z', fill: CREAM }],
+          ['path', { d: 'M150 160Q192 150 186 112Q170 140 140 146Z', fill: FUR, ...OUTLINE }],
+          ['path', { d: 'M186 112Q190 128 178 136Q182 122 186 112Z', fill: TIP }],
         ]],
-        ['ellipse', { cx: 100, cy: 172, rx: 36, ry: 20, fill: FUR }],
+        ['ellipse', { cx: 100, cy: 172, rx: 36, ry: 20, fill: FUR, ...OUTLINE }],
         ['ellipse', { cx: 100, cy: 176, rx: 18, ry: 13, fill: CREAM }],
         ['g', { transform: earDown ? 'rotate(-28 70 80)' : '' }, [
-          ['path', { d: 'M40 96L50 28L94 64Z', fill: FUR }],
+          ['path', { d: 'M40 96L50 28L94 64Z', fill: FUR, ...OUTLINE }],
           ['path', { d: 'M50 28L56 52L44 60Z', fill: TIP }],
         ]],
         ['g', { transform: earDown ? 'rotate(28 130 80)' : '' }, [
-          ['path', { d: 'M160 96L150 28L106 64Z', fill: FUR }],
+          ['path', { d: 'M160 96L150 28L106 64Z', fill: FUR, ...OUTLINE }],
           ['path', { d: 'M150 28L144 52L156 60Z', fill: TIP }],
         ]],
-        ['path', { d: 'M34 104Q38 60 100 58Q162 60 166 104L152 140Q100 172 48 140Z', fill: FUR }],
+        ['path', { d: 'M34 104Q38 60 100 58Q162 60 166 104L152 140Q100 172 48 140Z', fill: FUR, ...OUTLINE }],
         ['path', { d: 'M40 118Q72 116 100 148Q128 116 160 118L150 140Q100 170 50 140Z', fill: CREAM }],
         // 狐面の模様
         ['path', { d: 'M64 90Q76 80 88 92M136 90Q124 80 112 92', stroke: MARK, 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }],
         ['circle', { cx: 100, cy: 78, r: 4, fill: MARK }],
+        ['path', { d: 'M66 114Q70 122 66 130M134 114Q130 122 134 130', stroke: MARK, 'stroke-width': 3.5, fill: 'none', 'stroke-linecap': 'round' }],
         ...eyes(face),
         ['ellipse', { cx: 100, cy: 142, rx: 7, ry: 5, fill: INK }],
         mouth(face),
