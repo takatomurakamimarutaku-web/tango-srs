@@ -88,7 +88,7 @@ export function normalizeSettings(raw: unknown): Settings {
     typedMask: typeof r.typedMask === 'boolean' ? r.typedMask : DEFAULT_SETTINGS.typedMask,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
     sessionLength: isSessionLength(r.sessionLength) ? r.sessionLength : DEFAULT_SETTINGS.sessionLength,
-    // v0.37.0 で追加。無い古い設定・不正な値は 'normal'(schemaVersion は上げない)
+    // v0.38.0 で追加。無い古い設定・不正な値は 'normal'(schemaVersion は上げない)
     textSize: isTextSize(r.textSize) ? r.textSize : DEFAULT_SETTINGS.textSize,
   };
 }
