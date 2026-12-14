@@ -60,7 +60,7 @@ describe('matchesQuery', () => {
   });
   it('レベルで絞り込む', () => {
     const m = w({ id: 'm', mastered: true, level: null, nextDue: null });
-    const n = w({ id: 'n', level: 2, lastReviewed: null, nextDue: null });
+    const n = w({ id: 'n', level: null, lastReviewed: null, nextDue: null });
     const l7 = w({ id: '7', level: 7 });
     expect(matchesQuery(l7, q({ level: 7 }), TODAY)).toBe(true);
     expect(matchesQuery(l7, q({ level: 4 }), TODAY)).toBe(false);
@@ -79,10 +79,10 @@ describe('matchesQuery', () => {
 });
 
 describe('isNewWord', () => {
-  it('未習得で学習日が無い単語', () => {
-    expect(isNewWord(w({ id: '1', lastReviewed: null }))).toBe(true);
+  it('未習得でレベルが無い単語', () => {
+    expect(isNewWord(w({ id: '1', level: null, lastReviewed: null }))).toBe(true);
     expect(isNewWord(w({ id: '2' }))).toBe(false);
-    expect(isNewWord(w({ id: '3', mastered: true, lastReviewed: null }))).toBe(false);
+    expect(isNewWord(w({ id: '3', mastered: true, level: null }))).toBe(false);
   });
 });
 

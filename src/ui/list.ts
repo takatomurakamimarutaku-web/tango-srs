@@ -1,18 +1,19 @@
-// 単語一覧: 検索、章・レベル・要修正・復習対象での絞り込み。タップで詳細を開く。
+// 単語一覧: 検索、章・レベル・要修正・復習対象での絞り込み。タップで編集、下のボタンで追加。
 import { diffDays } from '../core/date';
 import type { Chapter, Word } from '../core/types';
-import { EMPTY_QUERY, filterWords, isQueryActive, sortChapters, type LevelFilter, type WordQuery } from '../core/wordFilter';
+import { EMPTY_QUERY, filterWords, isNewWord, isQueryActive, sortChapters, type LevelFilter, type WordQuery } from '../core/wordFilter';
 import { t } from '../i18n';
 import { getChapters, getWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { takeFlash } from './flash';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
 
 function levelBadge(w: Word): HTMLElement {
   if (w.mastered) return h('span', { class: 'badge badge--ok' }, t('listMastered'));
-  if (w.lastReviewed == null) return h('span', { class: 'badge' }, t('listLevelNew'));
+  if (isNewWord(w)) return h('span', { class: 'badge' }, t('listLevelNew'));
   return h('span', { class: 'badge' }, t('listLevelN', { level: w.level ?? '?' }));
 }
 
@@ -24,44 +25,29 @@ function dueBadge(w: Word, today: string): HTMLElement | null {
   return h('span', { class: 'badge badge--plain' }, t('listDue', { date: w.nextDue }));
 }
 
-function detailRow(label: string, value: string | null | undefined) {
-  return h('div', { class: 'kv' }, h('span', { class: 'kv__k muted' }, label), h('span', { class: 'kv__v' }, value && value.trim() !== '' ? value : t('listNone')));
-}
-
-function wordItem(w: Word, chapterName: string, today: string): HTMLElement {
+function wordItem(w: Word, today: string): HTMLElement {
   return h(
     'li',
     { class: 'word-item', 'data-testid': 'word-item', 'data-id': w.id },
     h(
-      'details',
-      null,
-      h(
-        'summary',
-        { class: 'word-item__summary' },
-        h('div', { class: 'word-item__word' }, w.word),
-        h('div', { class: 'word-item__sub muted' }, [w.reading, w.meaning].filter((s) => s && s.trim() !== '').join(' · ')),
-        h(
-          'div',
-          { class: 'badges' },
-          levelBadge(w),
-          dueBadge(w, today),
-          w.needsFix ? h('span', { class: 'badge badge--warn' }, t('listNeedsFix')) : null,
-        ),
-      ),
+      'a',
+      { class: 'word-item__link', href: `#/word/${encodeURIComponent(w.id)}` },
+      h('div', { class: 'word-item__word' }, w.word),
+      h('div', { class: 'word-item__sub muted' }, [w.reading, w.meaning].filter((s) => s && s.trim() !== '').join(' · ')),
       h(
         'div',
-        { class: 'word-item__detail' },
-        detailRow(t('listDetailFocus'), w.focus),
-        detailRow(t('listDetailReading'), w.reading),
-        detailRow(t('listDetailMeaning'), w.meaning),
-        detailRow(t('listDetailChapter'), chapterName),
-        detailRow(t('listDetailLast'), w.lastReviewed),
-        detailRow(t('listDetailNext'), w.nextDue),
-        detailRow(t('listDetailCreated'), w.createdAt.slice(0, 10)),
-        detailRow(t('listDetailMemo'), w.memo),
+        { class: 'badges' },
+        levelBadge(w),
+        dueBadge(w, today),
+        w.needsFix ? h('span', { class: 'badge badge--warn' }, t('listNeedsFix')) : null,
       ),
     ),
   );
+}
+
+/** 新しい単語の章の初期値: 一覧で章を絞り込んでいればその章 */
+export function listChapterForNew(existingIds: readonly string[]): string | null {
+  return query.chapter !== 'all' && query.chapter !== 'none' && existingIds.includes(query.chapter) ? query.chapter : null;
 }
 
 function select(label: string, value: string, options: [string, string][], onChange: (v: string) => void, testId: string): HTMLElement {
@@ -93,7 +79,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
   const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
-  const chapterName = (w: Word) => (w.chapterId == null ? t('noChapter') : (names.get(w.chapterId) ?? w.chapterId));
+  const flash = takeFlash();
 
   // 存在しない章が条件に残っていたら外す
   if (query.chapter !== 'all' && query.chapter !== 'none' && !names.has(query.chapter)) query = { ...query, chapter: 'all' };
@@ -106,7 +92,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
     const shown = filterWords(words, chapters, query, today);
     countEl.textContent = t('listCount', { count: shown.length, total: words.length });
     clearBtn.hidden = !isQueryActive(query);
-    listEl.replaceChildren(...shown.map((w) => wordItem(w, chapterName(w), today)));
+    listEl.replaceChildren(...shown.map((w) => wordItem(w, today)));
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
   };
 
@@ -175,6 +161,11 @@ export async function renderList(ctx: AppContext): Promise<void> {
   mount(
     ctx.root,
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('span', { class: 'topbar__spacer' })),
-    h('main', { class: 'content' }, filters, listEl),
+    h('main', { class: 'content' }, flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash) : null, filters, listEl),
+    h(
+      'footer',
+      { class: 'actions' },
+      h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'list-add', onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAdd')}`),
+    ),
   );
 }
