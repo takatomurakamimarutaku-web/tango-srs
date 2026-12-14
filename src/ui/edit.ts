@@ -18,6 +18,8 @@ import { deleteWord, getChapters, getWord, getWords, newId, putWord } from '../d
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { setFlash } from './flash';
+import { romajiToHiragana } from '../core/furigana';
+import { headwordContent } from './ruby';
 import { listChapterForNew } from './list';
 
 const ERROR_TEXT: Record<FormError, MessageKey> = {
@@ -86,6 +88,9 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const fWord = field(t('editWord'), textInput(form.word, { enterkeyhint: 'next' }), { required: true, testId: 'edit-word' });
   const fFocus = field(t('editFocus'), textInput(form.focus, { enterkeyhint: 'next' }), { help: t('editFocusHelp'), testId: 'edit-focus' });
   const fReading = field(t('editReading'), textInput(form.reading, { autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next' }), { help: t('editReadingHelp'), testId: 'edit-reading' });
+  // ふりがなの確認: 見出し語・注目語・読みから作ったふりがなを表示する(設定で「表示しない」なら出さない)
+  const furiganaPreview = h('div', { class: 'field__help furigana-preview', 'data-testid': 'edit-furigana' });
+  if (ctx.settings.furigana !== 'off') fReading.wrap.appendChild(furiganaPreview);
   const fMeaning = field(t('editMeaning'), textInput(form.meaning, { lang: 'fr', autocapitalize: 'off', enterkeyhint: 'next' }), { required: true, testId: 'edit-meaning' });
 
   const chapterSel = h('select');
@@ -147,8 +152,20 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
     const focus = form.focus.trim();
     fFocus.note!.textContent = focus !== '' && form.word.trim() !== '' && !form.word.includes(focus) ? t('editFocusNotFound') : '';
     fNextDue.wrap.hidden = typeof form.progress !== 'number';
+    refreshFurigana();
   };
-  for (const el of [fWord.input, fFocus.input]) el.addEventListener('input', refreshNotes);
+  const refreshFurigana = () => {
+    const w = { word: form.word.trim(), focus: form.focus.trim() || null, reading: form.reading.trim() || null };
+    const label = h('span', { class: 'muted' }, `${t('editFuriganaPreview')}: `);
+    if (!w.reading || w.word === '') {
+      furiganaPreview.replaceChildren(label, h('span', { class: 'muted' }, t('editFuriganaNone')));
+    } else if (!romajiToHiragana(w.reading)) {
+      furiganaPreview.replaceChildren(label, h('span', { class: 'muted' }, t('editFuriganaUnknown')));
+    } else {
+      furiganaPreview.replaceChildren(label, h('span', { class: 'furigana-preview__word' }, ...headwordContent(w, true, 'furigana-preview__alt')));
+    }
+  };
+  for (const el of [fWord.input, fFocus.input, fReading.input]) el.addEventListener('input', refreshNotes);
   progressSel.addEventListener('change', refreshNotes);
 
   const showErrors = (errors: FormError[]) => {

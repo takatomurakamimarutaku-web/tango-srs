@@ -147,6 +147,16 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .card__word { font-family: var(--mincho); font-size: 1.875rem; font-weight: 600; line-height: 1.5; word-break: break-word; text-align: center; padding: 16px 0; }
 .card__word mark { background: none; color: inherit; box-shadow: inset 0 -0.4em 0 var(--mark); padding: 0 2px; }
 .card__focus-alt { font-size: 1rem; margin-top: 8px; }
+/* ふりがな: 漢字の上に小さく。行が詰まらないよう ruby のある行は少し広げる */
+ruby { ruby-position: over; }
+rt { font-size: 0.5em; font-weight: 400; color: var(--muted); font-family: inherit; letter-spacing: 0; }
+.card__word rt { font-family: var(--mincho); }
+.card__word:has(ruby) { line-height: 1.9; }
+.word-item__word:has(ruby) { line-height: 1.9; }
+.furigana-preview__word { font-family: var(--mincho); font-size: 1.125rem; line-height: 1.9; }
+.furigana-preview__word mark { background: none; color: inherit; box-shadow: inset 0 -0.4em 0 var(--mark); padding: 0 2px; }
+.furigana-preview__alt { display: inline; margin-left: 8px; }
+.word-item__word rt, .furigana-preview__word rt { font-size: 0.6em; }
 .hint { font-size: 1.125rem; letter-spacing: 0.05em; display: grid; gap: 6px; }
 .answers { display: grid; gap: 12px; }
 .grade { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -161,6 +171,16 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 /* 読み上げボタン(タップ領域 44px) */
 .btn.btn--speak { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--primary); background: transparent; border-color: var(--line); }
 .btn.btn--speak:active { background: var(--mark); }
+
+/* 入力式の回答 */
+.typed-form { display: grid; gap: 12px; }
+.typed-input[lang='fr'] { font-family: var(--serif); font-size: 1.25rem; }
+.typed { margin-top: 6px; font-size: 0.9375rem; display: grid; gap: 2px; }
+.typed__input { word-break: break-word; }
+.typed__verdict { font-weight: 600; font-size: 0.875rem; }
+.typed--exact .typed__verdict, .typed--accent .typed__verdict { color: var(--ok); }
+.typed--close .typed__verdict { color: var(--accent); }
+.typed--wrong .typed__verdict { color: var(--muted); }
 
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .kv:last-child { border-bottom: 0; }
@@ -321,6 +341,16 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .mascot--tip .mascot__img { width: 62px; height: 62px; }
 .mascot--tip .mascot__bubble { margin-bottom: 10px; font-size: 0.875rem; }
 
+
+/* Notion の CSV の取り込み */
+.csv-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; }
+.csv-preview { display: grid; gap: 12px; margin-top: 16px; }
+.csv-preview h2 { margin: 8px 0 0; }
+.csv-preview__list { list-style: none; margin: 0; padding: 4px 16px; }
+.csv-preview__list li { padding: 8px 0; border-bottom: 1px solid var(--line); word-break: break-word; }
+.csv-preview__list li:last-child { border-bottom: 0; }
+.csv-preview__word { font-family: var(--mincho); font-weight: 600; }
+.csv-preview__warn li { font-size: 0.875rem; }
 
 /* ホームの「バックアップしましょう」の案内 */
 .backup-nudge { display: grid; gap: 8px; margin: 0 0 12px; border-color: var(--accent); }
