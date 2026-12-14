@@ -50,6 +50,10 @@ export type Settings = {
   /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
   autoSpeak: boolean;
   theme: ThemePref;
+  /** リマインドの時刻(HH:MM、端末のローカル時刻)。カレンダー登録用ファイルに使う */
+  reminderTime: string;
+  /** ホーム画面のアイコンに今日の復習件数を表示する(Badging API) */
+  badge: boolean;
   answerMode: AnswerMode;
 };
 
@@ -62,5 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiLang: 'ja',
   autoSpeak: false,
   theme: 'system',
+  reminderTime: '20:00',
+  badge: false,
   answerMode: 'self',
 };

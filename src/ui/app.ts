@@ -15,6 +15,7 @@ import { applyTheme } from './theme';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
 import { renderStudy } from './study';
+import { installBadgeUpdater, updateBadge } from './reminder';
 
 export type AppContext = {
   db: IDBDatabase;
@@ -68,9 +69,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
         : route.startsWith('#/settings')
         ? renderSettings(ctx)
         : renderHome(ctx);
-    view.catch((err) => reportError(err, `render ${route}`));
+    view.catch((err) => reportError(err, `render ${route}`)).then(() => updateBadge(ctx));
     window.scrollTo(0, 0);
   };
   window.addEventListener('hashchange', render);
   render();
+  installBadgeUpdater(ctx);
 }

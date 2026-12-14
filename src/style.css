@@ -232,7 +232,8 @@ select.field__input { -webkit-appearance: none; appearance: none; background-ima
 .edit-form { display: grid; gap: 14px; }
 .field[hidden] { display: none; }
 textarea.field__input { resize: vertical; line-height: 1.5; }
-input[type='date'].field__input { -webkit-appearance: none; appearance: none; text-align: left; }
+input[type='date'].field__input,
+input[type='time'].field__input { -webkit-appearance: none; appearance: none; text-align: left; }
 .field__req { color: var(--ng); font-size: 0.75rem; }
 .field__help { font-size: 0.8125rem; }
 .field__note:empty, .field__error:empty { display: none; }
