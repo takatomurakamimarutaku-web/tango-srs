@@ -25,12 +25,18 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', furigana: 'always' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
     const s = normalizeSettings({ onWrong: 'keep', dailyLimit: 12.5, uiLang: 'en' });
     expect(s).toEqual(DEFAULT_SETTINGS);
+  });
+  it('ふりがなの設定: 無い(古い版)・不明な値は既定の answer、正しい値は残す', () => {
+    expect(normalizeSettings({ onWrong: 'down' }).furigana).toBe('answer');
+    expect(normalizeSettings({ furigana: 'yes' }).furigana).toBe('answer');
+    expect(normalizeSettings({ furigana: 'off' }).furigana).toBe('off');
+    expect(normalizeSettings({ furigana: 'always' }).furigana).toBe('always');
   });
   it('既定値の levels 配列を共有しない', () => {
     const s = normalizeSettings({});

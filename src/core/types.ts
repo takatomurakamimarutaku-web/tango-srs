@@ -36,11 +36,15 @@ export type ReviewLog = {
 
 export type OnWrong = 'reset' | 'down';
 
+/** ふりがな: 'answer' = 学習カードでは答えを見た後だけ / 'always' = 常に / 'off' = 出さない */
+export type FuriganaMode = 'answer' | 'always' | 'off';
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  furigana: FuriganaMode;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -50,4 +54,5 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  furigana: 'answer',
 };

@@ -1,5 +1,5 @@
 // 設定値の検証と正規化。DOMに依存しない。
-import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings } from './types';
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
@@ -20,6 +20,10 @@ export function parseDailyLimit(raw: string): { ok: true; value: number } | { ok
 
 function isOnWrong(v: unknown): v is OnWrong {
   return v === 'reset' || v === 'down';
+}
+
+export function isFuriganaMode(v: unknown): v is FuriganaMode {
+  return v === 'answer' || v === 'always' || v === 'off';
 }
 
 function isLevels(v: unknown): v is number[] {
@@ -45,5 +49,6 @@ export function normalizeSettings(raw: unknown): Settings {
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    furigana: isFuriganaMode(r.furigana) ? r.furigana : DEFAULT_SETTINGS.furigana,
   };
 }

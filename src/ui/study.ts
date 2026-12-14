@@ -1,5 +1,7 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
+import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords } from '../core/srs';
+import { showFuriganaOnCard } from '../core/furigana';
+import { headwordContent } from './ruby';
 import type { Word } from '../core/types';
 import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
@@ -20,12 +22,8 @@ type CardState = {
 
 const freshCard = (): CardState => ({ revealed: false, hint: false, readingOk: null, meaningOk: null, saving: false });
 
-function headword(w: Word): HTMLElement {
-  const parts = splitFocus(w.word, w.focus);
-  if (!parts) {
-    return h('div', { class: 'card__word', 'data-testid': 'headword' }, w.word, w.focus ? h('div', { class: 'card__focus-alt' }, h('mark', null, w.focus)) : null);
-  }
-  return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
+function headword(w: Word, withFurigana: boolean): HTMLElement {
+  return h('div', { class: 'card__word', 'data-testid': 'headword' }, ...headwordContent(w, withFurigana, 'card__focus-alt'));
 }
 
 function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = ''): HTMLElement {
@@ -174,7 +172,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       'section',
       { class: 'card study-card' },
       h('div', { class: 'card__chapter muted' }, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
-      headword(w),
+      headword(w, showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
       card.hint && !card.revealed
         ? h(
             'div',

@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, parseDailyLimit } from '../core/settings';
 import type { OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
 import { getWords, saveSettings } from '../db/repo';
@@ -73,6 +73,18 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     });
   });
 
+  const furigana = h('select', { id: 'set-furigana', class: 'field__input', 'data-testid': 'set-furigana' });
+  furigana.append(
+    h('option', { value: 'answer' }, t('furiganaAnswer')),
+    h('option', { value: 'always' }, t('furiganaAlways')),
+    h('option', { value: 'off' }, t('furiganaOff')),
+  );
+  furigana.value = ctx.settings.furigana;
+  furigana.addEventListener('change', () => {
+    if (!isFuriganaMode(furigana.value)) return;
+    void updateSettings(ctx, { furigana: furigana.value }).then(() => onSaved(false));
+  });
+
   const field = (id: string, label: string, input: HTMLElement, help: string | null, extra?: HTMLElement) =>
     h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input, extra, help ? h('div', { class: 'field__help muted' }, help) : null);
 
@@ -81,6 +93,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     { class: 'card edit-form' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
+    field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
   );
 }
