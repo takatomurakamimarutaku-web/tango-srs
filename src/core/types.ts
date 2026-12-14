@@ -47,6 +47,8 @@ export type Settings = {
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
   furigana: FuriganaMode;
+  /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
+  autoSpeak: boolean;
   theme: ThemePref;
 };
 
@@ -58,5 +60,6 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyLimit: 30,
   uiLang: 'ja',
   furigana: 'answer',
+  autoSpeak: false,
   theme: 'system',
 };
