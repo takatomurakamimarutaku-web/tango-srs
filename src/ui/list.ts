@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { getChapters, getWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { tabBar } from './tabbar';
 import { takeFlashEntry } from './flash';
 import { mascotLine } from './mascot';
 import { plainHeadwordWithRuby } from './ruby';
@@ -162,12 +163,13 @@ export async function renderList(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters'))),
+    h('header', { class: 'topbar topbar--root' }, h('h1', null, t('listTitle')), h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters'))),
     h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('happy', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
     h(
       'footer',
-      { class: 'actions' },
-      h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'list-add', onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAdd')}`),
+      { class: 'bottom' },
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'list-add', onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAdd')}`)),
+      tabBar('list'),
     ),
   );
 }
