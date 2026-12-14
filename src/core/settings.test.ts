@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', typedMask: false, studyDirection: 'frJa' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', typedMask: false, studyDirection: 'frJa', sessionLength: 'm10' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('画面の言語に英語(en)を選べる', () => {
