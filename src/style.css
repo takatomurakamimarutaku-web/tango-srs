@@ -799,3 +799,9 @@ select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align:
 .more[open] > .more__summary::after { transform: rotate(90deg); }
 .more > .field__help { margin: 0 0 8px; }
 @media (prefers-reduced-motion: reduce) { .more__summary::after { transition: none; } }
+
+/* ===== 単語一覧と記録のヨコン(docs/01 §10「ヨコン」) ===== */
+.list-body { display: flex; flex-direction: column; }
+.list-yokon:empty { display: none; }
+.list-yokon--bottom { order: 2; margin-top: 8px; }
+.content > .mascot--tip { margin: 12px 0 4px; }

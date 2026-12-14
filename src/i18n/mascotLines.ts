@@ -106,6 +106,43 @@ export const MASCOT_LINES: Record<MascotScene, readonly Line[]> = {
     { fr: 'Au cas où !', ja: '消えたら泣いちゃうから、念のため保存を', frText: 'Je pleurerais si tout disparaissait. On sauvegarde ?', en: 'I\'d cry if it all vanished. Save a copy?' },
     { fr: 'Petit rappel !', ja: '前の書き出しから、だいぶたってるよ', frText: 'Ça fait un moment depuis la dernière sauvegarde.', en: 'It\'s been a while since the last backup.' },
   ],
+  // 記録画面(数字は画面が見せるので、感想だけ)
+  statsEmpty: [
+    { fr: 'Voyons…', ja: 'まだまっさら。最初の1語から始まるよ', frText: 'Encore tout blanc. Ça commence par un premier mot.', en: 'Still blank. It all starts with one word.' },
+    { fr: 'Alors ?', ja: 'ここ、やった分だけにぎやかになるんだ', frText: 'Ici, plus tu révises, plus ça s\'anime.', en: 'This page fills up as you study.' },
+  ],
+  statsHigh: [
+    { fr: 'Pas mal du tout !', ja: '今週、よく合ってるね。ぼくも鼻が高い', frText: 'Beaucoup de bonnes réponses cette semaine. J\'en suis fier.', en: 'Lots right this week. I\'m proud.' },
+    { fr: 'Ça roule !', ja: '調子いいね。お茶がおいしい週だ', frText: 'Tu es en forme. Le thé est meilleur cette semaine.', en: 'You\'re on a roll. Tea tastes better this week.' },
+    { fr: 'Bien vu !', ja: 'ちゃんと頭に残ってる。積み重ねだね', frText: 'Ça reste bien en tête. C\'est le fruit de la régularité.', en: 'It\'s sticking. That\'s what steady work does.' },
+  ],
+  statsLow: [
+    { fr: 'Ça arrive !', ja: '手ごわい週だったね。まちがえた分は伸びしろ', frText: 'Semaine coriace. Chaque erreur est une marge de progrès.', en: 'Tough week. Every miss is room to grow.' },
+    { fr: 'Tranquille !', ja: 'ぼくも昨日のおやつを忘れた。そんなものだよ', frText: 'Moi, j\'ai oublié mon goûter d\'hier. C\'est comme ça.', en: 'I forgot what I ate yesterday. It happens.' },
+    { fr: 'Pas grave !', ja: '数字は気にしすぎないで。続けてるのがえらい', frText: 'Ne te fie pas trop aux chiffres. Continuer, c\'est déjà bien.', en: 'Don\'t mind the numbers too much. Showing up is what counts.' },
+  ],
+  statsSteady: [
+    { fr: 'Tiens !', ja: 'こうして見ると、けっこうやってるね', frText: 'Vu comme ça, tu en as fait pas mal.', en: 'Looking at it like this, you\'ve done quite a bit.' },
+    { fr: 'Petit à petit !', ja: '少しずつでも、ちゃんと増えてるよ', frText: 'Petit à petit, ça avance vraiment.', en: 'Little by little, it really adds up.' },
+    { fr: 'Hmm…', ja: 'グラフを見るの、ぼくけっこう好きなんだ', frText: 'J\'aime bien regarder les graphiques, moi.', en: 'I kind of like looking at charts.' },
+  ],
+  // 単語一覧
+  listTop: [
+    { fr: 'Voilà !', ja: '全部で{count}語。けっこう集めたね', frText: '{count} mots en tout. Belle collection.', en: '{count} words in all. Nice collection.' },
+    { fr: 'Tiens !', ja: '{count}語あるよ。探しものは上の検索でどうぞ', frText: 'Il y en a {count}. Pour chercher, c\'est en haut.', en: 'There are {count}. Use the search above to find one.' },
+    { fr: 'Alors…', ja: '{count}語か。ぼくが番をしておくよ', frText: '{count} mots ? Je monte la garde.', en: '{count} words? I\'ll keep watch over them.' },
+  ],
+  listFix: [
+    { fr: 'Dis…', ja: '直したい単語が{count}語あるよ。ひまなときにね', frText: '{count} mots à corriger. Quand tu auras un moment.', en: '{count} words need fixing. Whenever you have a moment.' },
+    { fr: 'Au fait !', ja: '「要修正」が{count}語。上のボタンでまとめて見られるよ', frText: '{count} mots « à corriger ». Le bouton en haut les affiche.', en: '{count} words marked “to fix”. The chip above shows them.' },
+  ],
+  listEmpty: [
+    { fr: 'C\'est vide !', ja: 'まだ空っぽだね。右上の「+ 追加」から入れてみて', frText: 'C\'est encore vide. Ajoute un mot avec le bouton en haut à droite.', en: 'Still empty. Add a word with the button at the top right.' },
+  ],
+  listNoHit: [
+    { fr: 'Hmm…', ja: '見つからないなあ。条件を変えてみる?', frText: 'Je ne trouve rien. On change les critères ?', en: 'Can\'t find anything. Try different filters?' },
+    { fr: 'Rien…', ja: 'あれ、いないね。つづりを少し変えてみて', frText: 'Tiens, rien. Essaie une autre orthographe.', en: 'Huh, nothing. Try a different spelling.' },
+  ],
 };
 
 /** 場面のセリフを1つ選ぶ。seed が同じなら同じ案(ホームは日付、結果発表などは乱数を渡す)。戻り値は [口ぐせ, 文]。 */

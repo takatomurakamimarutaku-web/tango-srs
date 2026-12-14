@@ -7,6 +7,9 @@ import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
 import { formatBuildTime } from './version';
+import { daySeed, statsLine } from '../core/mascot';
+import { mascotSay } from '../i18n/mascotLines';
+import { mascotLine } from './mascot';
 
 const DAILY_DAYS = 14;
 const WEAK_LIMIT = 10;
@@ -35,6 +38,14 @@ export async function renderStats(ctx: AppContext): Promise<void> {
   const [words, logs] = await Promise.all([getWords(ctx.db, ctx.deckId), getDeckLogs(ctx.db, ctx.deckId)]);
   const header = h('header', { class: 'topbar topbar--root' }, h('h1', null, t('statsTitle')));
 
+  // ヨコンのひとこと(1画面に1回。日替わり)。数字は画面が見せるので、感想だけを言う
+  const yokon = (state: Parameters<typeof statsLine>[0]) => {
+    const line = statsLine(state);
+    const el = mascotLine(line.pose, ...mascotSay(line.scene, daySeed(today), { days: state.streak }));
+    el.classList.add('mascot--tip');
+    return el;
+  };
+
   const levels = levelDistribution(words, ctx.settings.levels);
   const maxLevel = Math.max(1, ...levels.map((b) => b.count));
   const levelSection = h(
@@ -52,7 +63,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
   );
 
   if (logs.length === 0) {
-    mount(ctx.root, header, h('main', { class: 'content' }, h('p', { class: 'notice', 'data-testid': 'stats-empty' }, t('statsEmpty')), h('h2', null, t('statsLevels')), levelSection), tabBar('stats'));
+    mount(ctx.root, header, h('main', { class: 'content' }, yokon({ reviews: 0, streak: 0, weekReviews: 0, weekRate: null }), h('p', { class: 'notice', 'data-testid': 'stats-empty' }, t('statsEmpty')), h('h2', null, t('statsLevels')), levelSection), tabBar('stats'));
     return;
   }
 
@@ -109,6 +120,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
         rateTile(t('statsRate7'), s.last7, 'stats-rate7'),
         rateTile(t('statsRate30'), s.last30, 'stats-rate30'),
       ),
+      yokon({ reviews: s.all.reviews, streak: s.streak, weekReviews: s.last7.reviews, weekRate: s.last7.rate }),
       h('p', { class: 'muted stats-totals', 'data-testid': 'stats-totals' }, t('statsTotals', { reviews: s.all.reviews, words: s.wordsStudied, days: s.studyDays, first: s.firstDay ?? '' }), ` · ${t('statsRateAll')} ${s.all.rate ?? t('statsRateNone')}%`),
       h('h2', null, t('statsDaily')),
       chart,

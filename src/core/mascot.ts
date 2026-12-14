@@ -42,7 +42,8 @@ export function isNightHour(hour: number): boolean {
 export type MascotScene =
   | 'greetMorning' | 'greetDay' | 'greetNight' | 'due' | 'dueMany' | 'done' | 'limit' | 'comeback' | 'streak'
   | 'drum' | 'resultPerfect' | 'resultGood' | 'resultOk' | 'resultLow' | 'mastered' | 'milestone'
-  | 'hint' | 'wordAdded' | 'backupDone' | 'backupRemind';
+  | 'hint' | 'wordAdded' | 'backupDone' | 'backupRemind'
+  | 'statsEmpty' | 'statsHigh' | 'statsLow' | 'statsSteady' | 'listTop' | 'listFix' | 'listEmpty' | 'listNoHit';
 
 /** n 個の案から seed で1つ選ぶ(0〜n-1)。seed が同じなら同じ案。 */
 export function pickIndex(n: number, seed: number): number {
@@ -110,4 +111,37 @@ export function resultLineFor(tier: ResultTier, newlyMastered: number, milestone
   if (milestone != null) return { scene: 'milestone', pose: 'celebrate' };
   if (tier === 'good' && newlyMastered > 0) return { scene: 'mastered', pose: 'celebrate' };
   return { scene: TIER_SCENE[tier], pose: POSE[tier] };
+}
+
+/** 記録画面で正答率に触れるのに必要な、直近7日の採点数(少ないと数字がぶれるので言わない)。 */
+export const STATS_MIN_REVIEWS = 10;
+/** 記録画面で連続学習に触れる日数。 */
+export const STATS_STREAK_DAYS = 3;
+
+/**
+ * 記録画面のひとこと(1画面に1回)。数字の読み上げは画面にまかせ、感想だけを言う。
+ * まだ採点なし → statsEmpty / 3日以上連続 → streak(ホームと同じ場面)/ 直近7日が80%以上 → statsHigh /
+ * 50%未満 → statsLow(責めない)/ それ以外 → statsSteady。
+ */
+export function statsLine(s: { reviews: number; streak: number; weekReviews: number; weekRate: number | null }): { scene: MascotScene; pose: MascotPose } {
+  if (s.reviews === 0) return { scene: 'statsEmpty', pose: 'think' };
+  if (s.streak >= STATS_STREAK_DAYS) return { scene: 'streak', pose: 'streak' };
+  if (s.weekReviews >= STATS_MIN_REVIEWS && s.weekRate != null) {
+    if (s.weekRate >= 80) return { scene: 'statsHigh', pose: 'happy' };
+    if (s.weekRate < 50) return { scene: 'statsLow', pose: 'relax' };
+  }
+  return { scene: 'statsSteady', pose: 'normal' };
+}
+
+/**
+ * 単語一覧のひとこと。
+ * 単語が1語もない → listEmpty(大きく)/ 絞り込みで0語 → listNoHit(大きく)/
+ * 絞り込み中・選択中は出さない(結果を上に詰める)/ 要修正がある → listFix / それ以外 → listTop。
+ */
+export function listLine(s: { total: number; shown: number; needsFix: number; filtered: boolean; selecting: boolean }): { scene: MascotScene; pose: MascotPose; big: boolean } | null {
+  if (s.total === 0) return { scene: 'listEmpty', pose: 'teach', big: true };
+  if (s.shown === 0) return { scene: 'listNoHit', pose: 'think', big: true };
+  if (s.filtered || s.selecting) return null;
+  if (s.needsFix > 0) return { scene: 'listFix', pose: 'teach', big: false };
+  return { scene: 'listTop', pose: 'normal', big: false };
 }
