@@ -8,15 +8,17 @@ import { h } from './dom';
 
 const MODES: AnswerMode[] = ['self', 'typed'];
 const LABEL = { self: 'answerModeShortSelf', typed: 'answerModeShortTyped' } as const;
+/** 学習画面の上の行に置く、いちばん短い名前 */
+const MINI_LABEL = { self: 'answerModeMiniSelf', typed: 'answerModeMiniTyped' } as const;
 
 /**
- * variant: 'hero' = ホームの主役カード(色の上に置く)、'compact' = 学習画面の上の小さな切り替え。
+ * variant: 'hero' = ホームの主役カード(色の上に置く)、'compact' = 小さな切り替え、'mini' = 学習画面の上の行(短い名前。読み上げには長い名前を使う)。
  * onChange は保存できた後に呼ぶ。保存に失敗したら表示も ctx.settings も変えない(エラーは画面下の赤い帯に出る)。
  */
-export function answerModeSwitch(ctx: AppContext, variant: 'hero' | 'compact', testId: string, onChange?: (mode: AnswerMode) => void): HTMLElement {
+export function answerModeSwitch(ctx: AppContext, variant: 'hero' | 'compact' | 'mini', testId: string, onChange?: (mode: AnswerMode) => void): HTMLElement {
   let saving = false;
   const buttons = MODES.map((mode) =>
-    h('button', { type: 'button', class: 'seg__btn', role: 'radio', 'data-mode': mode, 'data-testid': `${testId}-${mode}`, onclick: () => void choose(mode) }, t(LABEL[mode])),
+    h('button', { type: 'button', class: 'seg__btn', role: 'radio', 'data-mode': mode, 'data-testid': `${testId}-${mode}`, 'aria-label': variant === 'mini' ? t(LABEL[mode]) : null, onclick: () => void choose(mode) }, t(variant === 'mini' ? MINI_LABEL[mode] : LABEL[mode])),
   );
   const paint = () => {
     for (const b of buttons) {
