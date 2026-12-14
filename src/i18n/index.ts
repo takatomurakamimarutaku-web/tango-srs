@@ -3,10 +3,16 @@ import { ja, type MessageKey, type Messages } from './ja';
 
 const catalogs: Record<'ja' | 'fr', Messages> = { ja, fr };
 let current: Messages = ja;
+let currentLang: 'ja' | 'fr' = 'ja';
 
 export function setLang(lang: 'ja' | 'fr'): void {
   current = catalogs[lang] ?? ja;
+  currentLang = catalogs[lang] ? lang : 'ja';
   document.documentElement.lang = lang;
+}
+
+export function getLang(): 'ja' | 'fr' {
+  return currentLang;
 }
 
 /** 言語コード(例: 'ja')の表示名。一覧に無い言語はコードのまま。 */

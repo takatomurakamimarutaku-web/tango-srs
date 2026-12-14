@@ -18,6 +18,7 @@ import type { MessageKey } from '../i18n/ja';
 import { deleteWord, getChapters, getWord, getWords, newId, putWord } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { mascotSay } from '../i18n/mascotLines';
 import { setFlash } from './flash';
 import { romajiToHiragana } from '../core/furigana';
 import { headwordContent } from './ruby';
@@ -196,7 +197,12 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
     try {
       const saved = applyForm(base, form, { id: newId(), deckId: ctx.deckId, nowIso: new Date().toISOString(), today: ctx.today() });
       await putWord(ctx.db, saved);
-      setFlash(t(base ? 'editSaved' : 'editAdded', { word: saved.word }), base ? undefined : t('mascotSuperFr'));
+      if (base) setFlash(t('editSaved', { word: saved.word }));
+      else {
+        // 追加したときは、ヨコンがおじぎでひとこと
+        const [fr, text] = mascotSay('wordAdded', Math.floor(Math.random() * 1000));
+        setFlash(text, fr);
+      }
       ctx.navigate('#/list');
     } finally {
       saveBtn.disabled = false;
