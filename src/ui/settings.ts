@@ -177,7 +177,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 
   return h(
     'section',
-    { class: 'card edit-form' },
+    { class: 'card edit-form settings-rows' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-new-per-day', t('settingsNewPerDay'), newPerDay, t('settingsNewPerDayHelp', newRange), newPerDayError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
@@ -274,25 +274,30 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
         row(t('settingsBuild'), formatBuildTime(), 'build-time'),
         row(t('settingsCommit'), COMMIT, 'commit'),
       ),
-      h('h2', null, t('settingsDebug')),
-      getErrors().length === 0 ? h('p', { class: 'muted' }, t('settingsNoErrors')) : null,
-      textarea,
-      status,
+      // デバッグ情報は普段は閉じておく(開発・問い合わせ用)。エラーがあるときは最初から開く
       h(
-        'div',
-        { class: 'row' },
-        h('button', { class: 'btn', type: 'button', onclick: copy }, t('settingsCopy')),
+        'details',
+        { class: 'card debug-details', 'data-testid': 'debug-details', open: getErrors().length > 0 },
+        h('summary', null, t('settingsDebug')),
+        getErrors().length === 0 ? h('p', { class: 'muted' }, t('settingsNoErrors')) : null,
+        textarea,
+        status,
         h(
-          'button',
-          {
-            class: 'btn',
-            type: 'button',
-            onclick: () => {
-              clearErrors();
-              textarea.value = info();
+          'div',
+          { class: 'row' },
+          h('button', { class: 'btn', type: 'button', onclick: copy }, t('settingsCopy')),
+          h(
+            'button',
+            {
+              class: 'btn',
+              type: 'button',
+              onclick: () => {
+                clearErrors();
+                textarea.value = info();
+              },
             },
-          },
-          t('settingsClearErrors'),
+            t('settingsClearErrors'),
+          ),
         ),
       ),
     ),
