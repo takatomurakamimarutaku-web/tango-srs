@@ -1,7 +1,7 @@
 import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
-import { setLang, t } from '../i18n';
+import { langName, setLang, t } from '../i18n';
 import { getWords, saveSettings } from '../db/repo';
 import { SCHEMA_VERSION } from '../db/idb';
 import type { AppContext } from './app';
@@ -75,7 +75,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   });
 
   const dir = h('select', { id: 'set-direction', class: 'field__input', 'data-testid': 'set-direction' });
-  dir.append(h('option', { value: 'jaFr' }, t('dirJaFr')), h('option', { value: 'frJa' }, t('dirFrJa')), h('option', { value: 'mixed' }, t('dirMixed')));
+  // 方向の名前は、開いている単語帳の言語で出す(jaFr = 表→裏、frJa = 裏→表)
+  const front = langName(ctx.deck.front);
+  const back = langName(ctx.deck.back);
+  dir.append(
+    h('option', { value: 'jaFr' }, t('dirPair', { from: front, to: back })),
+    h('option', { value: 'frJa' }, t('dirPair', { from: back, to: front })),
+    h('option', { value: 'mixed' }, t('dirMixed')),
+  );
   dir.value = ctx.settings.studyDirection;
   dir.addEventListener('change', () => {
     if (!isStudyDirection(dir.value)) return;
@@ -149,7 +156,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 }
 
 export async function renderSettings(ctx: AppContext): Promise<void> {
-  const words = await getWords(ctx.db);
+  const words = await getWords(ctx.db, ctx.deckId);
   const flash = takeFlash();
   const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
   if (!flash) saved.hidden = true;

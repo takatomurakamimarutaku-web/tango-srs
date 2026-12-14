@@ -17,9 +17,9 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
   const [words, chapters, reviewedToday, nudge] = await Promise.all([
-    getWords(ctx.db),
-    getChapters(ctx.db),
-    countReviewedOn(ctx.db, today),
+    getWords(ctx.db, ctx.deckId),
+    getChapters(ctx.db, ctx.deckId),
+    countReviewedOn(ctx.db, today, ctx.deckId),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
       if (message) setFlash(message);

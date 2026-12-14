@@ -1,8 +1,7 @@
 // 学習履歴と統計の画面(#/stats)。
 import { dailyCounts, isLogCorrect, levelDistribution, recentLogs, summarize, weakWords, type Accuracy, type LevelBucket } from '../core/stats';
-import type { ReviewLog } from '../core/types';
 import { t } from '../i18n';
-import { getAll, getWords } from '../db/repo';
+import { getDeckLogs, getWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { formatBuildTime } from './version';
@@ -31,7 +30,7 @@ function progressLabel(level: number | null, mastered: boolean): string {
 
 export async function renderStats(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, logs] = await Promise.all([getWords(ctx.db), getAll<ReviewLog>(ctx.db, 'reviewLogs')]);
+  const [words, logs] = await Promise.all([getWords(ctx.db, ctx.deckId), getDeckLogs(ctx.db, ctx.deckId)]);
   const header = h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('statsTitle')));
 
   const levels = levelDistribution(words, ctx.settings.levels);

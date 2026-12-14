@@ -9,6 +9,12 @@ export function setLang(lang: 'ja' | 'fr'): void {
   document.documentElement.lang = lang;
 }
 
+/** 言語コード(例: 'ja')の表示名。一覧に無い言語はコードのまま。 */
+export function langName(code: string): string {
+  const key = `lang_${code}` as MessageKey;
+  return current[key] ?? ja[key] ?? code;
+}
+
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
   let s = current[key] ?? ja[key] ?? key;
   if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v));

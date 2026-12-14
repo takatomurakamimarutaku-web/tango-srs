@@ -16,12 +16,72 @@ export async function getAll<T>(db: IDBDatabase, store: 'decks' | 'words' | 'cha
   return reqToPromise(tx.objectStore(store).getAll() as IDBRequest<T[]>);
 }
 
-export const getWords = (db: IDBDatabase) => getAll<Word>(db, 'words');
-export const getChapters = (db: IDBDatabase) => getAll<Chapter>(db, 'chapters');
+/** 単語帳の単語・章・学習履歴(deckId のインデックスで読む)。 */
+export async function getByDeck<T>(db: IDBDatabase, store: 'words' | 'chapters' | 'reviewLogs', deckId: string): Promise<T[]> {
+  const tx = db.transaction(store, 'readonly');
+  return reqToPromise(tx.objectStore(store).index('deckId').getAll(deckId) as IDBRequest<T[]>);
+}
+
+export const getWords = (db: IDBDatabase, deckId: string) => getByDeck<Word>(db, 'words', deckId);
+export const getChapters = (db: IDBDatabase, deckId: string) => getByDeck<Chapter>(db, 'chapters', deckId);
+export const getDeckLogs = (db: IDBDatabase, deckId: string) => getByDeck<ReviewLog>(db, 'reviewLogs', deckId);
 
 /** 単語帳を並び順で返す。 */
 export async function getDecks(db: IDBDatabase): Promise<Deck[]> {
   return sortDecks(await getAll<Deck>(db, 'decks'));
+}
+
+export async function getDeck(db: IDBDatabase, id: string): Promise<Deck | undefined> {
+  const tx = db.transaction('decks', 'readonly');
+  return (await reqToPromise(tx.objectStore('decks').get(id))) as Deck | undefined;
+}
+
+/** 単語帳の追加・更新。 */
+export async function putDeck(db: IDBDatabase, deck: Deck): Promise<void> {
+  const tx = db.transaction('decks', 'readwrite');
+  tx.objectStore('decks').put(deck);
+  await txDone(tx);
+}
+
+/** 開く単語帳を保存する。 */
+export async function setActiveDeckId(db: IDBDatabase, id: string): Promise<void> {
+  const tx = db.transaction('meta', 'readwrite');
+  tx.objectStore('meta').put({ key: ACTIVE_DECK_KEY, value: id });
+  await txDone(tx);
+}
+
+/** 単語帳ごとの件数(単語帳の画面と削除の確認に使う)。 */
+export async function countByDeck(db: IDBDatabase, store: 'words' | 'chapters' | 'reviewLogs', deckId: string): Promise<number> {
+  const tx = db.transaction(store, 'readonly');
+  return reqToPromise(tx.objectStore(store).index('deckId').count(deckId));
+}
+
+/**
+ * 単語帳の削除。その単語帳の単語・章・学習履歴もすべて消す(ほかの単語帳は変えない)。
+ * 1つのトランザクションで行う。最後の1冊は消さない(false を返す)。
+ * 開いていた単語帳を消したときは、残りの先頭の単語帳を開く。
+ */
+export async function deleteDeck(db: IDBDatabase, id: string): Promise<boolean> {
+  const tx = db.transaction(['decks', 'words', 'chapters', 'reviewLogs', 'meta'], 'readwrite');
+  const decks = tx.objectStore('decks');
+  const all = (await reqToPromise(decks.getAll())) as Deck[];
+  if (!all.some((d) => d.id === id) || all.length <= 1) {
+    tx.abort();
+    await txDone(tx).catch(() => undefined);
+    return false;
+  }
+  for (const name of ['words', 'chapters', 'reviewLogs'] as const) {
+    const store = tx.objectStore(name);
+    const keys = await reqToPromise(store.index('deckId').getAllKeys(id));
+    for (const k of keys) store.delete(k);
+  }
+  decks.delete(id);
+  const meta = tx.objectStore('meta');
+  const stored = ((await reqToPromise(meta.get(ACTIVE_DECK_KEY))) as { value?: unknown } | undefined)?.value;
+  const rest = all.filter((d) => d.id !== id);
+  meta.put({ key: ACTIVE_DECK_KEY, value: resolveActiveDeckId(rest, stored) });
+  await txDone(tx);
+  return true;
 }
 
 /**
@@ -77,9 +137,12 @@ export async function undoReview(db: IDBDatabase, before: Word, logId: string): 
   await txDone(tx);
 }
 
-/** 1日の上限に数える、その日(端末のローカル日付)に採点した単語の数(同じ単語は1回。習得済みの見直しは除く)。 */
-export async function countReviewedOn(db: IDBDatabase, day: YMD): Promise<number> {
-  return countQuotaReviews(await getAll<ReviewLog>(db, 'reviewLogs'), day);
+/**
+ * 1日の上限に数える、その日(端末のローカル日付)に採点した単語の数(同じ単語は1回。習得済みの見直しは除く)。
+ * 1日の上限は単語帳ごとに数える。
+ */
+export async function countReviewedOn(db: IDBDatabase, day: YMD, deckId: string): Promise<number> {
+  return countQuotaReviews(await getDeckLogs(db, deckId), day);
 }
 
 export async function getWord(db: IDBDatabase, id: string): Promise<Word | undefined> {

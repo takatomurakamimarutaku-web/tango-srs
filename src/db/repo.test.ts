@@ -5,6 +5,7 @@ import { openDb } from './idb';
 import { countReviewedOn, deleteWord, getAll, undoReview, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
 
 const word: Word = {
+  deckId: 'default',
   id: 'w1',
   word: '顔',
   focus: null,
@@ -25,7 +26,7 @@ describe('単語の追加・更新・削除', () => {
     await putWord(db, word);
     expect(await getWord(db, 'w1')).toEqual(word);
     await putWord(db, { ...word, meaning: 'figure' });
-    expect((await getWords(db)).map((w) => w.meaning)).toEqual(['figure']);
+    expect((await getWords(db, 'default')).map((w) => w.meaning)).toEqual(['figure']);
     expect(await getWord(db, 'none')).toBeUndefined();
   });
 
@@ -34,6 +35,7 @@ describe('単語の追加・更新・削除', () => {
     await putWord(db, word);
     await saveReview(db, { ...word, level: 2 }, {
       wordId: 'w1',
+      deckId: 'default',
       reviewedAt: new Date(2026, 11, 14, 9).toISOString(),
       readingOk: true,
       meaningOk: true,
@@ -42,8 +44,8 @@ describe('単語の追加・更新・削除', () => {
       masteredAfter: false,
     });
     await deleteWord(db, 'w1');
-    expect(await getWords(db)).toEqual([]);
-    expect(await countReviewedOn(db, '2026-12-14')).toBe(1);
+    expect(await getWords(db, 'default')).toEqual([]);
+    expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(1);
   });
 });
 
@@ -51,12 +53,12 @@ describe('章の保存・削除', () => {
   it('putChapters でまとめて保存、deleteChapter は章を消して単語を章なしにする', async () => {
     const { putChapters, deleteChapter, getChapters } = await import('./repo');
     const db = await openDb('repo-test-3', new IDBFactory());
-    await putChapters(db, [{ id: 'a', name: 'A', order: 0 }, { id: 'b', name: 'B', order: 1 }]);
+    await putChapters(db, [{ id: 'a', deckId: 'default', name: 'A', order: 0 }, { id: 'b', deckId: 'default', name: 'B', order: 1 }]);
     await putWord(db, { ...word, id: 'x', chapterId: 'a' });
     await putWord(db, { ...word, id: 'y', chapterId: 'b' });
     await deleteChapter(db, 'a', [{ ...word, id: 'x', chapterId: null }]);
-    expect((await getChapters(db)).map((c) => c.id)).toEqual(['b']);
-    const byId = new Map((await getWords(db)).map((w) => [w.id, w.chapterId]));
+    expect((await getChapters(db, 'default')).map((c) => c.id)).toEqual(['b']);
+    const byId = new Map((await getWords(db, 'default')).map((w) => [w.id, w.chapterId]));
     expect([byId.get('x'), byId.get('y')]).toEqual([null, 'b']);
   });
 });
@@ -81,6 +83,7 @@ describe('設定の保存と読み込み', () => {
 describe('採点の取り消し', () => {
   const log = (wordId: string, levelAfter: number) => ({
     wordId,
+    deckId: 'default',
     reviewedAt: new Date(2026, 11, 14, 9).toISOString(),
     readingOk: true,
     meaningOk: true,
@@ -96,14 +99,14 @@ describe('採点の取り消し', () => {
     await putWord(db, other);
     await saveReview(db, { ...other, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w2', 2));
     const saved = await saveReview(db, { ...word, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w1', 2));
-    expect(await countReviewedOn(db, '2026-12-14')).toBe(2);
+    expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(2);
 
     await undoReview(db, word, saved.id);
 
     expect(await getWord(db, 'w1')).toEqual(word);
     const logs = await getAll<ReviewLog>(db, 'reviewLogs');
     expect(logs.map((l) => l.wordId)).toEqual(['w2']);
-    expect(await countReviewedOn(db, '2026-12-14')).toBe(1);
+    expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(1);
     expect((await getWord(db, 'w2'))?.level).toBe(2);
   });
 });

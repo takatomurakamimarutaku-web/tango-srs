@@ -78,7 +78,7 @@ function parseLevel(v: string): LevelFilter {
 
 export async function renderList(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
+  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
   const flash = takeFlashEntry();

@@ -67,7 +67,7 @@ function parseProgress(v: string): Progress {
 }
 
 export async function renderEdit(ctx: AppContext, id: string | null): Promise<void> {
-  const [existing, words, chaptersRaw] = await Promise.all([id ? getWord(ctx.db, id) : Promise.resolve(undefined), getWords(ctx.db), getChapters(ctx.db)]);
+  const [existing, words, chaptersRaw] = await Promise.all([id ? getWord(ctx.db, id) : Promise.resolve(undefined), getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
   const chapters = sortChapters(chaptersRaw);
   const chapterName = (cid: string | null) => (cid == null ? t('noChapter') : (chapters.find((c) => c.id === cid)?.name ?? cid));
 
