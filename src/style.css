@@ -616,9 +616,16 @@ select.chip--select {
 .seg--hero .seg__btn.is-on { background: var(--on-primary); color: var(--primary); box-shadow: none; }
 .seg--compact { padding: 2px; }
 .seg--compact .seg__btn { font-size: 0.875rem; }
+.len-row { display: flex; flex-direction: column; gap: 4px; }
+.len-row__label { font-size: 0.8125rem; color: var(--on-primary-soft); padding-left: 4px; }
+.seg--len { gap: 2px; }
+.seg--len .seg__btn { padding: 6px 2px; font-size: 0.8125rem; white-space: nowrap; }
+.topbar__time { font-variant-numeric: tabular-nums; }
+.topbar__time::before { content: '·'; margin: 0 0.4em; }
+.result-session { text-align: center; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
-/* 辞書で調べる(v0.36): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
+/* 辞書で調べる(v0.37): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
 .dict { margin-top: 12px; border-top: 1px solid var(--line); }
 .dict > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; color: var(--primary-fg); font-size: 0.9375rem; -webkit-tap-highlight-color: transparent; }
 .dict > summary::-webkit-details-marker { display: none; }
