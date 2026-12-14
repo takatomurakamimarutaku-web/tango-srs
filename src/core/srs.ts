@@ -1,6 +1,6 @@
 // SRS(間隔反復)の学習ロジック。DOM に依存しない純粋関数のみ。
 import { addDays, compareYmd, diffDays, isoToLocalYmd, type YMD } from './date';
-import type { OnWrong, ReviewLog, Word } from './types';
+import { LEVEL_MAX, LEVEL_MIN, type OnWrong, type ReviewLog, type Word } from './types';
 
 export type SrsOptions = {
   levels: readonly number[];
@@ -17,21 +17,15 @@ export function hasReading(word: Pick<Word, 'reading'>): boolean {
   return word.reading != null && word.reading.trim() !== '';
 }
 
-/** 現在のレベルの LEVELS 上の位置。LEVELS に無い値は、それ以下で最大のレベルの位置とみなす(どれより小さければ -1)。 */
-function levelIndex(level: number | null, levels: readonly number[]): number {
-  if (level == null) return -1;
-  const exact = levels.indexOf(level);
-  if (exact >= 0) return exact;
-  let idx = -1;
-  levels.forEach((l, i) => {
-    if (l <= level) idx = i;
-  });
-  return idx;
-}
-
 export type LevelChange = { level: number | null; mastered: boolean };
 
-/** 正解・不正解によるレベルの変化(通常の復習)。 */
+/**
+ * 正解・不正解によるレベルの変化(通常の復習)。
+ * 手動で指定した LEVELS に無いレベル(例: 5)からも動く:
+ * - 正解: それより大きい次の段階へ(5 → 7)。15 以上の次は mastered
+ * - 不正解 'reset': LEVELS[0](2)へ。'down': それより小さい段階へ(5 → 4、4 → 2)
+ * - 不正解で今より長い間隔にはしない(レベル1で×なら1のまま)
+ */
 export function nextLevel(
   current: number | null,
   correct: boolean,
@@ -39,16 +33,50 @@ export function nextLevel(
 ): LevelChange {
   const { levels } = opts;
   if (levels.length === 0) throw new Error('levels is empty');
-  const idx = levelIndex(current, levels);
   if (correct) {
-    const next = idx + 1;
-    if (next >= levels.length) return { level: null, mastered: true };
-    return { level: levels[next], mastered: false };
+    const next = levels.find((l) => current == null || l > current);
+    if (next == null) return { level: null, mastered: true };
+    return { level: next, mastered: false };
   }
+  let level: number;
   if (opts.onWrong === 'down') {
-    return { level: levels[Math.max(0, idx - 1)], mastered: false };
+    const lower = current == null ? [] : levels.filter((l) => l < current);
+    level = lower.length ? lower[lower.length - 1] : levels[0];
+  } else {
+    level = levels[0];
   }
-  return { level: levels[0], mastered: false };
+  if (current != null && current < level) level = current;
+  return { level, mastered: false };
+}
+
+/** 手動で指定できるレベルか(1〜15 の整数)。 */
+export function isManualLevel(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= LEVEL_MIN && v <= LEVEL_MAX;
+}
+
+/** 手動で指定できるレベルの一覧 [1, 2, …, 15]。 */
+export function manualLevels(): number[] {
+  return Array.from({ length: LEVEL_MAX - LEVEL_MIN + 1 }, (_, i) => LEVEL_MIN + i);
+}
+
+/** 学習画面で指定する行き先: レベル(1〜15)または習得済み。 */
+export type ManualTarget = number | 'mastered';
+
+/**
+ * 採点の結果のレベルを、学習画面で指定した値で上書きする。○× の記録はそのまま残し、
+ * level・mastered・nextDue(=今日+指定したレベル、習得済みなら null)と履歴の levelAfter・masteredAfter を変え、
+ * 履歴に manualLevel=true を付ける。
+ */
+export function overrideLevel(result: AnswerResult, target: ManualTarget, today: YMD): AnswerResult {
+  if (target !== 'mastered' && !isManualLevel(target)) throw new Error(`invalid level: ${String(target)}`);
+  const word: Word =
+    target === 'mastered'
+      ? { ...result.word, level: null, mastered: true, nextDue: null }
+      : { ...result.word, level: target, mastered: false, nextDue: addDays(today, target) };
+  return {
+    word,
+    log: { ...result.log, levelAfter: word.level, masteredAfter: word.mastered, manualLevel: true },
+  };
 }
 
 export type AnswerResult = { word: Word; log: Omit<ReviewLog, 'id'> };

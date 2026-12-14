@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { planNotionImport } from '../core/notionCsv';
-import { DEFAULT_LEVELS, type Word } from '../core/types';
+import type { Word } from '../core/types';
 import { openDb } from './idb';
 import { applyNotionImport } from './notionImport';
 import { getChapters, getWords, putChapters, putWord } from './repo';
@@ -24,7 +24,7 @@ describe('applyNotionImport', () => {
     const r = planNotionImport(
       'Vocabulaire,Sens,vocab chapter\n顔,figure,Apparence (https://x/p/1)\n口,bouche,Bouche (https://x/p/2)\n',
       { words: await getWords(db, 'default'), chapters: await getChapters(db, 'default') },
-      { updateExisting: true, levels: DEFAULT_LEVELS, nowIso: NOW, newId: () => `n${++n}`, deckId: 'default' },
+      { updateExisting: true, nowIso: NOW, newId: () => `n${++n}`, deckId: 'default' },
     );
     if (!r.ok) throw new Error('plan failed');
     await applyNotionImport(db, r.plan, NOW, 'test.csv');

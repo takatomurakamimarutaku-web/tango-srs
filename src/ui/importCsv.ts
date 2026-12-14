@@ -84,7 +84,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
     const base = { updateExisting: update.checked, nowIso: new Date().toISOString(), newId, deckId: ctx.deckId };
     const r =
       format === 'notion'
-        ? planNotionImport(text, { words, chapters }, { ...base, levels: ctx.settings.levels })
+        ? planNotionImport(text, { words, chapters }, base)
         : planGenericImport(text, { words, chapters }, base);
     if (!r.ok) {
       say(errorText(r.error, format), true);

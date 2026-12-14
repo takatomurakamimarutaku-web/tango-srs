@@ -1,4 +1,5 @@
 // 単語一覧: 検索、1行のチップ(復習対象・要修正・章・レベル)での絞り込み。タップで編集、右上のボタンで追加。
+import { manualLevels } from '../core/srs';
 import { diffDays } from '../core/date';
 import type { Chapter, Word } from '../core/types';
 import { EMPTY_QUERY, filterWords, isNewWord, isQueryActive, sortChapters, type LevelFilter, type WordQuery } from '../core/wordFilter';
@@ -127,11 +128,10 @@ export async function renderList(ctx: AppContext): Promise<void> {
     if (ev.key === 'Enter') search.blur();
   });
 
-  const levels = ctx.settings.levels;
   const levelOptions: [string, string][] = [
     ['all', t('listAll')],
     ['new', t('listLevelNew')],
-    ...levels.map((l): [string, string] => [String(l), t('listLevelN', { level: l })]),
+    ...manualLevels().map((l): [string, string] => [String(l), t('listLevelN', { level: l })]),
     ['mastered', t('listMastered')],
   ];
   const chapterOptions: [string, string][] = [['all', t('listAll')], ...chapters.map((c): [string, string] => [c.id, c.name])];

@@ -23,7 +23,7 @@ export type Word = {
   reading: string | null;
   meaning: string;
   chapterId: string | null;
-  /** LEVELS のいずれか。mastered のときは null */
+  /** 次の復習までの日数(1〜15)。自動では LEVELS の値だけを使い、手動で 1〜15 を指定できる。mastered のときは null */
   level: number | null;
   mastered: boolean;
   lastReviewed: YMD | null;
@@ -55,6 +55,8 @@ export type ReviewLog = {
    * 通常の復習は項目なし
    */
   mode?: 'mastered' | 'weak';
+  /** true = 学習画面で「次のレベル」を指定して、自動のレベル変化を上書きした採点(levelAfter は指定した値) */
+  manualLevel?: true;
 };
 
 export type OnWrong = 'reset' | 'down';
@@ -91,6 +93,10 @@ export type Settings = {
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
+
+/** 手動で指定できるレベルの範囲(日数)。自動の段階は DEFAULT_LEVELS */
+export const LEVEL_MIN = 1;
+export const LEVEL_MAX = 15;
 
 export const DEFAULT_SETTINGS: Settings = {
   levels: [...DEFAULT_LEVELS],
