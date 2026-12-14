@@ -625,7 +625,7 @@ select.chip--select {
 .result-session { text-align: center; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
-/* 辞書で調べる(v0.37): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
+/* 辞書で調べる(v0.39): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
 .dict { margin-top: 12px; border-top: 1px solid var(--line); }
 .dict > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; color: var(--primary-fg); font-size: 0.9375rem; -webkit-tap-highlight-color: transparent; }
 .dict > summary::-webkit-details-marker { display: none; }
@@ -637,3 +637,33 @@ select.chip--select {
 .dict__link { text-decoration: none; }
 .dict__note { margin: 10px 0 4px; }
 @media (prefers-reduced-motion: reduce) { .dict > summary::after { transition: none; } }
+
+/* ===== 単語一覧の一括操作(選択モード)。docs/01 §6 の3 ===== */
+.words.group .word-item__link--select { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer; }
+.words.group .word-item__link--select .word-item__word,
+.words.group .word-item__link--select .word-item__sub { grid-column: 2; }
+.words.group .word-item__link--select .badges { grid-column: 3; }
+.word-item__check {
+  grid-column: 1; grid-row: 1 / span 2; width: 24px; height: 24px; margin: 0;
+  -webkit-appearance: none; appearance: none; border: 2px solid var(--line); border-radius: 50%; background: var(--card);
+  display: grid; place-content: center;
+}
+.word-item__check:checked { background: var(--primary); border-color: var(--primary); }
+.word-item__check:checked::after { content: ''; width: 6px; height: 11px; border: solid var(--on-primary); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.word-item__check:focus-visible { outline: 2px solid var(--primary-fg); outline-offset: 2px; }
+.words.group > .word-item.is-selected { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.bulkbar {
+  position: sticky; bottom: 0; z-index: 2;
+  padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+.bulkbar__head { align-items: center; justify-content: space-between; min-height: 44px; }
+.bulkbar__count { font-weight: 600; }
+.bulkbar__buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.bulkbar__buttons .btn { min-height: 48px; padding: 8px 6px; font-size: 0.9375rem; }
+select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; background: var(--card); color: var(--fg); border-color: var(--line); }
+.btn.btn--bulk-delete { background: transparent; border-color: var(--ng); color: var(--ng); }
+.topbar__done { font-weight: 700; }
+.filters__links { display: flex; gap: 16px; align-items: center; }

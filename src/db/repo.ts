@@ -189,3 +189,29 @@ export async function deleteChapter(db: IDBDatabase, id: string, detached: reado
   for (const w of detached) words.put(w);
   await txDone(tx);
 }
+
+/** 単語をまとめて保存する(一覧の一括操作)。1つのトランザクションで行い、失敗したら何も変わらない。 */
+export async function putWords(db: IDBDatabase, words: readonly Word[]): Promise<void> {
+  const tx = db.transaction('words', 'readwrite');
+  const store = tx.objectStore('words');
+  try {
+    for (const w of words) store.put(w);
+  } catch (e) {
+    // 1件でも書けなければトランザクションごと取り消す(途中まで保存されないように)
+    tx.abort();
+    await txDone(tx).catch(() => undefined);
+    throw e;
+  }
+  await txDone(tx);
+}
+
+/**
+ * 単語をまとめて削除する(一覧の一括操作)。1つのトランザクションで行う。
+ * deleteWord と同じく学習履歴(reviewLogs)は残す。
+ */
+export async function deleteWords(db: IDBDatabase, ids: readonly string[]): Promise<void> {
+  const tx = db.transaction('words', 'readwrite');
+  const store = tx.objectStore('words');
+  for (const id of ids) store.delete(id);
+  await txDone(tx);
+}
