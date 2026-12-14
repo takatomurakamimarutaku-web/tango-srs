@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type ReviewLog, type Word } from '../core/types';
 import { openDb } from './idb';
-import { countReviewedOn, deleteWord, getAll, undoReview, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
+import { countReviewedOn, countTodayOn, deleteWord, getAll, undoReview, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
 
 const word: Word = {
   deckId: 'default',
@@ -100,6 +100,7 @@ describe('採点の取り消し', () => {
     await saveReview(db, { ...other, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w2', 2));
     const saved = await saveReview(db, { ...word, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w1', 2));
     expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(2);
+    expect(await countTodayOn(db, '2026-12-14', 'default')).toEqual({ reviewed: 2, newIntroduced: 2 });
 
     await undoReview(db, word, saved.id);
 
@@ -107,6 +108,8 @@ describe('採点の取り消し', () => {
     const logs = await getAll<ReviewLog>(db, 'reviewLogs');
     expect(logs.map((l) => l.wordId)).toEqual(['w2']);
     expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(1);
+    // 取り消した新しい単語は、今日の新しい単語の数からも外れる
+    expect(await countTodayOn(db, '2026-12-14', 'default')).toEqual({ reviewed: 1, newIntroduced: 1 });
     expect((await getWord(db, 'w2'))?.level).toBe(2);
   });
 });
