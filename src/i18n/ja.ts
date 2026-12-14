@@ -261,6 +261,7 @@ export const ja = {
   backupErrVersion: 'このバックアップは新しい版のアプリで作られています。アプリを更新してから復元してください',
   backupErrInvalid: 'バックアップの内容が壊れています({where})。何も変更していません',
   backupErrDuplicate: 'バックアップに同じIDが重複しています({where})。何も変更していません',
+  backupErrDeck: 'バックアップに、存在しない単語帳を指すデータがあります({where})。何も変更していません',
   backupErrRead: 'ファイルを読み込めませんでした',
   resetSeed: '初期データに戻す',
   resetSeedHelp: '単語・章・学習履歴を、最初に取り込んだ状態に戻します。設定は残ります',

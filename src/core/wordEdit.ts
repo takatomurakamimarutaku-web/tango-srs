@@ -70,7 +70,7 @@ const blankToNull = (s: string): string | null => (s.trim() === '' ? null : s.tr
 export function applyForm(
   base: Word | null,
   f: WordForm,
-  ctx: { id: string; nowIso: string; today: YMD },
+  ctx: { id: string; deckId: string; nowIso: string; today: YMD },
 ): Word {
   const common = {
     word: f.word.trim(),
@@ -82,6 +82,7 @@ export function applyForm(
   };
   const prev: Word = base ?? {
     id: ctx.id,
+    deckId: ctx.deckId,
     ...common,
     level: null,
     mastered: false,

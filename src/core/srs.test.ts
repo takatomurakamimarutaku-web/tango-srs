@@ -28,6 +28,7 @@ const NOW = '2026-12-14T09:00:00.000Z';
 
 function w(p: Partial<Word> & { id: string }): Word {
   return {
+    deckId: 'd1',
     word: `語${p.id}`,
     focus: null,
     reading: 'yomi',
@@ -94,6 +95,7 @@ describe('applyAnswer', () => {
     expect(word.updatedAt).toBe(NOW);
     expect(log).toEqual({
       wordId: 'a',
+      deckId: 'd1',
       reviewedAt: NOW,
       readingOk: true,
       meaningOk: true,

@@ -80,6 +80,7 @@ export function applyAnswer(
     word: updated,
     log: {
       wordId: word.id,
+      deckId: word.deckId,
       reviewedAt: nowIso,
       readingOk: rOk,
       meaningOk,
@@ -119,6 +120,7 @@ export function applyMasteredReview(
     word: updated,
     log: {
       wordId: word.id,
+      deckId: word.deckId,
       reviewedAt: nowIso,
       readingOk: rOk,
       meaningOk,
