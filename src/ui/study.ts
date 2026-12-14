@@ -1,6 +1,8 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
 // mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
-import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords, splitFocus } from '../core/srs';
+import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
+import { showFuriganaOnCard } from '../core/furigana';
+import { headwordContent } from './ruby';
 import type { Word } from '../core/types';
 import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
@@ -23,12 +25,8 @@ type CardState = {
 
 const freshCard = (): CardState => ({ revealed: false, hint: false, readingOk: null, meaningOk: null, saving: false });
 
-function headword(w: Word): HTMLElement {
-  const parts = splitFocus(w.word, w.focus);
-  if (!parts) {
-    return h('div', { class: 'card__word', 'data-testid': 'headword' }, w.word, w.focus ? h('div', { class: 'card__focus-alt' }, h('mark', null, w.focus)) : null);
-  }
-  return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
+function headword(w: Word, withFurigana: boolean): HTMLElement {
+  return h('div', { class: 'card__word', 'data-testid': 'headword' }, ...headwordContent(w, withFurigana, 'card__focus-alt'));
 }
 
 function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null): HTMLElement {
@@ -228,7 +226,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       'section',
       { class: 'card study-card' },
       h('div', { class: 'card__chapter muted' }, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
-      headword(w),
+      headword(w, showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
       // 見出し語の読み上げは読みの答えになるので、答えを見たあとだけ出す
       card.revealed ? speakRow(speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')) : null,
       card.hint && !card.revealed

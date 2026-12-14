@@ -10,6 +10,7 @@ import { h, mount } from './dom';
 import { renderHome } from './home';
 import { renderChapters } from './chapters';
 import { renderEdit } from './edit';
+import { renderImportCsv } from './importCsv';
 import { renderList } from './list';
 import { applyTheme } from './theme';
 import { renderSettings } from './settings';
@@ -62,6 +63,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
       ? renderStudy(ctx)
       : route.startsWith('#/stats')
         ? renderStats(ctx)
+      : route.startsWith('#/import')
+        ? renderImportCsv(ctx)
       : route.startsWith('#/chapters')
         ? renderChapters(ctx)
         : route.startsWith('#/word/')

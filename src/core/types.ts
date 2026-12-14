@@ -38,6 +38,8 @@ export type ReviewLog = {
 
 export type OnWrong = 'reset' | 'down';
 
+/** ふりがな: 'answer' = 学習カードでは答えを見た後だけ / 'always' = 常に / 'off' = 出さない */
+export type FuriganaMode = 'answer' | 'always' | 'off';
 /** 画面の色。system は端末のダークモード設定に従う。 */
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -46,6 +48,7 @@ export type Settings = {
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  furigana: FuriganaMode;
   /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
   autoSpeak: boolean;
   theme: ThemePref;
@@ -62,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  furigana: 'answer',
   autoSpeak: false,
   theme: 'system',
   reminderTime: '20:00',
