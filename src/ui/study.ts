@@ -11,7 +11,7 @@ import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
-import { langName, t } from '../i18n';
+import { langName, meaningExample, readingExample, t } from '../i18n';
 import { speechTagOf } from '../core/deck';
 import { countTodayOn, getChapters, getDeckLogs, getWords, saveReview, undoReview } from '../db/repo';
 import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeWords } from '../core/weak';
@@ -77,6 +77,11 @@ function typedLine(typed: Typed): HTMLElement {
     h('div', { class: 'typed__input' }, h('span', { class: 'muted' }, `${t('studyYourAnswer')}: `), typed.input.trim() || t('studyNoInput')),
     h('div', { class: 'typed__verdict' }, t(VERDICT_KEY[typed.verdict])),
   );
+}
+
+/** 入力欄の例(「例: …」)。その言語の例が無ければ空。 */
+function examplePh(key: 'studyTypeMeaningPh' | 'studyTypeReadingFreePh', example: string | null): string {
+  return example ? t(key, { example }) : '';
 }
 
 const MASK_CHAR: Record<MaskCell, string> = { ok: '○', ng: '×', empty: '・', over: '×', gap: '' };
@@ -452,7 +457,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
         // 日本語(漢字)の入力は判定しにくいので、読みだけ入力して判定し、日本語の ○/× は読みの判定を初期値にする(読みが無ければ自己採点)
         card.meaningOk = needReading ? card.readingOk : null;
       } else {
-        card.meaningVerdict = judgeMeaning(card.meaningInput, w.meaning);
+        card.meaningVerdict = judgeMeaning(card.meaningInput, w.meaning, ctx.deck.back);
         card.meaningOk = verdictToOk(card.meaningVerdict);
       }
       card.revealed = true;
@@ -498,12 +503,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
               ? typedField({
                   id: 'typed-reading',
                   label: romaji ? t('studyTypeReading') : t('studyTypeReadingFree'),
-                  placeholder: romaji ? t('studyTypeReadingPh') : t('studyTypeReadingFreePh'),
+                  placeholder: romaji ? t('studyTypeReadingPh') : examplePh('studyTypeReadingFreePh', readingExample(ctx.deck.front)),
                   value: card.readingInput,
                   lang: romaji ? 'ja-Latn' : ctx.deck.front,
                   enterkeyhint: frJa ? 'done' : 'next',
                   romajiOnly: romaji,
-                  mask: showMask ? (v) => (romaji ? readingMask(v, w.reading ?? '') : meaningMask(v, w.reading ?? '')) : null,
+                  mask: showMask ? (v) => (romaji ? readingMask(v, w.reading ?? '') : meaningMask(v, w.reading ?? '', ctx.deck.front)) : null,
                   onInput: (v) => { card.readingInput = v; },
                   onEnter: frJa ? check : () => document.getElementById('typed-meaning')?.focus(),
                 })
@@ -511,16 +516,16 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             frJa
               ? needReading
                 ? null
-                : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))
+                : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading', { front: frontName }))
               : typedField({
                   id: 'typed-meaning',
-                  label: t('studyTypeMeaning'),
-                  placeholder: t('studyTypeMeaningPh'),
+                  label: t('studyTypeMeaning', { lang: backName }),
+                  placeholder: examplePh('studyTypeMeaningPh', meaningExample(ctx.deck.back)),
                   value: card.meaningInput,
                   lang: ctx.deck.back,
                   enterkeyhint: 'done',
                   romajiOnly: false,
-                  mask: showMask ? (v) => meaningMask(v, w.meaning) : null,
+                  mask: showMask ? (v) => meaningMask(v, w.meaning, ctx.deck.back) : null,
                   onInput: (v) => { card.meaningInput = v; },
                   onEnter: check,
                 }),
