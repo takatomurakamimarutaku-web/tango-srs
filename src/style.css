@@ -207,3 +207,9 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .chapter-admin__edit { display: grid; gap: 10px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); margin-top: 4px; }
 .chapter-admin__edit .btn--danger { margin-top: 0; }
 .notice[hidden] { display: none; }
+
+/* 設定: データ */
+.data-actions { display: grid; gap: 10px; }
+.data-actions .field__help { margin: 0; }
+.data-actions .btn--danger { margin-top: 12px; }
+.notice--error { background: #ffebe9; color: var(--ng); }

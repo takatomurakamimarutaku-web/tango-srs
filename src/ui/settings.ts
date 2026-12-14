@@ -7,6 +7,7 @@ import type { AppContext } from './app';
 import { clearErrors, debugInfoText, getErrors } from './debug';
 import { h, mount } from './dom';
 import { setFlash, takeFlash } from './flash';
+import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 
 function row(label: string, value: string, testId?: string) {
@@ -88,6 +89,16 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
   const flash = takeFlash();
   const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
   if (!flash) saved.hidden = true;
+  const show = (message: string, isError = false) => {
+    saved.textContent = message;
+    saved.classList.toggle('notice--error', isError);
+    saved.hidden = false;
+    window.scrollTo(0, 0);
+  };
+  const afterDataChange = (message: string) => {
+    setFlash(message);
+    void renderSettings(ctx);
+  };
   const onSaved = (rerender: boolean) => {
     if (rerender) {
       // 言語を変えたときは画面の文言を作り直す
@@ -130,6 +141,8 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       saved,
       h('h2', null, t('settingsLearning')),
       learningSection(ctx, onSaved),
+      h('h2', null, t('settingsData')),
+      dataSection(ctx, afterDataChange, show),
       h('h2', null, t('settingsAppInfo')),
       h(
         'section',
