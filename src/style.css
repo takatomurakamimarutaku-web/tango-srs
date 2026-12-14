@@ -126,3 +126,35 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .error-banner > div { flex: 1; min-width: 0; word-break: break-word; }
 .error-banner__sub { opacity: 0.85; font-size: 0.75rem; margin-top: 2px; }
 .error-banner__close { min-height: 44px; min-width: 64px; border: 1px solid #fff; border-radius: 8px; background: transparent; color: #fff; font: inherit; }
+
+/* 単語一覧 */
+.topbar__nav { display: flex; gap: 16px; }
+.topbar__spacer { min-width: 44px; }
+.filters { display: grid; gap: 10px; margin-bottom: 12px; }
+.field { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.field__label { font-size: 0.875rem; }
+.field__input {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  font: inherit; font-size: 16px; color: var(--fg);
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+}
+select.field__input { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; flex: 1; }
+.check input { width: 22px; height: 22px; margin: 0; }
+.row.between { justify-content: space-between; align-items: center; }
+.row.between p { margin: 0; }
+.link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary); font: inherit; }
+.link-btn[hidden] { display: none; }
+.words .word-item { padding: 0; }
+.word-item__summary { list-style: none; padding: 10px 12px; min-height: 44px; cursor: pointer; }
+.word-item__summary::-webkit-details-marker { display: none; }
+.word-item__word { font-weight: 600; font-size: 1.0625rem; word-break: break-word; }
+.word-item__sub { font-size: 0.875rem; margin-top: 2px; word-break: break-word; }
+.word-item__detail { padding: 0 12px 8px; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #ddf4ff; color: #0550ae; }
+.badge--ok { background: #dafbe1; color: var(--ok); }
+.badge--ng { background: #ffebe9; color: var(--ng); }
+.badge--warn { background: #fff8c5; color: #7d4e00; }
+.badge--plain { background: var(--line); color: var(--muted); }
+.list-empty { background: transparent !important; border: 0 !important; padding: 24px 0 !important; }

@@ -1,0 +1,180 @@
+// 単語一覧: 検索、章・レベル・要修正・復習対象での絞り込み。タップで詳細を開く。
+import { diffDays } from '../core/date';
+import type { Chapter, Word } from '../core/types';
+import { EMPTY_QUERY, filterWords, isQueryActive, sortChapters, type LevelFilter, type WordQuery } from '../core/wordFilter';
+import { t } from '../i18n';
+import { getChapters, getWords } from '../db/repo';
+import type { AppContext } from './app';
+import { h, mount } from './dom';
+
+// 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
+let query: WordQuery = { ...EMPTY_QUERY };
+
+function levelBadge(w: Word): HTMLElement {
+  if (w.mastered) return h('span', { class: 'badge badge--ok' }, t('listMastered'));
+  if (w.lastReviewed == null) return h('span', { class: 'badge' }, t('listLevelNew'));
+  return h('span', { class: 'badge' }, t('listLevelN', { level: w.level ?? '?' }));
+}
+
+function dueBadge(w: Word, today: string): HTMLElement | null {
+  if (w.mastered || w.nextDue == null) return null;
+  const days = diffDays(w.nextDue, today);
+  if (days > 0) return h('span', { class: 'badge badge--ng' }, t('listOverdue', { days }));
+  if (days === 0) return h('span', { class: 'badge badge--warn' }, t('listDueToday'));
+  return h('span', { class: 'badge badge--plain' }, t('listDue', { date: w.nextDue }));
+}
+
+function detailRow(label: string, value: string | null | undefined) {
+  return h('div', { class: 'kv' }, h('span', { class: 'kv__k muted' }, label), h('span', { class: 'kv__v' }, value && value.trim() !== '' ? value : t('listNone')));
+}
+
+function wordItem(w: Word, chapterName: string, today: string): HTMLElement {
+  return h(
+    'li',
+    { class: 'word-item', 'data-testid': 'word-item', 'data-id': w.id },
+    h(
+      'details',
+      null,
+      h(
+        'summary',
+        { class: 'word-item__summary' },
+        h('div', { class: 'word-item__word' }, w.word),
+        h('div', { class: 'word-item__sub muted' }, [w.reading, w.meaning].filter((s) => s && s.trim() !== '').join(' · ')),
+        h(
+          'div',
+          { class: 'badges' },
+          levelBadge(w),
+          dueBadge(w, today),
+          w.needsFix ? h('span', { class: 'badge badge--warn' }, t('listNeedsFix')) : null,
+        ),
+      ),
+      h(
+        'div',
+        { class: 'word-item__detail' },
+        detailRow(t('listDetailFocus'), w.focus),
+        detailRow(t('listDetailReading'), w.reading),
+        detailRow(t('listDetailMeaning'), w.meaning),
+        detailRow(t('listDetailChapter'), chapterName),
+        detailRow(t('listDetailLast'), w.lastReviewed),
+        detailRow(t('listDetailNext'), w.nextDue),
+        detailRow(t('listDetailCreated'), w.createdAt.slice(0, 10)),
+        detailRow(t('listDetailMemo'), w.memo),
+      ),
+    ),
+  );
+}
+
+function select(label: string, value: string, options: [string, string][], onChange: (v: string) => void, testId: string): HTMLElement {
+  const el = h('select', { class: 'field__input', 'data-testid': testId, 'aria-label': label });
+  for (const [v, text] of options) {
+    const o = h('option', { value: v }, text);
+    if (v === value) o.selected = true;
+    el.appendChild(o);
+  }
+  el.addEventListener('change', () => onChange(el.value));
+  return h('label', { class: 'field' }, h('span', { class: 'field__label muted' }, label), el);
+}
+
+function checkbox(label: string, checked: boolean, onChange: (v: boolean) => void, testId: string): HTMLElement {
+  const el = h('input', { type: 'checkbox', 'data-testid': testId });
+  el.checked = checked;
+  el.addEventListener('change', () => onChange(el.checked));
+  return h('label', { class: 'check' }, el, h('span', null, label));
+}
+
+function parseLevel(v: string): LevelFilter {
+  if (v === 'all' || v === 'new' || v === 'mastered') return v;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 'all';
+}
+
+export async function renderList(ctx: AppContext): Promise<void> {
+  const today = ctx.today();
+  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
+  const chapters: Chapter[] = sortChapters(chaptersRaw);
+  const names = new Map(chapters.map((c) => [c.id, c.name]));
+  const chapterName = (w: Word) => (w.chapterId == null ? t('noChapter') : (names.get(w.chapterId) ?? w.chapterId));
+
+  // 存在しない章が条件に残っていたら外す
+  if (query.chapter !== 'all' && query.chapter !== 'none' && !names.has(query.chapter)) query = { ...query, chapter: 'all' };
+
+  const countEl = h('p', { class: 'muted small', 'data-testid': 'list-count', 'aria-live': 'polite' });
+  const listEl = h('ul', { class: 'list words' });
+  const clearBtn = h('button', { type: 'button', class: 'link-btn', 'data-testid': 'list-clear' }, t('listClear'));
+
+  const update = () => {
+    const shown = filterWords(words, chapters, query, today);
+    countEl.textContent = t('listCount', { count: shown.length, total: words.length });
+    clearBtn.hidden = !isQueryActive(query);
+    listEl.replaceChildren(...shown.map((w) => wordItem(w, chapterName(w), today)));
+    if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
+  };
+
+  const set = (patch: Partial<WordQuery>) => {
+    query = { ...query, ...patch };
+    update();
+  };
+
+  const search = h('input', {
+    type: 'search',
+    class: 'field__input',
+    placeholder: t('listSearch'),
+    'aria-label': t('listSearch'),
+    enterkeyhint: 'search',
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    spellcheck: 'false',
+    'data-testid': 'list-search',
+  });
+  search.value = query.text;
+  search.addEventListener('input', () => set({ text: search.value }));
+  // 確定(検索キー)でキーボードを閉じ、結果を見やすくする
+  search.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') search.blur();
+  });
+
+  const levels = ctx.settings.levels;
+  const levelOptions: [string, string][] = [
+    ['all', t('listAll')],
+    ['new', t('listLevelNew')],
+    ...levels.map((l): [string, string] => [String(l), t('listLevelN', { level: l })]),
+    ['mastered', t('listMastered')],
+  ];
+  const chapterOptions: [string, string][] = [['all', t('listAll')], ...chapters.map((c): [string, string] => [c.id, c.name])];
+  if (words.some((w) => w.chapterId == null)) chapterOptions.push(['none', t('noChapter')]);
+
+  const filters = h('div', { class: 'filters' });
+  const buildFilters = () => {
+    filters.replaceChildren(
+      search,
+      h(
+        'div',
+        { class: 'row' },
+        select(t('listChapter'), query.chapter, chapterOptions, (v) => set({ chapter: v }), 'list-chapter'),
+        select(t('listLevel'), String(query.level), levelOptions, (v) => set({ level: parseLevel(v) }), 'list-level'),
+      ),
+      h(
+        'div',
+        { class: 'row checks' },
+        checkbox(t('listNeedsFixOnly'), query.needsFixOnly, (v) => set({ needsFixOnly: v }), 'list-needsfix'),
+        checkbox(t('listDueOnly'), query.dueOnly, (v) => set({ dueOnly: v }), 'list-due'),
+      ),
+      h('div', { class: 'row between' }, countEl, clearBtn),
+    );
+  };
+  clearBtn.addEventListener('click', () => {
+    query = { ...EMPTY_QUERY };
+    search.value = '';
+    buildFilters();
+    update();
+  });
+
+  buildFilters();
+  update();
+
+  mount(
+    ctx.root,
+    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('span', { class: 'topbar__spacer' })),
+    h('main', { class: 'content' }, filters, listEl),
+  );
+}

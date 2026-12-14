@@ -31,7 +31,17 @@ export async function renderHome(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar' }, h('h1', null, t('appName')), h('a', { class: 'topbar__link', href: '#/settings' }, t('navSettings'))),
+    h(
+      'header',
+      { class: 'topbar' },
+      h('h1', null, t('appName')),
+      h(
+        'nav',
+        { class: 'topbar__nav' },
+        h('a', { class: 'topbar__link', href: '#/list', 'data-testid': 'nav-list' }, t('navList')),
+        h('a', { class: 'topbar__link', href: '#/settings' }, t('navSettings')),
+      ),
+    ),
     h(
       'main',
       { class: 'content' },

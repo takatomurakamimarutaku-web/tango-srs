@@ -8,6 +8,7 @@ import { fetchSeed, importSeedIfNeeded } from '../db/seed';
 import { reportError } from './debug';
 import { h, mount } from './dom';
 import { renderHome } from './home';
+import { renderList } from './list';
 import { renderSettings } from './settings';
 import { renderStudy } from './study';
 
@@ -45,7 +46,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = location.hash || '#/';
     const view = route.startsWith('#/study')
       ? renderStudy(ctx)
-      : route.startsWith('#/settings')
+      : route.startsWith('#/list')
+        ? renderList(ctx)
+        : route.startsWith('#/settings')
         ? renderSettings(ctx)
         : renderHome(ctx);
     view.catch((err) => reportError(err, `render ${route}`));
