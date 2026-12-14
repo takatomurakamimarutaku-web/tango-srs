@@ -94,9 +94,10 @@ describe('importSeedIfNeeded', () => {
 describe('repo', () => {
   it('設定の既定値と保存', async () => {
     const db = await freshDb();
-    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, newPerDay: null, uiLang: 'ja', theme: 'system', autoSpeak: false, reminderTime: '20:00', badge: false, furigana: 'answer', answerMode: 'self', typedMask: true, studyDirection: 'jaFr' });
-    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, newPerDay: 5, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:30', badge: true, furigana: 'off', answerMode: 'typed', typedMask: false, studyDirection: 'frJa' });
+    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, newPerDay: null, uiLang: 'ja', theme: 'system', autoSpeak: false, reminderTime: '20:00', badge: false, furigana: 'answer', answerMode: 'self', typedMask: true, studyDirection: 'jaFr', textSize: 'normal' });
+    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, newPerDay: 5, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:30', badge: true, furigana: 'off', answerMode: 'typed', typedMask: false, studyDirection: 'frJa', textSize: 'large' });
     const s = await getSettings(db);
+    expect(s.textSize).toBe('large');
     expect(s.dailyLimit).toBe(20);
     expect(s.theme).toBe('dark');
     expect(s.autoSpeak).toBe(true);
