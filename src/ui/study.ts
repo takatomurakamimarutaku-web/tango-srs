@@ -165,8 +165,15 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   /** 取り消した直後のカードに案内を出す */
   let justUndone = false;
 
-  const header = (right: string | null) =>
-    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
+  /** right = 「3 / 30」の表示。ratio(0〜1)を渡すと、上の帯の下に進み具合の線を出す。 */
+  const header = (right: string | null, ratio: number | null = null) =>
+    h(
+      'header',
+      { class: 'topbar' },
+      h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`),
+      ratio != null ? h('div', { class: 'topbar__progress', 'aria-hidden': 'true' }, h('div', { class: 'topbar__progress-fill', style: `width:${Math.round(ratio * 100)}%` })) : null,
+      right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null,
+    );
 
   const next = async () => {
     if (!queue) return;
@@ -501,7 +508,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const undoRow = prev
       ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
       : null;
-    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
+    // 進み具合の線は採点し終えた枚数(今のカードは含めない)
+    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length }), index / queue.length), h('main', { class: 'content study' }, tip, undoRow, body), footer);
   };
 
   draw();
