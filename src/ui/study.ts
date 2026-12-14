@@ -27,6 +27,7 @@ import { speak, speakButton, stopSpeaking } from './speech';
 import { isRomajiReading, judgeMeaning, judgeReadingFor, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
 import { meaningMask, readingMask, sanitizeRomaji, type MaskCell } from '../core/typedMask';
 import { answerModeSwitch } from './answerMode';
+import { formatRemaining, limitSession, sessionMinutes, sessionRemainingMs, sessionTimeUp, sessionWordCap } from '../core/sessionLength';
 
 /** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
 type Result = { before: Word; after: Word; correct: boolean; logId: string; card: CardState };
@@ -215,7 +216,31 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   // 語数を選ぶ画面の対象の数(見直し=習得済み、練習=苦手な単語)
   const poolCount = isWeak ? weakEntries.length : isMastered ? words.filter((w) => w.mastered).length : 0;
   // 復習を優先し、新しい単語は newPerDay まで(どちらも dailyLimit の内数)。見直し・練習は語数を選んでから出題する(選ぶまでは null)
-  let queue: Word[] | null = isMastered || isWeak ? null : selectDueWords(words, today, dailyQuota(ctx.settings, counts));
+  // 学習の長さ(今日の復習だけ): 語数の指定なら先頭から切り、時間の指定なら時間が過ぎたら採点を保存したところで終える
+  const sessionLen = isMastered || isWeak ? 'all' : ctx.settings.sessionLength;
+  const dueAll = isMastered || isWeak ? [] : selectDueWords(words, today, dailyQuota(ctx.settings, counts));
+  let queue: Word[] | null = isMastered || isWeak ? null : limitSession(dueAll, sessionLen);
+  const startedAt = Date.now();
+  /** 時間の指定で時間が過ぎ、採点を保存したので終えた */
+  let timeUp = false;
+  // 残り時間の表示を毎秒更新する。描き直しても同じ回の表示だけを書き換える(別の回の学習画面とは data-session で区別)
+  const sessionId = Math.random().toString(36).slice(2);
+  const elapsed = () => Date.now() - startedAt;
+  const timeText = () => {
+    const ms = sessionRemainingMs(sessionLen, elapsed()) ?? 0;
+    return ms > 0 ? t('studyTimeLeft', { time: formatRemaining(ms) }) : t('studyTimeLast');
+  };
+  if (sessionMinutes(sessionLen) != null) {
+    const timer = window.setInterval(() => {
+      const el = ctx.root.querySelector<HTMLElement>(`[data-testid="time-left"][data-session="${sessionId}"]`);
+      if (!el) {
+        // 結果の画面・ほかの画面に移ったら止める
+        if (!ctx.root.querySelector(`[data-session="${sessionId}"]`)) window.clearInterval(timer);
+        return;
+      }
+      el.textContent = timeText();
+    }, 1000);
+  }
   // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)。見直しは語数を選んだときに決める
   let directions: CardDirection[] = queue ? directionsFor(ctx.settings.studyDirection, queue.length) : [];
   const results: Result[] = [];
@@ -235,7 +260,15 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       { class: 'topbar' },
       h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`),
       ratio != null ? h('div', { class: 'topbar__progress', 'aria-hidden': 'true' }, h('div', { class: 'topbar__progress-fill', style: `width:${Math.round(ratio * 100)}%` })) : null,
-      right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null,
+      right
+        ? h(
+            'div',
+            { class: 'topbar__right', 'data-testid': 'progress', 'data-session': sessionId },
+            right,
+            // 時間の指定のときは残り時間を添える(毎秒更新)
+            sessionMinutes(sessionLen) != null ? [h('span', { class: 'topbar__time', 'data-testid': 'time-left', 'data-session': sessionId }, timeText())] : null,
+          )
+        : null,
     );
 
   const next = async () => {
@@ -268,6 +301,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     card = freshCard();
     justUndone = false;
     motion = 'next';
+    // 時間の指定: 時間が過ぎていれば、ここで終えて結果を出す(カードの途中では切らない)
+    if (queue && index < queue.length && sessionTimeUp(sessionLen, elapsed())) timeUp = true;
     draw();
   };
 
@@ -286,6 +321,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     if (li >= 0) logs.splice(li, 1);
     stopSpeaking();
     index--;
+    // 取り消したカードは採点し直せる(保存し直した後に、もう一度時間を見る)
+    timeUp = false;
     card = { ...last.card, saving: false };
     justUndone = true;
     motion = 'undo';
@@ -376,12 +413,30 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
           )
         : null,
     );
+    // 学習の長さで止めたとき: 今日の残りを出し、続けられるようにする(残りは今日の対象から採点した分を引いた数)
+    const leftToday = isWeak || isMastered ? 0 : Math.max(0, dueAll.length - results.length);
+    const cap = sessionWordCap(sessionLen);
+    const sessionNote =
+      leftToday > 0 && sessionLen !== 'all'
+        ? h(
+            'p',
+            { class: 'notice result-session', 'data-testid': 'session-note' },
+            timeUp
+              ? t('resultSessionTimeUp', { n: sessionMinutes(sessionLen) ?? 0, count: leftToday })
+              : t('resultSessionWordsDone', { n: cap != null ? Math.min(cap, results.length) : results.length, count: leftToday }),
+          )
+        : null;
     const main = h(
       'main',
       { class: 'content result-skip', 'data-testid': 'summary', 'data-tier': tier, onclick: finish, 'aria-label': t('mascotTapSkip') },
       h('h1', null, t('resultTitle')),
       mascot,
       reveal,
+      sessionNote,
+      // 同じ長さでもう1回(今日の残りから新しく選び直す)
+      sessionNote
+        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'session-continue', onclick: (ev: Event) => { ev.stopPropagation(); timers.forEach((id) => clearTimeout(id)); ctx.navigate('#/study'); } }, t('resultSessionContinue'))
+        : null,
       rest,
     );
     const undoLast = () => {
@@ -455,7 +510,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       );
       return;
     }
-    if (index >= queue.length) {
+    if (index >= queue.length || timeUp) {
       drawSummary();
       return;
     }
@@ -526,7 +581,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       const today = ctx.today();
       const auto = (isMastered ? applyMasteredReview : applyAnswer)(w, needReading ? card.readingOk : null, card.meaningOk ?? false, today, '', opts);
       const after = (card.manualLevel == null ? auto : overrideLevel(auto, card.manualLevel, today)).word;
-      const days = after.nextDue ? diffDays(after.nextDue, today) : null;
+      const days = after.nextDue ? diffDays(today, after.nextDue) : null;
       const main = after.mastered || days == null ? t('studyOutcomeMastered') : days <= 1 ? t('studyOutcomeTomorrow') : t('studyOutcomeDays', { days });
       return h(
         'div',
