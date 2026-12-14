@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GENERIC_TEMPLATE, STANDARD_COLUMNS, buildStandardCsv, decodeCsvBytes, exportFileName, planGenericImport } from './genericCsv';
+import { GENERIC_TEMPLATE, SHARE_COLUMNS, STANDARD_COLUMNS, buildStandardCsv, decodeCsvBytes, exportFileName, planGenericImport } from './genericCsv';
 import { parseCsv } from './csv';
 import type { Chapter, Word } from './types';
 
@@ -194,6 +194,41 @@ describe('buildStandardCsv', () => {
   it('書き出したCSVを同じ単語帳に戻しても(更新オン)変更なし', () => {
     const r = planGenericImport(buildStandardCsv(words, chapters), { words, chapters }, opts({ updateExisting: true, updateProgress: true }));
     expect(r.ok && [r.plan.added.length, r.plan.updated.length, r.plan.unchanged]).toEqual([0, 0, 3]);
+  });
+
+  it('学習状況を含めないときは、表〜メモの6列だけ(要修正も出さない)', () => {
+    const rows = parseCsv(buildStandardCsv(words, chapters, { progress: false }));
+    expect(rows[0]).toEqual(['表', '裏', '読み', 'フォーカス', '章', 'メモ']);
+    expect(rows[0]).toEqual([...SHARE_COLUMNS]);
+    expect(rows.slice(1)).toEqual([
+      ['a', 'A\n改行', 'ア', 'f', '1章, "体"', 'メモ'],
+      ['b', 'B', '', '', '2章', ''],
+      ['none', 'x', '', '', '', ''],
+    ]);
+  });
+
+  it('学習状況なしのCSVを空の単語帳に取り込むと、内容は同じで全部が未学習になる', () => {
+    const r = planGenericImport(buildStandardCsv(words, chapters, { progress: false }), empty, opts({ today: '2026-12-14' }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.warnings).toEqual([]);
+    const byWord = new Map(r.plan.added.map((w) => [w.word, w]));
+    for (const w of words) {
+      const a = byWord.get(w.word)!;
+      expect([a.meaning, a.reading, a.focus, a.memo]).toEqual([w.meaning, w.reading, w.focus, w.memo]);
+      expect([a.level, a.mastered, a.nextDue, a.lastReviewed, !!a.needsFix]).toEqual([null, false, null, null, false]);
+    }
+  });
+
+  it('学習状況なしのCSVを同じ単語帳に戻しても(更新・学習状況の上書きオン)学習状況は変わらない', () => {
+    const r = planGenericImport(buildStandardCsv(words, chapters, { progress: false }), { words, chapters }, opts({ updateExisting: true, updateProgress: true }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect([r.plan.added.length, r.plan.updated.length, r.plan.unchanged]).toEqual([0, 0, 3]);
+    for (const u of r.plan.updated) {
+      const before = words.find((w) => w.id === u.id)!;
+      expect([u.level, u.mastered, u.nextDue, u.lastReviewed]).toEqual([before.level, before.mastered, before.nextDue, before.lastReviewed]);
+    }
   });
 
   it('ファイル名', () => {
