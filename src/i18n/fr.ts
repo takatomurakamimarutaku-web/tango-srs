@@ -29,6 +29,7 @@ export const fr: Messages = {
   homeLimitReached: 'Limite du jour atteinte ({limit} mots)',
   homeNewLimitReached: 'Nouveaux mots du jour : {limit} maximum. La suite demain',
   homeChapters: 'Progression par chapitre',
+  moreDetails: 'En savoir plus',
   confirmCancel: 'Annuler',
   confirmDelete: 'Supprimer',
   confirmDiscard: 'Quitter sans enregistrer',

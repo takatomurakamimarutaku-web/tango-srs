@@ -19,6 +19,7 @@ import { applyTheme } from './theme';
 import { applyTextSize } from './textSize';
 import { APP_VERSION, formatBuildTime } from './version';
 import { confirmSheet } from './confirm';
+import { moreHelp } from './more';
 
 function errorMessage(e: BackupError): string {
   switch (e.code) {
@@ -233,17 +234,17 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, t('backupLast')), lastValue),
     h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, t('storagePersist')), persistValue),
     isStandalone() ? null : h('p', { class: 'field__note', 'data-testid': 'storage-tab-note' }, t('storageTabNote')),
-    h('p', { class: 'field__help muted' }, t('backupHelp')),
     h('button', { class: 'btn btn--primary', type: 'button', onclick: exportBackup, 'data-testid': 'backup-export' }, t('backupExport')),
+    moreHelp(t('backupHelp')),
     h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'backup-import' }, t('backupImport')),
     h('p', { class: 'field__help muted' }, t('backupImportHelp')),
     fileInput,
     h('label', { class: 'check', for: 'csv-export-progress' }, csvProgress, h('span', null, t('csvExportProgress'))),
-    h('p', { class: 'field__help muted' }, t('csvExportProgressHelp')),
+    moreHelp(t('csvExportProgressHelp')),
     h('button', { class: 'btn', type: 'button', onclick: exportCsv, 'data-testid': 'csv-export' }, t('csvExport')),
-    h('p', { class: 'field__help muted' }, t('csvExportHelp')),
+    moreHelp(t('csvExportHelp')),
     h('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('#/import'), 'data-testid': 'csv-open' }, t('csvOpen')),
-    h('p', { class: 'field__help muted' }, t('csvOpenHelp')),
+    moreHelp(t('csvOpenHelp')),
     h('button', { class: 'btn btn--danger', type: 'button', onclick: reset, 'data-testid': 'reset-seed' }, t('resetSeed')),
     h('p', { class: 'field__help muted' }, t('resetSeedHelp', { name: seedDeckName })),
   );

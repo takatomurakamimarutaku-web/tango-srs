@@ -122,7 +122,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
         ? h('p', { class: 'muted' }, t('statsWeakNone'))
         : h(
             'ul',
-            { class: 'list words', 'data-testid': 'stats-weak' },
+            { class: 'list words group', 'data-testid': 'stats-weak' },
             weak.map((x) =>
               h(
                 'li',
@@ -140,7 +140,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
       h('h2', null, t('statsRecent')),
       h(
         'ul',
-        { class: 'list recent', 'data-testid': 'stats-recent' },
+        { class: 'list recent group', 'data-testid': 'stats-recent' },
         recent.map((l) => {
           const w = byId.get(l.wordId);
           const ok = isLogCorrect(l);

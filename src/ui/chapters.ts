@@ -62,7 +62,7 @@ export async function renderChapters(ctx: AppContext): Promise<void> {
     newError,
   );
 
-  const listEl = h('ul', { class: 'list chapter-admin' });
+  const listEl = h('ul', { class: 'list group chapter-admin' });
 
   const move = (id: string, dir: -1 | 1) =>
     run(async () => {

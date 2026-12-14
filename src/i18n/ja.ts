@@ -28,6 +28,7 @@ export const ja = {
   homeLimitReached: '今日の上限({limit}語)に達しました',
   homeNewLimitReached: '今日の新しい単語は{limit}語までです。続きは明日',
   homeChapters: '章別の進捗',
+  moreDetails: 'くわしく',
   confirmCancel: 'キャンセル',
   confirmDelete: '削除する',
   confirmDiscard: '破棄して戻る',
