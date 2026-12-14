@@ -1,17 +1,104 @@
-import { t } from '../i18n';
-import { getWords } from '../db/repo';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, parseDailyLimit } from '../core/settings';
+import type { OnWrong, Settings } from '../core/types';
+import { setLang, t } from '../i18n';
+import { getWords, saveSettings } from '../db/repo';
 import { SCHEMA_VERSION } from '../db/idb';
 import type { AppContext } from './app';
 import { clearErrors, debugInfoText, getErrors } from './debug';
 import { h, mount } from './dom';
+import { setFlash, takeFlash } from './flash';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
 }
 
+/** 設定を保存して ctx に反映する。保存に失敗したら ctx は変えない。 */
+async function updateSettings(ctx: AppContext, patch: Partial<Settings>): Promise<void> {
+  const next: Settings = { ...ctx.settings, ...patch };
+  await saveSettings(ctx.db, next);
+  ctx.settings = next;
+}
+
+function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) {
+  const range = { min: DAILY_LIMIT_MIN, max: DAILY_LIMIT_MAX };
+
+  // 1日の上限: 数字キーボードを出すため text + inputmode。決定(change)で保存
+  const limit = h('input', {
+    id: 'set-daily-limit',
+    class: 'field__input',
+    type: 'text',
+    inputmode: 'numeric',
+    pattern: '[0-9]*',
+    enterkeyhint: 'done',
+    autocomplete: 'off',
+    'data-testid': 'set-daily-limit',
+  });
+  limit.value = String(ctx.settings.dailyLimit);
+  const limitError = h('div', { class: 'field__error', role: 'alert' });
+  limit.addEventListener('change', () => {
+    const r = parseDailyLimit(limit.value);
+    if (!r.ok) {
+      limit.setAttribute('aria-invalid', 'true');
+      limitError.textContent = t('settingsDailyLimitError', range);
+      return;
+    }
+    limit.removeAttribute('aria-invalid');
+    limitError.textContent = '';
+    limit.value = String(r.value);
+    if (r.value === ctx.settings.dailyLimit) return;
+    void updateSettings(ctx, { dailyLimit: r.value }).then(() => onSaved(false));
+  });
+  limit.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') limit.blur();
+  });
+
+  const onWrong = h('select', { id: 'set-onwrong', class: 'field__input', 'data-testid': 'set-onwrong' });
+  onWrong.append(h('option', { value: 'reset' }, t('onWrongReset')), h('option', { value: 'down' }, t('onWrongDown')));
+  onWrong.value = ctx.settings.onWrong;
+  onWrong.addEventListener('change', () => {
+    void updateSettings(ctx, { onWrong: onWrong.value as OnWrong }).then(() => onSaved(false));
+  });
+
+  const lang = h('select', { id: 'set-lang', class: 'field__input', 'data-testid': 'set-lang' });
+  lang.append(h('option', { value: 'ja' }, t('langJa')), h('option', { value: 'fr' }, t('langFr')));
+  lang.value = ctx.settings.uiLang;
+  lang.addEventListener('change', () => {
+    const v = lang.value === 'fr' ? 'fr' : 'ja';
+    void updateSettings(ctx, { uiLang: v }).then(() => {
+      setLang(v);
+      onSaved(true);
+    });
+  });
+
+  const field = (id: string, label: string, input: HTMLElement, help: string | null, extra?: HTMLElement) =>
+    h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input, extra, help ? h('div', { class: 'field__help muted' }, help) : null);
+
+  return h(
+    'section',
+    { class: 'card edit-form' },
+    field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
+    field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
+    field('set-lang', t('settingsLang'), lang, null),
+  );
+}
+
 export async function renderSettings(ctx: AppContext): Promise<void> {
   const words = await getWords(ctx.db);
+  const flash = takeFlash();
+  const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
+  if (!flash) saved.hidden = true;
+  const onSaved = (rerender: boolean) => {
+    if (rerender) {
+      // 言語を変えたときは画面の文言を作り直す
+      setFlash(t('settingsSaved'));
+      void renderSettings(ctx);
+      return;
+    }
+    saved.textContent = t('settingsSaved');
+    saved.hidden = false;
+    textarea.value = info();
+  };
   const info = () =>
     debugInfoText({
       schemaVersion: String(SCHEMA_VERSION),
@@ -40,14 +127,16 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
     h(
       'main',
       { class: 'content' },
+      saved,
+      h('h2', null, t('settingsLearning')),
+      learningSection(ctx, onSaved),
+      h('h2', null, t('settingsAppInfo')),
       h(
         'section',
         { class: 'card' },
         row(t('settingsVersion'), `v${APP_VERSION}`, 'app-version'),
         row(t('settingsBuild'), formatBuildTime(), 'build-time'),
         row(t('settingsCommit'), COMMIT, 'commit'),
-        row(t('settingsDailyLimit'), `${ctx.settings.dailyLimit}${t('unit')}`),
-        row(t('settingsOnWrong'), ctx.settings.onWrong === 'reset' ? t('onWrongReset') : t('onWrongDown')),
       ),
       h('h2', null, t('settingsDebug')),
       getErrors().length === 0 ? h('p', { class: 'muted' }, t('settingsNoErrors')) : null,
