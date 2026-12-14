@@ -75,7 +75,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar topbar--root' }, brandLogo()),
+    h(
+      'header',
+      { class: 'topbar topbar--root' },
+      brandLogo(),
+      // 開いている単語帳の名前。タップで単語帳の管理(切り替え・追加)へ
+      h('a', { class: 'deck-chip', href: '#/decks', 'aria-label': `${t('deckSwitch')}: ${ctx.deck.name}`, 'data-testid': 'deck-switch' }, h('span', { class: 'deck-chip__name' }, ctx.deck.name), h('span', { 'aria-hidden': 'true' }, '▾')),
+    ),
     h(
       'main',
       { class: 'content home' },

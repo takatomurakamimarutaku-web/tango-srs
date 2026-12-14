@@ -90,8 +90,8 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const fReading = field(t('editReading'), textInput(form.reading, { autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'next' }), { help: t('editReadingHelp'), testId: 'edit-reading' });
   // ふりがなの確認: 見出し語・注目語・読みから作ったふりがなを表示する(設定で「表示しない」なら出さない)
   const furiganaPreview = h('div', { class: 'field__help furigana-preview', 'data-testid': 'edit-furigana' });
-  if (ctx.settings.furigana !== 'off') fReading.wrap.appendChild(furiganaPreview);
-  const fMeaning = field(t('editMeaning'), textInput(form.meaning, { lang: 'fr', autocapitalize: 'off', enterkeyhint: 'next' }), { required: true, testId: 'edit-meaning' });
+  if (ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off') fReading.wrap.appendChild(furiganaPreview);
+  const fMeaning = field(t('editMeaning'), textInput(form.meaning, { lang: ctx.deck.back, autocapitalize: 'off', enterkeyhint: 'next' }), { required: true, testId: 'edit-meaning' });
 
   const chapterSel = h('select');
   for (const c of chapters) chapterSel.appendChild(h('option', { value: c.id }, c.name));

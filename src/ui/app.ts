@@ -9,6 +9,7 @@ import { reportError } from './debug';
 import { h, mount } from './dom';
 import { renderHome } from './home';
 import { renderChapters } from './chapters';
+import { renderDecks } from './decks';
 import { renderEdit } from './edit';
 import { renderImportCsv } from './importCsv';
 import { renderList } from './list';
@@ -89,6 +90,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
         ? renderStats(ctx)
       : route.startsWith('#/import')
         ? renderImportCsv(ctx)
+      : route.startsWith('#/decks')
+        ? renderDecks(ctx)
       : route.startsWith('#/chapters')
         ? renderChapters(ctx)
         : route.startsWith('#/word/')
