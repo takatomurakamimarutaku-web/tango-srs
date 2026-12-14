@@ -319,9 +319,9 @@ describe('新しい単語の1日の上限(newPerDay)', () => {
     expect(countTodayQuestions(words, TODAY, { total: 30, newWords: 1 })).toBe(3);
   });
 
-  it('全体の枠は復習を優先し、余りに新しい単語を入れる', () => {
-    expect(ids(selectDueWords(words, TODAY, { total: 2, newWords: 2 }))).toEqual(['r-old', 'r-today']);
-    expect(countTodayQuestions(words, TODAY, { total: 2, newWords: 2 })).toBe(0 + 2);
+  it('新しい単語の枠が全体より小さいとき、全体の枠は復習を優先し、余りに新しい単語を入れる', () => {
+    expect(ids(selectDueWords(words, TODAY, { total: 2, newWords: 1 }))).toEqual(['r-old', 'r-today']);
+    expect(countTodayQuestions(words, TODAY, { total: 2, newWords: 1 })).toBe(2);
     const b = selectDueWords(words, TODAY, { total: 3, newWords: 2 });
     expect(b.filter(isNewWord)).toHaveLength(1);
     expect(countTodayQuestions(words, TODAY, { total: 3, newWords: 2 })).toBe(3);
