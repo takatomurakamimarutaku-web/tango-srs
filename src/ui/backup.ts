@@ -27,8 +27,8 @@ function errorMessage(e: BackupError): string {
 }
 
 /** ブラウザにファイルとして保存させる(iPhone Safari では「ダウンロード」→「ファイル」アプリに入る)。 */
-function downloadText(fileName: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function downloadText(fileName: string, text: string, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = h('a', { href: url, download: fileName });
   document.body.appendChild(a);
   a.click();
