@@ -45,7 +45,7 @@ export async function renderGuide(ctx: AppContext): Promise<void> {
       h(
         'main',
         { class: 'content guide', 'data-testid': 'guide', 'data-step': step.id },
-        mascotLine(step.pose, t(key('Fr')), '', true),
+        mascotLine(step.pose, t(key('Fr')), '', true, step.buddy),
         h('h2', { class: 'guide__title' }, t(key('Title'))),
         h('p', { class: 'guide__body' }, t(key('Body'))),
         last

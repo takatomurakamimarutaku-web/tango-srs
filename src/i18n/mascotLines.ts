@@ -143,6 +143,27 @@ export const MASCOT_LINES: Record<MascotScene, readonly Line[]> = {
     { fr: 'Hmm…', ja: '見つからないなあ。条件を変えてみる?', frText: 'Je ne trouve rien. On change les critères ?', en: 'Can\'t find anything. Try different filters?' },
     { fr: 'Rien…', ja: 'あれ、いないね。つづりを少し変えてみて', frText: 'Tiens, rien. Essaie une autre orthographe.', en: 'Huh, nothing. Try a different spelling.' },
   ],
+  // ── タカピー(鷹の先輩)。一人称は「おれ」、短く言い切る。ほめるときは短く本気で。責めない点はヨコンと同じ ──
+  takaStreak: [
+    { fr: 'Chapeau.', ja: '{days}日連続か。おれでも感心する', frText: '{days} jours de suite. Même moi, je suis impressionné.', en: '{days} days in a row. Even I\'m impressed.' },
+    { fr: 'Pas mal.', ja: '{days}日。帳面に太く書いておいた', frText: '{days} jours. Je l\'ai noté en gras dans mon carnet.', en: '{days} days. I wrote it in bold in my notebook.' },
+    { fr: 'Bien.', ja: '{days}日続いたな。ヨコンにも見習わせる', frText: '{days} jours. Yokon devrait en prendre de la graine.', en: '{days} days. Yokon should take notes.' },
+  ],
+  takaWatch: [
+    { fr: 'Allez.', ja: '{days}日続いてる。今日は1語でいい', frText: '{days} jours de suite. Un seul mot suffit aujourd\'hui.', en: '{days} days so far. One word is enough today.' },
+    { fr: 'Je regarde.', ja: '上から見てるぞ。{days}日続いてる、今日もいけるな', frText: 'Je te vois d\'en haut. {days} jours, tu peux continuer.', en: 'I\'m watching from up here. {days} days, you\'ve got this.' },
+    { fr: 'Tranquille.', ja: '{days}日の記録だ。あせらず1語ずつな', frText: '{days} jours au compteur. Un mot à la fois, sans se presser.', en: 'A {days}-day run. No rush, one word at a time.' },
+  ],
+  takaMilestone: [
+    { fr: 'Pas mal.', ja: '合計{total}語だ。帳面に書いておく', frText: '{total} mots en tout. Je le note dans mon carnet.', en: '{total} words in total. I\'m writing that down.' },
+    { fr: 'Chapeau.', ja: '{total}語か。ここまで来るやつは少ない', frText: '{total} mots. Peu de gens arrivent jusque-là.', en: '{total} words. Not many get this far.' },
+    { fr: 'Bravo.', ja: '{total}語。ほめるのは苦手だが、見事だ', frText: '{total} mots. Je complimente rarement, mais c\'est remarquable.', en: '{total} words. I don\'t praise easily, but well done.' },
+  ],
+  takaRecord: [
+    { fr: 'Voyons.', ja: '{days}日連続。ちゃんとつけてあるぞ', frText: '{days} jours de suite. Tout est bien noté.', en: '{days} days in a row. It\'s all on record.' },
+    { fr: 'C\'est noté.', ja: '記録は全部おれが預かってる。安心しろ', frText: 'Je garde toutes tes notes. Sois tranquille.', en: 'I\'m keeping all your records. Rest easy.' },
+    { fr: 'Hmm.', ja: 'いい帳面になってきた。続けろよ', frText: 'Ton carnet prend belle allure. Continue.', en: 'This notebook\'s shaping up nicely. Keep going.' },
+  ],
 };
 
 /** 場面のセリフを1つ選ぶ。seed が同じなら同じ案(ホームは日付、結果発表などは乱数を渡す)。戻り値は [口ぐせ, 文]。 */

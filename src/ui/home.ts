@@ -133,7 +133,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const night = isNightHour(hour);
   // セリフは場面ごとに日替わり。新しい単語の上限で止まっているときは、その上限の案内(下の t)を使う
   const seed = daySeed(today);
-  const line = blocked === 'newLimit' ? null : homeLine(m.key, m.pose, stats.overdue, hour, seed);
+  const line = blocked === 'newLimit' ? null : homeLine(m.key, m.pose, stats.overdue, hour, seed, streak.days);
   const mascot = firstTime('welcome')
     ? mascotLine(night ? 'night' : 'greet', t(night ? 'mascotBonsoirFr' : 'mascotHelloFr'), t('mascotWelcome'))
     : line
@@ -142,7 +142,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
           ...mascotSay(line.scene, seed, {
             count: line.scene === 'dueMany' ? stats.overdue : todayCount,
             limit: ctx.settings.dailyLimit,
-            days: line.scene === 'streak' ? streak.days : (streak.brokenSince ?? 0),
+            days: line.scene === 'comeback' ? (streak.brokenSince ?? 0) : streak.days,
           }),
         )
       : mascotLine(
