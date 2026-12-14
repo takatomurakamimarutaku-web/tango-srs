@@ -1,15 +1,27 @@
-// マスコット「ヨコン」(白狐)。絵は表情ごとの透過PNG(src/assets/yokon-*.png、ChatGPTで作成した設定画から切り出し)。
+// マスコット「ヨコン」(白狐)。絵は表情ごとの透過WebP(src/assets/yokon-*.webp、320px。ChatGPTで作成した設定画から切り出し)。
 // しぐさの動きは style.css の .pose-* で付け、「視差効果を減らす」設定では止める。
 import type { MascotPose } from '../core/mascot';
 import { t } from '../i18n';
 import { h } from './dom';
-import happy from '../assets/yokon-happy.png';
-import normal from '../assets/yokon-normal.png';
-import perfect from '../assets/yokon-perfect.png';
-import sad from '../assets/yokon-sad.png';
-import think from '../assets/yokon-think.png';
+import alert from '../assets/yokon-alert.webp';
+import bow from '../assets/yokon-bow.webp';
+import celebrate from '../assets/yokon-celebrate.webp';
+import cheer from '../assets/yokon-cheer.webp';
+import drum from '../assets/yokon-drum.webp';
+import greet from '../assets/yokon-greet.webp';
+import happy from '../assets/yokon-happy.webp';
+import night from '../assets/yokon-night.webp';
+import normal from '../assets/yokon-normal.webp';
+import perfect from '../assets/yokon-perfect.webp';
+import relax from '../assets/yokon-relax.webp';
+import sad from '../assets/yokon-sad.webp';
+import streak from '../assets/yokon-streak.webp';
+import surprise from '../assets/yokon-surprise.webp';
+import teach from '../assets/yokon-teach.webp';
+import think from '../assets/yokon-think.webp';
+import wake from '../assets/yokon-wake.webp';
 
-const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad };
+const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad, greet, night, cheer, surprise, relax, wake, streak, drum, celebrate, teach, bow, alert };
 
 function mascotImg(pose: MascotPose): HTMLImageElement {
   return h('img', { class: `mascot__img pose-${pose}`, src: IMAGES[pose], alt: t('mascotName'), width: '320', height: '320', decoding: 'async' });

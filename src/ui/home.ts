@@ -8,6 +8,7 @@ import { weakPracticeWords } from '../core/weak';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
+import { isNightHour } from '../core/mascot';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
 import { backupNudgeCard } from './backup';
@@ -102,11 +103,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
 
   const startLabel = reviewedToday > 0 && todayCount > 0 ? t('homeContinue') : t('homeStart');
   const m = homeMascot(goal, todayCount, stats.due, streak);
+  // 夜(18時〜翌5時前)のあいさつは Bonsoir と提灯のヨコン
+  const night = isNightHour(new Date().getHours());
   const mascot = firstTime('welcome')
-    ? mascotLine('happy', t('mascotHelloFr'), t('mascotWelcome'))
+    ? mascotLine(night ? 'night' : 'greet', t(night ? 'mascotBonsoirFr' : 'mascotHelloFr'), t('mascotWelcome'))
     : mascotLine(
-        m.pose,
-        t(m.fr),
+        night && m.pose === 'greet' ? 'night' : m.pose,
+        t(night && m.fr === 'mascotHelloFr' ? 'mascotBonsoirFr' : m.fr),
         // 新しい単語の上限で止まっているときは、その上限の案内にする
         t(blocked === 'newLimit' && m.key === 'mascotHomeLimit' ? 'mascotHomeNewLimit' : m.key, {
           count: todayCount,

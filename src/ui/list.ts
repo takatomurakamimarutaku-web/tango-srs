@@ -175,7 +175,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
         h('button', { type: 'button', class: 'btn btn--primary btn--add', 'data-testid': 'list-add', 'aria-label': t('listAdd'), onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAddShort')}`),
       ),
     ),
-    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('happy', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
+    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
     tabBar('list'),
   );
 }

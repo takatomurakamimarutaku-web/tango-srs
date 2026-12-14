@@ -6,11 +6,11 @@ export type GuideStep = { id: GuideStepId; pose: MascotPose };
 export type GuideStepId = 'Welcome' | 'Study' | 'Levels' | 'Words' | 'Data' | 'Ready';
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
-  { id: 'Welcome', pose: 'happy' },
+  { id: 'Welcome', pose: 'greet' },
   { id: 'Study', pose: 'normal' },
-  { id: 'Levels', pose: 'think' },
+  { id: 'Levels', pose: 'teach' },
   { id: 'Words', pose: 'normal' },
-  { id: 'Data', pose: 'sad' },
+  { id: 'Data', pose: 'alert' },
   { id: 'Ready', pose: 'perfect' },
 ];
 

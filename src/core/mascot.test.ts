@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { poseForTier, resultTier } from './mascot';
+import { isNightHour, poseForTier, resultPose, resultTier } from './mascot';
 
 describe('resultTier', () => {
   it('0件は ok', () => {
@@ -29,5 +29,24 @@ describe('poseForTier', () => {
     expect(poseForTier('good')).toBe('happy');
     expect(poseForTier('ok')).toBe('think');
     expect(poseForTier('low')).toBe('sad');
+  });
+});
+
+describe('resultPose', () => {
+  it('good で新しく習得した単語があれば celebrate', () => {
+    expect(resultPose('good', 2)).toBe('celebrate');
+    expect(resultPose('good', 0)).toBe('happy');
+  });
+  it('ほかの段階は段階どおり', () => {
+    expect(resultPose('perfect', 3)).toBe('perfect');
+    expect(resultPose('ok', 1)).toBe('think');
+    expect(resultPose('low', 1)).toBe('sad');
+  });
+});
+
+describe('isNightHour', () => {
+  it('18時〜翌4時台は夜', () => {
+    expect([18, 23, 0, 4].map(isNightHour)).toEqual([true, true, true, true]);
+    expect([5, 11, 17].map(isNightHour)).toEqual([false, false, false]);
   });
 });

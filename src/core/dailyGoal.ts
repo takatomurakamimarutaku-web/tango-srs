@@ -63,13 +63,15 @@ export type HomeMascot = {
  */
 export function homeMascot(goal: TodayGoal, left: number, dueAll: number, streak: StreakStatus): HomeMascot {
   if (goal.achieved && goal.done > 0) {
-    return { pose: 'perfect', fr: 'mascotParfaitFr', key: streak.days >= 2 ? 'mascotHomeGoalStreak' : 'mascotHomeDone' };
+    return streak.days >= 2
+      ? { pose: 'streak', fr: 'mascotParfaitFr', key: 'mascotHomeGoalStreak' }
+      : { pose: 'perfect', fr: 'mascotParfaitFr', key: 'mascotHomeDone' };
   }
   if (left > 0) {
-    if (streak.pending) return { pose: 'normal', fr: 'mascotCourageFr', key: 'mascotHomeStreakKeep' };
-    if (streak.brokenSince != null) return { pose: 'sad', fr: 'mascotHelloFr', key: 'mascotHomeComeback' };
-    return { pose: 'normal', fr: 'mascotHelloFr', key: 'mascotHomeDue' };
+    if (streak.pending) return { pose: 'cheer', fr: 'mascotCourageFr', key: 'mascotHomeStreakKeep' };
+    if (streak.brokenSince != null) return { pose: 'wake', fr: 'mascotHelloFr', key: 'mascotHomeComeback' };
+    return { pose: 'greet', fr: 'mascotHelloFr', key: 'mascotHomeDue' };
   }
-  if (dueAll > 0) return { pose: 'think', fr: 'mascotOkFr', key: 'mascotHomeLimit' };
-  return { pose: 'happy', fr: 'mascotBravoFr', key: 'mascotHomeDone' };
+  if (dueAll > 0) return { pose: 'relax', fr: 'mascotOkFr', key: 'mascotHomeLimit' };
+  return { pose: 'relax', fr: 'mascotBravoFr', key: 'mascotHomeDone' };
 }
