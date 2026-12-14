@@ -1,8 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, type Word } from '../core/types';
+import { DEFAULT_SETTINGS, type ReviewLog, type Word } from '../core/types';
 import { openDb } from './idb';
-import { countReviewedOn, deleteWord, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
+import { countReviewedOn, deleteWord, getAll, undoReview, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
 
 const word: Word = {
   id: 'w1',
@@ -75,5 +75,35 @@ describe('設定の保存と読み込み', () => {
     tx.objectStore('settings').put({ key: 'app', value: { dailyLimit: -1, onWrong: 'down' } });
     await new Promise((r) => (tx.oncomplete = r));
     expect(await getSettings(db)).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down' });
+  });
+});
+
+describe('採点の取り消し', () => {
+  const log = (wordId: string, levelAfter: number) => ({
+    wordId,
+    reviewedAt: new Date(2026, 11, 14, 9).toISOString(),
+    readingOk: true,
+    meaningOk: true,
+    levelBefore: null,
+    levelAfter,
+    masteredAfter: false,
+  });
+
+  it('undoReview は単語を採点前に戻し、その採点の履歴だけを消す', async () => {
+    const db = await openDb('repo-test-undo', new IDBFactory());
+    const other: Word = { ...word, id: 'w2', word: '目' };
+    await putWord(db, word);
+    await putWord(db, other);
+    await saveReview(db, { ...other, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w2', 2));
+    const saved = await saveReview(db, { ...word, level: 2, lastReviewed: '2026-12-14', nextDue: '2026-12-16' }, log('w1', 2));
+    expect(await countReviewedOn(db, '2026-12-14')).toBe(2);
+
+    await undoReview(db, word, saved.id);
+
+    expect(await getWord(db, 'w1')).toEqual(word);
+    const logs = await getAll<ReviewLog>(db, 'reviewLogs');
+    expect(logs.map((l) => l.wordId)).toEqual(['w2']);
+    expect(await countReviewedOn(db, '2026-12-14')).toBe(1);
+    expect((await getWord(db, 'w2'))?.level).toBe(2);
   });
 });

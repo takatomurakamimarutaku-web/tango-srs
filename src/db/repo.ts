@@ -40,6 +40,17 @@ export async function saveReview(db: IDBDatabase, word: Word, log: Omit<ReviewLo
   return full;
 }
 
+/**
+ * 採点の取り消し。単語を採点前の状態に戻し、その採点の学習履歴を消す。1つのトランザクションで行う。
+ * 学習履歴が消えるので、今日の上限・統計・アイコンの件数も採点前に戻る。
+ */
+export async function undoReview(db: IDBDatabase, before: Word, logId: string): Promise<void> {
+  const tx = db.transaction(['words', 'reviewLogs'], 'readwrite');
+  tx.objectStore('words').put(before);
+  tx.objectStore('reviewLogs').delete(logId);
+  await txDone(tx);
+}
+
 /** 今日(端末のローカル日付)に採点した単語の数(同じ単語は1回と数える)。 */
 export async function countReviewedOn(db: IDBDatabase, day: YMD): Promise<number> {
   const logs = await getAll<ReviewLog>(db, 'reviewLogs');

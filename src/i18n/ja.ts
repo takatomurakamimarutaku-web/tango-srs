@@ -77,6 +77,10 @@ export const ja = {
   verdictClose: '惜しい! 打ち間違いなら ○ に変えてください',
   verdictWrong: '不正解',
   studyTypedFixHint: '判定が違うときは ○/× を押して直せます',
+  studyUndo: '↶ 取り消す',
+  studyUndoPrev: '1つ前: {word}',
+  studyUndoLast: '↶ 最後の採点を取り消す',
+  studyUndone: '採点を取り消しました。○×を選び直して「次へ」を押してください',
   studyQuit: 'やめる',
   studyEmpty: '今は復習する単語がありません',
   // 結果
