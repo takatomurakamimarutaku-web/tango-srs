@@ -6,11 +6,12 @@
 // 上の小さな切り替えで回答の方法を変えられる。答えを出す前のカードはすぐ切り替わり、答えを出した後は次のカードから(CardState.typed)
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
 // 答えを見た後の「次のレベル」で、自動のレベル変化の代わりに 1〜15 または習得済みを指定できる(採点と同じ1件の履歴に manualLevel=true で残す)
-import { applyAnswer, applyMasteredReview, dailyQuota, hasReading, isAnswerCorrect, manualLevels, maskHint, masteredSessionSizes, overrideLevel, selectDueWords, selectMasteredWords, type ManualTarget } from '../core/srs';
+import { applyAnswer, applyMasteredReview, computeStats, dailyQuota, hasReading, isAnswerCorrect, manualLevels, maskHint, masteredSessionSizes, overrideLevel, selectDueWords, selectMasteredWords, type ManualTarget } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
+import { addDays, diffDays } from '../core/date';
 import { langName, meaningExample, readingExample, t } from '../i18n';
 import { speechTagOf } from '../core/deck';
 import { countTodayOn, getChapters, getDeckLogs, getWords, saveReview, undoReview } from '../db/repo';
@@ -46,6 +47,8 @@ type CardState = {
   manualLevel: ManualTarget | null;
   /** 答えを出したときの回答の方法(true = 入力式)。出す前は null で、そのときの設定に従う */
   typed: boolean | null;
+  /** 「次のレベル」の選択欄を開いているか(「変更」で開く。手で指定したら開いたまま) */
+  levelOpen: boolean;
 };
 
 const freshCard = (): CardState => ({
@@ -59,6 +62,7 @@ const freshCard = (): CardState => ({
   readingVerdict: null,
   meaningVerdict: null,
   manualLevel: null,
+  levelOpen: false,
   typed: null,
 });
 
@@ -169,10 +173,10 @@ function frHeadword(w: Word): HTMLElement {
   return h('div', { class: 'card__word card__word--fr', 'data-testid': 'headword' }, w.meaning);
 }
 
-function gradeRow(label: string, answer: string | (Node | string | null)[], value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null, typed: Typed | null = null): HTMLElement {
+function gradeRow(label: string, answer: string | (Node | string | null)[], value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null, typed: Typed | null = null, pop = false): HTMLElement {
   return h(
     'div',
-    { class: 'grade', 'data-testid': testId },
+    { class: `grade${pop ? ' is-pop' : ''}`, 'data-testid': testId },
     h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker), typed ? typedLine(typed) : null),
     h(
       'div',
@@ -249,6 +253,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   let card = freshCard();
   const opts = { levels: ctx.settings.levels, onWrong: ctx.settings.onWrong };
   let undoing = false;
+  /** 次の描画で付ける動き(1回だけ)。reveal = 答えを出した、next = 次のカードへ、undo = 前のカードへ戻った、reading / meaning = その行を採点した */
+  let motion: 'reveal' | 'next' | 'undo' | 'reading' | 'meaning' | null = null;
   /** 取り消した直後のカードに案内を出す */
   let justUndone = false;
 
@@ -299,6 +305,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     index++;
     card = freshCard();
     justUndone = false;
+    motion = 'next';
     // 時間の指定: 時間が過ぎていれば、ここで終えて結果を出す(カードの途中では切らない)
     if (queue && index < queue.length && sessionTimeUp(sessionLen, elapsed())) timeUp = true;
     draw();
@@ -323,6 +330,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     timeUp = false;
     card = { ...last.card, saving: false };
     justUndone = true;
+    motion = 'undo';
     draw();
   };
 
@@ -344,10 +352,29 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const milestone = gained > 0 ? milestoneReached(masteredBefore, masteredBefore + gained) : null;
     const result = resultLineFor(tier, gained, milestone);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
+    // 明日の復習対象: この回の採点を反映した単語で、明日が期限のもの(期限切れの残りと新しい単語を含む。1日の上限は考えない)
+    const afterById = new Map(results.map((r) => [r.after.id, r.after]));
+    const tomorrowDue = computeStats(words.map((x) => afterById.get(x.id) ?? x), addDays(today, 1)).due;
+    const ratio = results.length ? correct / results.length : 0;
+    const ringLen = 2 * Math.PI * 34;
+    const ring = h('div', { class: 'ring result-ring' }, h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 80 80');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const cls of ratio > 0 ? ['ring__track', 'ring__fill'] : ['ring__track']) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', '40');
+      c.setAttribute('cy', '40');
+      c.setAttribute('r', '34');
+      c.setAttribute('class', cls);
+      if (cls === 'ring__fill') c.setAttribute('stroke-dasharray', `${(ringLen * ratio).toFixed(1)} ${ringLen.toFixed(1)}`);
+      svg.appendChild(c);
+    }
+    ring.prepend(svg);
     const reveal = h(
       'div',
       { class: 'result-reveal', 'data-testid': 'result-reveal' },
-      h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`),
+      ring,
       h('p', { class: 'result-score__sub muted small' }, isWeak ? t('mascotScoreSubWeak', { n: graduated }) : isMastered ? t('mascotScoreSubMastered', { back: backToReview }) : t('mascotScoreSub', { mastered: newlyMastered })),
     );
     const timers: number[] = [];
@@ -363,29 +390,33 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     };
     const rest = h(
       'div',
-      { class: 'result-reveal' },
-        h(
-          'section',
-          { class: 'stats' },
-          h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, results.length), h('div', { class: 'stat__label' }, t('resultTotal'))),
-          h('div', { class: 'stat' }, h('div', { class: 'stat__value ok' }, correct), h('div', { class: 'stat__label' }, t('resultCorrect'))),
-          h('div', { class: 'stat' }, h('div', { class: 'stat__value ng' }, wrong.length), h('div', { class: 'stat__label' }, t('resultWrong'))),
-          isWeak
-            ? h('div', { class: 'stat', 'data-testid': 'result-graduated' }, h('div', { class: 'stat__value' }, graduated), h('div', { class: 'stat__label' }, t('resultWeakGraduated')))
-            : isMastered
+      { class: 'result-reveal result-rest' },
+      h(
+        'section',
+        { class: 'stats stats--3' },
+        h('div', { class: 'stat' }, h('div', { class: 'stat__value ok' }, correct), h('div', { class: 'stat__label' }, t('resultCorrect'))),
+        h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, wrong.length), h('div', { class: 'stat__label' }, t('resultWrong'))),
+        isWeak
+          ? h('div', { class: 'stat', 'data-testid': 'result-graduated' }, h('div', { class: 'stat__value' }, graduated), h('div', { class: 'stat__label' }, t('resultWeakGraduated')))
+          : isMastered
             ? h('div', { class: 'stat', 'data-testid': 'result-back' }, h('div', { class: 'stat__value' }, backToReview), h('div', { class: 'stat__label' }, t('resultBackToReview')))
             : h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
-        ),
-        wrong.length
-          ? [
-              h('h2', null, t('resultWrongList')),
-              h(
-                'ul',
-                { class: 'list' },
-                wrong.map((r) => h('li', null, h('div', null, r.before.word), h('div', { class: 'muted' }, [r.before.reading, r.before.meaning].filter(Boolean).join(' / ')))),
-              ),
-            ]
-          : null,
+      ),
+      isWeak || isMastered
+        ? null
+        : h('div', { class: 'card kv-line', 'data-testid': 'result-tomorrow' }, h('span', null, t('resultTomorrow')), h('strong', null, t('resultTomorrowN', { count: tomorrowDue }))),
+      wrong.length
+        ? h(
+            'details',
+            { class: 'card fold', 'data-testid': 'result-wrong', onclick: (ev: MouseEvent) => ev.stopPropagation() },
+            h('summary', null, t('resultShowWrong', { count: wrong.length })),
+            h(
+              'ul',
+              { class: 'fold__list' },
+              wrong.map((r) => h('li', null, h('div', { class: 'fold__word' }, r.before.word), h('div', { class: 'muted small' }, [r.before.reading, r.before.meaning].filter(Boolean).join(' / ')))),
+            ),
+          )
+        : null,
     );
     // 学習の長さで止めたとき: 今日の残りを出し、続けられるようにする(残りは今日の対象から採点した分を引いた数)
     const leftToday = isWeak || isMastered ? 0 : Math.max(0, dueAll.length - results.length);
@@ -404,13 +435,13 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       'main',
       { class: 'content result-skip', 'data-testid': 'summary', 'data-tier': tier, onclick: finish, 'aria-label': t('mascotTapSkip') },
       h('h1', null, t('resultTitle')),
+      mascot,
+      reveal,
       sessionNote,
       // 同じ長さでもう1回(今日の残りから新しく選び直す)
       sessionNote
         ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'session-continue', onclick: (ev: Event) => { ev.stopPropagation(); timers.forEach((id) => clearTimeout(id)); ctx.navigate('#/study'); } }, t('resultSessionContinue'))
         : null,
-      mascot,
-      reveal,
       rest,
     );
     const undoLast = () => {
@@ -518,6 +549,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       card.revealed = true;
       card.typed = true;
       (document.activeElement as HTMLElement | null)?.blur?.();
+      motion = 'reveal';
       draw();
       autoSpeakAnswer();
     };
@@ -545,6 +577,24 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
         h('label', { class: 'level-pick__label small', for: 'study-level' }, t('studyLevelPick'), h('span', { class: 'muted' }, ` ${t('studyLevelNow', { now })}`)),
         sel,
         card.manualLevel != null ? h('p', { class: 'muted small', 'data-testid': 'level-pick-note' }, t('studyLevelManualNote')) : null,
+      );
+    };
+    /** 採点し終えたら、このまま「次へ」を押したときの結果を1行で出す(次の復習日とレベルの動き)。「変更」でレベルの選択欄を開く */
+    const outcomeLine = () => {
+      if (!graded) return null;
+      const label = (lv: number | null, mastered: boolean) => (mastered ? t('listMastered') : lv == null ? t('listLevelNew') : t('listLevelN', { level: lv }));
+      const today = ctx.today();
+      const auto = (isMastered ? applyMasteredReview : applyAnswer)(w, needReading ? card.readingOk : null, card.meaningOk ?? false, today, '', opts);
+      const after = (card.manualLevel == null ? auto : overrideLevel(auto, card.manualLevel, today)).word;
+      const days = after.nextDue ? diffDays(today, after.nextDue) : null;
+      const main = after.mastered || days == null ? t('studyOutcomeMastered') : days <= 1 ? t('studyOutcomeTomorrow') : t('studyOutcomeDays', { days });
+      return h(
+        'div',
+        { class: 'outcome', 'data-testid': 'outcome', 'aria-live': 'polite' },
+        h('span', { class: 'outcome__text' }, h('strong', null, main), h('span', { class: 'muted small' }, t('studyOutcomeLevel', { from: label(w.level, w.mastered), to: label(after.level, after.mastered) }))),
+        card.levelOpen || card.manualLevel != null
+          ? null
+          : h('button', { type: 'button', class: 'link-btn outcome__change', 'data-testid': 'level-open', onclick: () => { card.levelOpen = true; draw(); } }, t('studyOutcomeChange')),
       );
     };
     const typedOf = (input: string, verdict: TypedVerdict | null): Typed | null => (typedMode && verdict ? { input, verdict } : null);
@@ -588,12 +638,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
         : null;
 
     const readingRow = needReading
-      ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading', '', null, typedOf(card.readingInput, card.readingVerdict))
+      ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; motion = 'reading'; draw(); }, 'grade-reading', '', null, typedOf(card.readingInput, card.readingVerdict), motion === 'reading')
       : h('div', { class: 'muted small' }, t('studyNoReading'));
 
     const body = h(
       'section',
-      { class: 'card study-card', 'data-direction': directions[index] },
+      { class: `card study-card${motion === 'reveal' || motion === 'next' || motion === 'undo' ? ` is-${motion}` : ''}`, 'data-direction': directions[index] },
       h(
         'div',
         { class: 'card__chapter muted' },
@@ -619,12 +669,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             { class: 'answers' },
             frJa
               ? [
-                  gradeRow(frontName, headwordContent(w, furiganaOk && ctx.settings.furigana !== 'off', 'card__focus-alt'), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'front'), frontTag, frontName, 'speak-front')),
+                  gradeRow(frontName, headwordContent(w, furiganaOk && ctx.settings.furigana !== 'off', 'card__focus-alt'), card.meaningOk, (v) => { card.meaningOk = v; motion = 'meaning'; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'front'), frontTag, frontName, 'speak-front'), null, motion === 'meaning'),
                   readingRow,
                 ]
               : [
                   readingRow,
-                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'back'), backTag, backName, 'speak-back'), typedOf(card.meaningInput, card.meaningVerdict)),
+                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; motion = 'meaning'; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'back'), backTag, backName, 'speak-back'), typedOf(card.meaningInput, card.meaningVerdict), motion === 'meaning'),
                 ],
             typedMode ? h('p', { class: 'muted small' }, t('studyTypedFixHint')) : null,
           )
@@ -636,8 +686,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       ? h(
           'footer',
           { class: 'actions' },
-          justUndone ? h('p', { class: 'center muted small', 'data-testid': 'undone' }, t('studyUndone')) : !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
-          isWeak ? null : levelPicker(),
+          justUndone ? h('p', { class: 'center muted small', 'data-testid': 'undone' }, t('studyUndone')) : null,
+          isWeak ? null : outcomeLine(),
+          !isWeak && graded && (card.levelOpen || card.manualLevel != null) ? levelPicker() : null,
           h('button', { class: 'btn btn--primary', type: 'button', disabled: !graded || card.saving, onclick: () => void next(), 'data-testid': 'next' }, t('studyNext')),
         )
       : h(
@@ -649,6 +700,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
                 card.revealed = true;
                 card.typed = false;
+                motion = 'reveal';
                 draw();
                 // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
                 autoSpeakAnswer();
@@ -660,19 +712,22 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('teach', ...mascotSay('hint', 0)) : null;
     // 1つ前のカードがあれば、カードの上に取り消しボタンを出す(取り消した直後は同じカードに戻っているので、さらに前へ戻れる)
     const prev = results[results.length - 1];
-    const undoRow = prev
-      ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
-      : null;
-    // 回答の方法の小さな切り替え。答えを出す前なら今のカードを描き直し、出した後なら「次のカードから」と添える
+    // 回答の方法の小さな切り替えと、1つ前の取り消しを1行に並べる。答えを出す前なら今のカードを描き直し、出した後なら「次のカードから」と添える
     const pending = card.revealed && typedMode !== (ctx.settings.answerMode === 'typed');
-    const modeRow = h(
+    const topRow = h(
       'div',
-      { class: 'mode-row' },
-      answerModeSwitch(ctx, 'compact', 'study-answer-mode', () => draw()),
-      pending ? h('span', { class: 'mode-row__note muted small', 'data-testid': 'answer-mode-next' }, t('studyAnswerModeNext')) : null,
+      { class: 'study-top' },
+      answerModeSwitch(ctx, 'mini', 'study-answer-mode', () => draw()),
+      pending
+        ? h('span', { class: 'study-top__note muted small', 'data-testid': 'answer-mode-next' }, t('studyAnswerModeNext'))
+        : prev
+          ? h('span', { class: 'study-top__note muted small' }, t('studyUndoPrev', { word: prev.before.word }))
+          : h('span', { class: 'study-top__note' }),
+      prev ? h('button', { class: 'btn study-top__undo', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')) : null,
     );
     // 進み具合の線は採点し終えた枚数(今のカードは含めない)
-    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length }), index / queue.length), h('main', { class: 'content study' }, modeRow, tip, undoRow, body), footer);
+    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length }), index / queue.length), h('main', { class: 'content study' }, topRow, tip, body), footer);
+    motion = null;
   };
 
   draw();
