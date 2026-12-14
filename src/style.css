@@ -453,9 +453,6 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .home .mascot { margin: 0; align-items: center; }
 .home .mascot__bubble { margin: 0; }
 /* 学習画面: 1つ前の採点の取り消し */
-.undo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
-.undo-row__word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.undo-row > .btn { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }
 
 /* ホームの「バックアップしましょう」の案内 */
 .backup-nudge { display: grid; gap: 8px; margin: 0 0 12px; border-color: var(--accent); }
@@ -633,8 +630,6 @@ select.chip--select {
 .topbar__time { font-variant-numeric: tabular-nums; }
 .topbar__time::before { content: '·'; margin: 0 0.4em; }
 .result-session { text-align: center; }
-.mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
-.mode-row__note { text-align: center; }
 
 /* ===== 単語一覧の一括操作(選択モード)。docs/01 §6 の3 ===== */
 .words.group .word-item__link--select { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer; }
@@ -665,3 +660,46 @@ select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align:
 .btn.btn--bulk-delete { background: transparent; border-color: var(--ng); color: var(--ng); }
 .topbar__done { font-weight: 700; }
 .filters__links { display: flex; gap: 16px; align-items: center; }
+
+/* ブラッシュアップその2・学習の手ごたえ(docs/01 §10「画面の骨組み」学習) */
+/* カードの上の1行: 回答の方法の小さな切り替え(左)と、1つ前の取り消し(右) */
+.study-top { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-height: 44px; }
+.seg--mini { flex: none; padding: 2px; }
+.seg--mini .seg__btn { flex: none; min-width: 52px; min-height: 44px; padding: 4px 12px; font-size: 0.875rem; white-space: nowrap; }
+.study-top__note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.study-top > .study-top__undo { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }
+/* 動き: 答えは下からふわっと、次のカードは右から、取り消しは左から、○×は押した手ごたえ */
+@keyframes answer-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes card-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes card-back { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes grade-pop { 0% { transform: scale(0.86); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.study-card.is-reveal .answers { animation: answer-in 0.22s ease-out; }
+.study-card.is-next { animation: card-next 0.22s ease-out; }
+.study-card.is-undo { animation: card-back 0.22s ease-out; }
+.grade.is-pop .btn--grade.is-on { animation: grade-pop 0.2s ease-out; }
+/* 採点し終えたら出る1行: 次の復習日とレベルの動き。右の「変更」でレベルの選択欄を開く */
+.outcome { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-bottom: 8px; padding: 2px 6px 2px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); animation: answer-in 0.2s ease-out; }
+.outcome__text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding: 6px 0; }
+.outcome__text strong { color: var(--primary-fg); }
+.outcome__change { flex: none; padding: 0 8px; }
+/* 結果の画面: 正解数を輪で、内訳を3つの数字で、間違えた単語は折りたたみ */
+.result-ring { width: 148px; height: 148px; margin: 4px auto 8px; }
+.result-ring .ring__track { stroke: var(--line); }
+.result-ring .ring__fill { stroke: var(--primary); }
+.result-ring > .result-score { position: relative; margin: 0; font-size: 2rem; white-space: nowrap; }
+.result-rest { display: grid; gap: 12px; }
+.kv-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; }
+.kv-line strong { font-variant-numeric: tabular-nums; }
+.fold { padding: 0 14px; }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; -webkit-tap-highlight-color: transparent; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: '›'; font-size: 1.25rem; color: var(--muted); transition: transform 0.15s; }
+.fold[open] > summary::after { transform: rotate(90deg); }
+.fold__list { list-style: none; margin: 0; padding: 0 0 6px; }
+.fold__list > li { padding: 10px 0; border-top: 1px solid var(--line); }
+.fold__word { font-family: var(--serif); font-size: 1.125rem; }
+@media (prefers-reduced-motion: reduce) {
+  .study-card.is-reveal .answers, .study-card.is-next, .study-card.is-undo, .grade.is-pop .btn--grade.is-on, .outcome { animation: none; }
+  .fold > summary::after { transition: none; }
+}
+.result-session + .btn { margin: 10px 0 12px; }
