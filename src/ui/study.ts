@@ -1,8 +1,9 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
+// mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords } from '../core/srs';
+import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
@@ -126,14 +127,19 @@ function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
   return el;
 }
 
-export async function renderStudy(ctx: AppContext): Promise<void> {
+export type StudyMode = 'due' | 'mastered';
+
+export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Promise<void> {
+  const isMastered = mode === 'mastered';
   let showHintTip: boolean | null = null;
   const today = ctx.today();
   const [words, chapters, reviewedToday] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countReviewedOn(ctx.db, today)]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
-  const queue = selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
-  // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)
-  const directions: CardDirection[] = directionsFor(ctx.settings.studyDirection, queue.length);
+  const masteredCount = words.filter((w) => w.mastered).length;
+  // 見直しは語数を選んでから出題する(選ぶまでは null)
+  let queue: Word[] | null = isMastered ? null : selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
+  // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)。見直しは語数を選んだときに決める
+  let directions: CardDirection[] = queue ? directionsFor(ctx.settings.studyDirection, queue.length) : [];
   const results: Result[] = [];
   let index = 0;
   let card = freshCard();
@@ -146,12 +152,14 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
 
   const next = async () => {
+    if (!queue) return;
     const w = queue[index];
     const needReading = hasReading(w);
     if (card.meaningOk == null || (needReading && card.readingOk == null) || card.saving) return;
     card.saving = true;
     draw();
-    const applied = applyAnswer(w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts);
+    const args = [w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts] as const;
+    const applied = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
     const after = applied.word;
     const log = { ...applied.log, direction: directions[index] };
     let logId: string;
@@ -192,6 +200,8 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const correct = results.filter((r) => r.correct).length;
     const newlyMastered = results.filter((r) => r.after.mastered && !r.before.mastered).length;
     const wrong = results.filter((r) => !r.correct);
+    // 見直しでは ×=習得済みを外して復習に戻した数
+    const backToReview = results.filter((r) => r.before.mastered && !r.after.mastered).length;
     // 結果発表: 「結果発表〜!」→「ドゥルルル…」→ 正解数とヨコンのしぐさ。タップで飛ばせる
     const tier = resultTier(correct, results.length);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
@@ -199,7 +209,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       'div',
       { class: 'result-reveal', 'data-testid': 'result-reveal' },
       h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`),
-      h('p', { class: 'result-score__sub muted small' }, t('mascotScoreSub', { mastered: newlyMastered })),
+      h('p', { class: 'result-score__sub muted small' }, isMastered ? t('mascotScoreSubMastered', { back: backToReview }) : t('mascotScoreSub', { mastered: newlyMastered })),
     );
     const timers: number[] = [];
     let done = false;
@@ -221,7 +231,9 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
           h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, results.length), h('div', { class: 'stat__label' }, t('resultTotal'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ok' }, correct), h('div', { class: 'stat__label' }, t('resultCorrect'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ng' }, wrong.length), h('div', { class: 'stat__label' }, t('resultWrong'))),
-          h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
+          isMastered
+            ? h('div', { class: 'stat', 'data-testid': 'result-back' }, h('div', { class: 'stat__value' }, backToReview), h('div', { class: 'stat__label' }, t('resultBackToReview')))
+            : h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
         ),
         wrong.length
           ? [
@@ -265,12 +277,50 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     }
   };
 
+  const drawChooser = () => {
+    const sizes = masteredSessionSizes(masteredCount);
+    const start = (n: number) => {
+      queue = selectMasteredWords(words, n);
+      directions = directionsFor(ctx.settings.studyDirection, queue.length);
+      index = 0;
+      card = freshCard();
+      draw();
+    };
+    mount(
+      ctx.root,
+      header(null),
+      h(
+        'main',
+        { class: 'content', 'data-testid': 'mastered-chooser' },
+        h('h1', null, t('masteredTitle')),
+        mascotLine('think', t('masteredIntroFr'), t('masteredIntro'), true),
+        h('h2', null, t('masteredChoose')),
+        h(
+          'div',
+          { class: 'size-choices' },
+          sizes.map((n, i) =>
+            h(
+              'button',
+              { type: 'button', class: `btn${i === sizes.length - 1 ? ' btn--primary' : ''}`, 'data-testid': `mastered-size-${n}`, onclick: () => start(n) },
+              i === sizes.length - 1 ? t('masteredSizeAll', { count: n }) : t('masteredSizeN', { count: n }),
+            ),
+          ),
+        ),
+        h('p', { class: 'muted small' }, t('masteredNote', { level: ctx.settings.levels[0] })),
+      ),
+    );
+  };
+
   const draw = () => {
-    if (queue.length === 0) {
+    if (queue === null && masteredCount > 0) {
+      drawChooser();
+      return;
+    }
+    if (!queue || queue.length === 0) {
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), t('mascotEmpty'), true)),
+        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
@@ -395,7 +445,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const undoRow = prev
       ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
       : null;
-    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
+    mount(ctx.root, header(t(isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
   };
 
   draw();
