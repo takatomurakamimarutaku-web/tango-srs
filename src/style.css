@@ -1,4 +1,4 @@
-/* ブランド「Oboé」: 名前は仏語の要素、見た目は和(配色「抹茶と柿」、明朝 × ゴシック)。docs/01 §10 */
+/* ブランド「Oboé」: 名前は仏語の要素、見た目は和(配色「桜と蘇芳」、明朝 × ゴシック)。docs/01 §10 */
 @font-face {
   font-family: 'Instrument Serif';
   font-style: normal;
@@ -7,17 +7,17 @@
   src: url('./assets/fonts/InstrumentSerif-Regular-latin.woff2') format('woff2');
 }
 :root {
-  --bg: #f3f1e7;      /* 白練 */
-  --fg: #22251f;      /* 墨 */
-  --muted: #6b6f63;
+  --bg: #fbf3f1;      /* 桜 */
+  --fg: #2b2326;      /* 墨 */
+  --muted: #7a6c70;
   --card: #ffffff;
-  --line: #e0dccb;
-  --primary: #316745; /* 千歳緑 */
-  --accent: #e0703b;  /* 柿 */
-  --ok: #316745;
-  --ng: #b8322a;      /* 紅 */
-  --mark: rgba(224, 112, 59, 0.24);
-  --radius: 8px;
+  --line: #f0dfdb;
+  --primary: #8e354a; /* 蘇芳 */
+  --accent: #b8873d;  /* 金茶 */
+  --ok: #8e354a;
+  --ng: #c0392b;      /* 紅(エラー表示) */
+  --mark: rgba(184, 135, 61, 0.26);
+  --radius: 12px;
   --serif: 'Instrument Serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --mincho: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
@@ -86,7 +86,7 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .btn--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn--grade { width: 48px; min-height: 48px; font-size: 1.25rem; padding: 0; }
 .btn--grade.ok.is-on { background: var(--ok); border-color: var(--ok); color: #fff; }
-.btn--grade.ng.is-on { background: var(--ng); border-color: var(--ng); color: #fff; }
+.btn--grade.ng.is-on { background: var(--fg); border-color: var(--fg); color: #fff; } /* ○(蘇芳)と区別するため×は墨 */
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .notice { background: var(--mark); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 12px; }
