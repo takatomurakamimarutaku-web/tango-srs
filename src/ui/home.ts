@@ -18,9 +18,20 @@ import { answerModeSwitch } from './answerMode';
 import { computePace } from '../core/pace';
 import { paceSummary } from './pace';
 import { sessionLengthSwitch } from './sessionLength';
+import { showListChapter } from './list';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
+}
+
+/** 別枠の学習への入口(習得済みの見直し・苦手な単語の練習)。数字を大きく、名前を下に */
+function tile(label: string, count: number, testId: string, onclick: () => void) {
+  return h(
+    'button',
+    { class: 'tile', type: 'button', 'data-testid': testId, onclick },
+    h('span', { class: 'tile__value' }, count, h('span', { class: 'tile__unit' }, t('homeWords'))),
+    h('span', { class: 'tile__label' }, label),
+  );
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -174,14 +185,15 @@ export async function renderHome(ctx: AppContext): Promise<void> {
             streakChip(streak),
           ),
         ),
-        // 回答の方法の切り替え(○×/入力)。タップですぐ保存し、設定画面の「回答の方法」と同じ値
-        answerModeSwitch(ctx, 'hero', 'home-answer-mode'),
-        // 学習の長さ(すべて/10語/20語/5分/10分)。タップですぐ保存し、設定画面の「学習の長さ」と同じ値
-        sessionLengthSwitch(ctx, 'home-session-length'),
+        // 主役は開始ボタン。その下に、回答の方法(○×/入力)と学習の長さ(すべて/10語/20語/5分/10分)の小さな切り替えを1行で置く
+        // どちらもタップですぐ保存し、設定画面の同じ項目と同じ値(幅が足りない言語では2行に折り返す)
         h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
         note ? h('p', { class: 'hero__note', 'data-testid': 'home-note' }, note) : null,
+        h('div', { class: 'hero__opts' }, answerModeSwitch(ctx, 'mini', 'home-answer-mode'), sessionLengthSwitch(ctx, 'home-session-length')),
       ),
-      mascot,
+      // ヨコンは1画面に1回だけ(お礼のおじぎを出したときは、いつものひとことを出さない)
+      // バックアップの案内が出ている日は、ヨコンのひとことを書き出しの催促にする(案内の帯にはヨコンを出さない)
+      flash?.fr ? null : nudge ? mascotLine('alert', ...mascotSay('backupRemind', seed)) : mascot,
       nudge,
       h(
         'section',
@@ -193,30 +205,42 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       pace
         ? h('ul', { class: 'card link-list' }, h('li', null, h('a', { href: '#/pace', 'data-testid': 'home-pace' }, paceSummary(pace))))
         : null,
-      // 習得済みの見直し: 習得済みが1語以上あるときだけ出す(今日の復習とは別枠)
-      stats.mastered > 0
-        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'review-mastered', onclick: () => ctx.navigate('#/study/mastered') }, t('homeReviewMastered', { count: stats.mastered }))
-        : null,
-      // 苦手な単語の練習: 苦手な単語が1語以上あるときだけ出す(練習のみ・今日の復習とは別枠)
-      weakCount > 0
-        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'practice-weak', onclick: () => ctx.navigate('#/study/weak') }, t('homeWeakPractice', { count: weakCount }))
+      // 習得済みの見直し・苦手な単語の練習(今日の復習とは別枠)。それぞれ1語以上あるときだけ、横に並ぶタイルで出す
+      stats.mastered > 0 || weakCount > 0
+        ? h(
+            'div',
+            { class: 'tiles' },
+            stats.mastered > 0 ? tile(t('homeTileMastered'), stats.mastered, 'review-mastered', () => ctx.navigate('#/study/mastered')) : null,
+            weakCount > 0 ? tile(t('homeTileWeak'), weakCount, 'practice-weak', () => ctx.navigate('#/study/weak')) : null,
+          )
         : null,
       h('h2', null, t('homeChapters')),
       h(
         'ul',
         { class: 'chapters group' },
-        progress.map((p) =>
-          h(
-            'li',
-            { class: 'chapter' },
-            h(
-              'div',
-              { class: 'chapter__head' },
-              h('span', { class: 'chapter__name' }, p.chapterId ? (names.get(p.chapterId)?.name ?? p.chapterId) : t('noChapter')),
-              h('span', { class: 'chapter__line muted' }, t('homeChapterLine', { mastered: p.mastered, total: p.total, due: p.due })),
-            ),
-            h('div', { class: 'bar' }, h('div', { class: 'bar__fill', style: `width:${p.total ? Math.round((p.mastered / p.total) * 100) : 0}%` })),
-          ),
+        progress.map((p) =>          {
+            const name = p.chapterId ? (names.get(p.chapterId)?.name ?? p.chapterId) : t('noChapter');
+            // タップで、その章に絞り込んだ単語一覧を開く
+            const open = () => {
+              showListChapter(p.chapterId ?? 'none');
+              ctx.navigate('#/list');
+            };
+            return h(
+              'li',
+              { class: 'chapter chapter--link' },
+              h(
+                'button',
+                { type: 'button', class: 'chapter__btn', 'data-testid': 'home-chapter', 'aria-label': t('homeChapterOpen', { name }), onclick: open },
+                h(
+                  'span',
+                  { class: 'chapter__head' },
+                  h('span', { class: 'chapter__name' }, name),
+                  h('span', { class: 'chapter__line muted' }, t('homeChapterLine', { mastered: p.mastered, total: p.total, due: p.due })),
+                ),
+                h('span', { class: 'bar' }, h('span', { class: 'bar__fill', style: `width:${p.total ? Math.round((p.mastered / p.total) * 100) : 0}%` })),
+              ),
+            );
+          },
         ),
       ),
     ),
