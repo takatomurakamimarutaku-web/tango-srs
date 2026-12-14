@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { getAll, getWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { tabBar } from './tabbar';
 import { formatBuildTime } from './version';
 
 const DAILY_DAYS = 14;
@@ -32,7 +33,7 @@ function progressLabel(level: number | null, mastered: boolean): string {
 export async function renderStats(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const [words, logs] = await Promise.all([getWords(ctx.db), getAll<ReviewLog>(ctx.db, 'reviewLogs')]);
-  const header = h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('statsTitle')));
+  const header = h('header', { class: 'topbar topbar--root' }, h('h1', null, t('statsTitle')));
 
   const levels = levelDistribution(words, ctx.settings.levels);
   const maxLevel = Math.max(1, ...levels.map((b) => b.count));
@@ -51,7 +52,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
   );
 
   if (logs.length === 0) {
-    mount(ctx.root, header, h('main', { class: 'content' }, h('p', { class: 'notice', 'data-testid': 'stats-empty' }, t('statsEmpty')), h('h2', null, t('statsLevels')), levelSection));
+    mount(ctx.root, header, h('main', { class: 'content' }, h('p', { class: 'notice', 'data-testid': 'stats-empty' }, t('statsEmpty')), h('h2', null, t('statsLevels')), levelSection), tabBar('stats'));
     return;
   }
 
@@ -153,5 +154,6 @@ export async function renderStats(ctx: AppContext): Promise<void> {
         }),
       ),
     ),
+    tabBar('stats'),
   );
 }
