@@ -3,6 +3,7 @@ import { type YMD } from '../core/date';
 import { defaultDeck, resolveActiveDeckId, sortDecks } from '../core/deck';
 import { countQuotaReviews } from '../core/srs';
 import { normalizeSettings } from '../core/settings';
+import { countToday, type TodayCounts } from '../core/srs';
 import { type Chapter, type Deck, type ReviewLog, type Settings, type Word } from '../core/types';
 import { ACTIVE_DECK_KEY, reqToPromise, txDone } from './idb';
 
@@ -143,6 +144,11 @@ export async function undoReview(db: IDBDatabase, before: Word, logId: string): 
  */
 export async function countReviewedOn(db: IDBDatabase, day: YMD, deckId: string): Promise<number> {
   return countQuotaReviews(await getDeckLogs(db, deckId), day);
+}
+
+/** 指定日・指定の単語帳の採点の集計(採点した単語の数と、そのうち初めて採点した新しい単語の数)。 */
+export async function countTodayOn(db: IDBDatabase, day: YMD, deckId: string): Promise<TodayCounts> {
+  return countToday(await getDeckLogs(db, deckId), day);
 }
 
 export async function getWord(db: IDBDatabase, id: string): Promise<Word | undefined> {
