@@ -36,11 +36,15 @@ export type ReviewLog = {
 
 export type OnWrong = 'reset' | 'down';
 
+/** 画面の色。system は端末のダークモード設定に従う。 */
+export type ThemePref = 'system' | 'light' | 'dark';
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  theme: ThemePref;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -50,4 +54,5 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  theme: 'system',
 };
