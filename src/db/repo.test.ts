@@ -113,3 +113,36 @@ describe('採点の取り消し', () => {
     expect((await getWord(db, 'w2'))?.level).toBe(2);
   });
 });
+
+describe('一括操作の保存・削除', () => {
+  it('putWords はまとめて保存し、deleteWords はまとめて消して学習履歴は残す', async () => {
+    const { putWords, deleteWords } = await import('./repo');
+    const db = await openDb('repo-test-bulk', new IDBFactory());
+    const ws: Word[] = ['a', 'b', 'c'].map((id) => ({ ...word, id }));
+    await putWords(db, ws);
+    await saveReview(db, { ...word, id: 'a', level: 2 }, {
+      wordId: 'a',
+      deckId: 'default',
+      reviewedAt: new Date(2026, 11, 14, 9).toISOString(),
+      readingOk: true,
+      meaningOk: true,
+      levelBefore: null,
+      levelAfter: 2,
+      masteredAfter: false,
+    });
+    await putWords(db, [{ ...ws[1], chapterId: 'z' }, { ...ws[2], chapterId: 'z' }]);
+    expect((await getWords(db, 'default')).map((w) => [w.id, w.chapterId]).sort()).toEqual([['a', null], ['b', 'z'], ['c', 'z']]);
+
+    await deleteWords(db, ['a', 'b']);
+    expect((await getWords(db, 'default')).map((w) => w.id)).toEqual(['c']);
+    expect((await getAll<ReviewLog>(db, 'reviewLogs')).map((l) => l.wordId)).toEqual(['a']);
+  });
+
+  it('putWords は途中で失敗したら何も保存しない', async () => {
+    const { putWords } = await import('./repo');
+    const db = await openDb('repo-test-bulk-2', new IDBFactory());
+    const bad = { ...word, id: undefined } as unknown as Word; // keyPath が無いので put が失敗する
+    await expect(putWords(db, [{ ...word, id: 'ok' }, bad])).rejects.toBeDefined();
+    expect(await getWords(db, 'default')).toEqual([]);
+  });
+});
