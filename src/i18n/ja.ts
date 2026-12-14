@@ -329,6 +329,19 @@ export const ja = {
   errorPrefix: 'エラー',
   errorClose: '閉じる',
   errorDetails: '詳細は 設定 > デバッグ情報',
+  homeReviewMastered: '習得済みを見直す({count})',
+  masteredTitle: '習得済みの見直し',
+  masteredIntroFr: 'On révise ?',
+  masteredIntro: '覚えた単語、まだ覚えてるかな?×の単語は復習に戻すよ',
+  masteredChoose: '何語見直しますか',
+  masteredSizeN: '{count}語',
+  masteredSizeAll: 'すべて({count}語)',
+  masteredNote: '○なら習得済みのまま。×ならレベル{level}に戻り、通常の復習に入ります。見直しは1日の上限に数えません。',
+  masteredEmpty: '習得済みの単語はまだないよ。レベル15の次で習得になるよ',
+  studyProgressMastered: '見直し {current} / {total}',
+  resultKeptMastered: '習得のまま',
+  resultBackToReview: '復習に戻した',
+  mascotScoreSubMastered: '正解・{back}語を復習に戻したよ',
 };
 
 export type Messages = typeof ja;

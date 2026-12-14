@@ -107,6 +107,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         stat(t('homeMastered'), stats.mastered, 'mastered-count'),
         stat(t('homeTotal'), stats.total, 'total-count'),
       ),
+      // 習得済みの見直し: 習得済みが1語以上あるときだけ出す(今日の復習とは別枠)
+      stats.mastered > 0
+        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'review-mastered', onclick: () => ctx.navigate('#/study/mastered') }, t('homeReviewMastered', { count: stats.mastered }))
+        : null,
       h('h2', null, t('homeChapters')),
       h(
         'ul',

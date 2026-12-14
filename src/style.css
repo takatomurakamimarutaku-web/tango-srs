@@ -401,7 +401,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .home { display: flex; flex-direction: column; gap: 14px; }
 .home > * { margin: 0; }
 .home > h2 { margin: 6px 0 -6px; }
-.home > .backup-nudge, .home > .notice { margin: 0; }
+.home > .backup-nudge, .home > .notice, .home > .btn--sub { margin: 0; }
 .hero {
   display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 16px;
   background: var(--primary) var(--pattern-hero); color: var(--on-primary);
@@ -447,3 +447,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .backup-nudge .row .btn { flex: 1; }
 .data-actions .kv { padding: 4px 0; }
 .data-actions .kv__k { white-space: nowrap; }
+
+/* 習得済みの見直し */
+.actions .btn--sub, .home .btn--sub { margin-top: 10px; min-height: 44px; background: transparent; color: var(--primary-fg); border-color: var(--line); font-weight: 600; }
+.size-choices { display: grid; gap: 10px; margin: 8px 0 12px; }

@@ -60,7 +60,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   const render = () => {
     const route = location.hash || '#/';
-    const view = route.startsWith('#/study')
+    const view = route.startsWith('#/study/mastered')
+      ? renderStudy(ctx, 'mastered')
+      : route.startsWith('#/study')
       ? renderStudy(ctx)
       : route.startsWith('#/stats')
         ? renderStats(ctx)
