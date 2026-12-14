@@ -32,12 +32,14 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
-  /** 出題方向。v0.9.0 より前の履歴には無い(= 'jaFr') */
+  /** 出題方向。v0.10.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
 };
 
 export type OnWrong = 'reset' | 'down';
 
+/** 画面の色。system は端末のダークモード設定に従う。 */
+export type ThemePref = 'system' | 'light' | 'dark';
 /** 1枚のカードの出題方向。jaFr = 日本語を見てフランス語を答える、frJa = フランス語を見て日本語(と読み)を答える */
 export type CardDirection = 'jaFr' | 'frJa';
 /** 設定の出題方向。mixed はカードごとにランダム */
@@ -48,6 +50,7 @@ export type Settings = {
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  theme: ThemePref;
   studyDirection: StudyDirection;
 };
 
@@ -58,5 +61,6 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  theme: 'system',
   studyDirection: 'jaFr',
 };
