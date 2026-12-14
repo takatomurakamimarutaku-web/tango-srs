@@ -501,6 +501,14 @@ export const fr: Messages = {
   mascotScoreSubWeak: 'bonnes réponses · {n} mots ne sont plus difficiles',
   resultWeakGraduated: 'Plus difficiles',
   statsWeakPractice: 'Travailler ces mots',
+  // Chercher dans un dictionnaire (v0.43)
+  dictLookup: 'Chercher dans un dictionnaire',
+  dictNote: 'Ouvre un site externe, auquel le mot recherché est envoyé',
+  dictEmpty: 'Saisissez un mot pour afficher les liens vers les dictionnaires',
+  dict_weblio: 'Weblio (japonais)',
+  dict_larousse: 'Larousse',
+  dict_wiktionary: 'Wiktionnaire',
+  dict_googleTranslate: 'Google Traduction',
   // 目標日とペース(§6 の10)
   paceTitle: 'Date cible et rythme',
   paceNone: 'Aucune',

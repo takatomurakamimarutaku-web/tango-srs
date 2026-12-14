@@ -23,6 +23,8 @@ import { setFlash } from './flash';
 import { romajiToHiragana } from '../core/furigana';
 import { headwordContent } from './ruby';
 import { listChapterForNew } from './list';
+import { dictionaryPanel } from './dictionary';
+import { frontQuery } from '../core/dictionary';
 
 const ERROR_TEXT: Record<FormError, MessageKey> = {
   wordRequired: 'editErrWordRequired',
@@ -94,6 +96,14 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const furiganaPreview = h('div', { class: 'field__help furigana-preview', 'data-testid': 'edit-furigana' });
   if (ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off') fReading.wrap.appendChild(furiganaPreview);
   const fMeaning = field(t('editMeaning'), textInput(form.meaning, { lang: ctx.deck.back, autocapitalize: 'off', enterkeyhint: 'next' }), { required: true, testId: 'edit-meaning' });
+
+  // 辞書で調べる: 入力中の注目語(無ければ見出し語)と意味で引く
+  const dict = dictionaryPanel(() => [
+    { text: frontQuery({ word: fWord.input.value, focus: fFocus.input.value }), lang: ctx.deck.front, otherLang: ctx.deck.back },
+    { text: fMeaning.input.value, lang: ctx.deck.back, otherLang: ctx.deck.front },
+  ], 'edit-dict');
+  fMeaning.wrap.appendChild(dict.el);
+  for (const el of [fWord.input, fFocus.input, fMeaning.input]) el.addEventListener('input', dict.refresh);
 
   const chapterSel = h('select');
   for (const c of chapters) chapterSel.appendChild(h('option', { value: c.id }, c.name));

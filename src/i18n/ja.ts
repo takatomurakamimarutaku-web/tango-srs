@@ -510,6 +510,14 @@ export const ja = {
   mascotScoreSubWeak: '正解・{n}語が苦手から外れたよ',
   resultWeakGraduated: '苦手から外れた',
   statsWeakPractice: '苦手な単語を練習する',
+  // 辞書で調べる(v0.43)
+  dictLookup: '辞書で調べる',
+  dictNote: '外部のサイトが開きます。そのサイトには調べる語が送られます',
+  dictEmpty: '語を入れると、ここに辞書のリンクが出ます',
+  dict_weblio: 'Weblio辞書',
+  dict_larousse: 'Larousse(仏語辞典)',
+  dict_wiktionary: 'Wiktionary',
+  dict_googleTranslate: 'Google 翻訳',
   // 目標日とペース(§6 の10)
   paceTitle: '目標日とペース',
   paceNone: '未設定',

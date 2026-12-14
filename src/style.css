@@ -630,6 +630,20 @@ select.chip--select {
 .topbar__time { font-variant-numeric: tabular-nums; }
 .topbar__time::before { content: '·'; margin: 0 0.4em; }
 .result-session { text-align: center; }
+.mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+.mode-row__note { text-align: center; }
+/* 辞書で調べる(v0.43): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
+.dict { margin-top: 12px; border-top: 1px solid var(--line); }
+.dict > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; color: var(--primary-fg); font-size: 0.9375rem; -webkit-tap-highlight-color: transparent; }
+.dict > summary::-webkit-details-marker { display: none; }
+.dict > summary::after { content: '›'; font-size: 1.25rem; color: var(--muted); transition: transform 0.15s; }
+.dict[open] > summary::after { transform: rotate(90deg); }
+.dict__term + .dict__term { margin-top: 10px; }
+.dict__word { font-size: 0.875rem; color: var(--muted); margin-bottom: 6px; overflow-wrap: anywhere; }
+.dict__links { display: flex; flex-wrap: wrap; gap: 8px; }
+.dict__link { text-decoration: none; }
+.dict__note { margin: 10px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .dict > summary::after { transition: none; } }
 
 /* ===== 単語一覧の一括操作(選択モード)。docs/01 §6 の3 ===== */
 .words.group .word-item__link--select { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer; }
