@@ -1,19 +1,25 @@
 // 単語一覧: 検索、1行のチップ(復習対象・要修正・章・レベル)での絞り込み。タップで編集、右上のボタンで追加。
+// 右上の「選択」で選択モードにし、選んだ単語の章の移動・レベルの変更・削除をまとめて行う(下の操作バー)。
+import { bulkMoveChapter, bulkSetProgress, pickSelected } from '../core/bulk';
 import { manualLevels } from '../core/srs';
+import type { Progress } from '../core/wordEdit';
 import { diffDays } from '../core/date';
 import type { Chapter, Word } from '../core/types';
 import { EMPTY_QUERY, filterWords, isNewWord, isQueryActive, sortChapters, type LevelFilter, type WordQuery } from '../core/wordFilter';
 import { t } from '../i18n';
-import { getChapters, getWords } from '../db/repo';
+import { deleteWords, getChapters, getWords, putWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
-import { takeFlashEntry } from './flash';
+import { setFlash, takeFlashEntry } from './flash';
 import { mascotLine } from './mascot';
 import { plainHeadwordWithRuby } from './ruby';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
+// 選択モードと選んだ単語(一括操作の後の描き直しでは保つ。タブなどから開き直したら解除)
+let selecting = false;
+let selected = new Set<string>();
 
 function levelBadge(w: Word): HTMLElement {
   if (w.mastered) return h('span', { class: 'badge badge--ok' }, t('listMastered'));
@@ -29,13 +35,24 @@ function dueBadge(w: Word, today: string): HTMLElement | null {
   return h('span', { class: 'badge badge--plain' }, t('listDue', { date: w.nextDue }));
 }
 
-function wordItem(w: Word, today: string, furigana: boolean): HTMLElement {
+function wordItem(w: Word, today: string, furigana: boolean, select: { checked: boolean; onToggle: (on: boolean) => void } | null): HTMLElement {
+  let check: HTMLInputElement | null = null;
+  if (select) {
+    check = h('input', { type: 'checkbox', class: 'word-item__check', 'data-testid': 'word-check', 'aria-label': w.word });
+    check.checked = select.checked;
+    const c = check;
+    c.addEventListener('change', () => {
+      c.closest('li')?.classList.toggle('is-selected', c.checked);
+      select.onToggle(c.checked);
+    });
+  }
   return h(
     'li',
-    { class: 'word-item', 'data-testid': 'word-item', 'data-id': w.id },
+    { class: `word-item${select?.checked ? ' is-selected' : ''}`, 'data-testid': 'word-item', 'data-id': w.id },
     h(
-      'a',
-      { class: 'word-item__link', href: `#/word/${encodeURIComponent(w.id)}` },
+      select ? 'label' : 'a',
+      select ? { class: 'word-item__link word-item__link--select' } : { class: 'word-item__link', href: `#/word/${encodeURIComponent(w.id)}` },
+      check,
       h('div', { class: 'word-item__word' }, ...(furigana ? plainHeadwordWithRuby(w) : [w.word])),
       h('div', { class: 'word-item__sub muted' }, [w.reading, w.meaning].filter((s) => s && s.trim() !== '').join(' · ')),
       h(
@@ -83,7 +100,42 @@ function parseLevel(v: string): LevelFilter {
   return Number.isFinite(n) ? n : 'all';
 }
 
+function progressLabel(p: Progress): string {
+  if (p === 'new') return t('listLevelNew');
+  if (p === 'mastered') return t('listMastered');
+  return t('listLevelN', { level: p });
+}
+
+function parseProgress(v: string): Progress | null {
+  if (v === 'new' || v === 'mastered') return v;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+}
+
+/** 操作バーの選択欄(ボタンの見た目)。選ぶとすぐ onPick を呼び、表示は項目名に戻す。 */
+function actionSelect(label: string, options: [string, string][], onPick: (v: string) => void, testId: string): HTMLSelectElement {
+  const el = h('select', { class: 'btn btn--select', 'data-testid': testId, 'aria-label': label });
+  const head = h('option', { value: '' }, label);
+  head.disabled = true;
+  head.selected = true;
+  el.appendChild(head);
+  for (const [v, text] of options) el.appendChild(h('option', { value: v }, text));
+  el.addEventListener('change', () => {
+    const v = el.value;
+    el.value = '';
+    if (v !== '') onPick(v);
+  });
+  return el;
+}
+
 export async function renderList(ctx: AppContext): Promise<void> {
+  // タブなどから開いたときは選択モードを解除する
+  selecting = false;
+  selected = new Set();
+  await draw(ctx);
+}
+
+async function draw(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const [words, chaptersRaw] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
@@ -97,12 +149,51 @@ export async function renderList(ctx: AppContext): Promise<void> {
   const listEl = h('ul', { class: 'list words group' });
   const clearBtn = h('button', { type: 'button', class: 'link-btn', 'data-testid': 'list-clear' }, t('listClear'));
 
+  // 選択モードの操作バー
+  const selCount = h('span', { class: 'bulkbar__count', 'data-testid': 'bulk-count', 'aria-live': 'polite' });
+  const selAllBtn = h('button', { type: 'button', class: 'link-btn', 'data-testid': 'bulk-select-all' });
+  let shown: Word[] = [];
+  const furigana = ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off';
+  const bulkControls: (HTMLButtonElement | HTMLSelectElement)[] = [];
+
+  const refreshBulk = () => {
+    selCount.textContent = t('listSelectedCount', { count: selected.size });
+    const allOn = shown.length > 0 && shown.every((w) => selected.has(w.id));
+    selAllBtn.textContent = t(allOn ? 'listSelectNone' : 'listSelectAll');
+    selAllBtn.disabled = shown.length === 0;
+    for (const c of bulkControls) c.disabled = selected.size === 0;
+  };
+
   const update = () => {
-    const shown = filterWords(words, chapters, query, today);
+    shown = filterWords(words, chapters, query, today);
     countEl.textContent = t('listCount', { count: shown.length, total: words.length });
     clearBtn.hidden = !isQueryActive(query);
-    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off')));
+    if (selecting) {
+      // 絞り込みで見えなくなった単語は選択から外す(見えない単語を操作しないため)
+      const visible = new Set(shown.map((w) => w.id));
+      selected = new Set([...selected].filter((id) => visible.has(id)));
+    }
+    listEl.replaceChildren(
+      ...shown.map((w) =>
+        wordItem(
+          w,
+          today,
+          furigana,
+          selecting
+            ? {
+                checked: selected.has(w.id),
+                onToggle: (on) => {
+                  if (on) selected.add(w.id);
+                  else selected.delete(w.id);
+                  refreshBulk();
+                },
+              }
+            : null,
+        ),
+      ),
+    );
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
+    if (selecting) refreshBulk();
   };
 
   const set = (patch: Partial<WordQuery>) => {
@@ -137,6 +228,11 @@ export async function renderList(ctx: AppContext): Promise<void> {
   const chapterOptions: [string, string][] = [['all', t('listAll')], ...chapters.map((c): [string, string] => [c.id, c.name])];
   if (words.some((w) => w.chapterId == null)) chapterOptions.push(['none', t('noChapter')]);
 
+  // 「選択」は件数の行に置く(右上はフランス語だと幅が足りないため)
+  const selectBtn =
+    !selecting && words.length > 0
+      ? h('button', { type: 'button', class: 'link-btn', 'data-testid': 'list-select', 'aria-label': t('listSelectAria'), onclick: () => setSelecting(true) }, t('listSelect'))
+      : null;
   const filters = h('div', { class: 'filters' });
   const buildFilters = () => {
     filters.replaceChildren(
@@ -149,7 +245,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
         select(t('listChapter'), query.chapter, chapterOptions, (v) => set({ chapter: v }), 'list-chapter'),
         select(t('listLevel'), String(query.level), levelOptions, (v) => set({ level: parseLevel(v) }), 'list-level'),
       ),
-      h('div', { class: 'row between' }, countEl, clearBtn),
+      h('div', { class: 'row between' }, countEl, h('div', { class: 'filters__links' }, clearBtn, selectBtn)),
     );
   };
   clearBtn.addEventListener('click', () => {
@@ -159,8 +255,91 @@ export async function renderList(ctx: AppContext): Promise<void> {
     update();
   });
 
+  selAllBtn.addEventListener('click', () => {
+    const allOn = shown.length > 0 && shown.every((w) => selected.has(w.id));
+    selected = allOn ? new Set() : new Set(shown.map((w) => w.id));
+    update();
+  });
+
+  // 一括操作の後: お知らせを出して描き直す(選択モードはそのまま。削除の後は解除)
+  const after = async (message: string) => {
+    setFlash(message);
+    await draw(ctx);
+  };
+  const run = async (task: () => Promise<void>) => {
+    for (const c of bulkControls) c.disabled = true;
+    try {
+      await task();
+    } finally {
+      if (ctx.root.contains(selCount)) refreshBulk();
+    }
+  };
+
+  const moveOptions: [string, string][] = [...chapters.map((c): [string, string] => [c.id, c.name]), ['none', t('noChapter')]];
+  const moveSel = actionSelect(t('listBulkMove'), moveOptions, (v) =>
+    run(async () => {
+      const chapterId = v === 'none' ? null : v;
+      const changed = bulkMoveChapter(pickSelected(words, selected), chapterId, new Date().toISOString());
+      await putWords(ctx.db, changed);
+      const name = chapterId == null ? t('noChapter') : (names.get(chapterId) ?? '');
+      await after(changed.length === 0 ? t('listBulkNoChange') : t('listBulkMoved', { count: changed.length, chapter: name }));
+    }),
+  'bulk-move');
+
+  const levelSel = actionSelect(t('listBulkLevel'), levelOptions.filter(([v]) => v !== 'all'), (v) =>
+    run(async () => {
+      const p = parseProgress(v);
+      if (p == null) return;
+      const label = progressLabel(p);
+      if (!window.confirm(t('listBulkConfirmLevel', { count: selected.size, level: label }))) return;
+      const changed = bulkSetProgress(pickSelected(words, selected), p, today, new Date().toISOString());
+      await putWords(ctx.db, changed);
+      await after(changed.length === 0 ? t('listBulkNoChange') : t('listBulkLevelDone', { count: changed.length, level: label }));
+    }),
+  'bulk-level');
+
+  const deleteBtn = h('button', { type: 'button', class: 'btn btn--bulk-delete', 'data-testid': 'bulk-delete' }, t('listBulkDelete'));
+  deleteBtn.addEventListener('click', () =>
+    run(async () => {
+      const targets = pickSelected(words, selected);
+      if (targets.length === 0) return;
+      // ユーザーデータを消すので必ず確認する(CLAUDE.md)。学習履歴は1語の削除と同じく残す
+      if (!window.confirm(t('listBulkConfirmDelete', { count: targets.length }))) return;
+      await deleteWords(ctx.db, targets.map((w) => w.id));
+      selecting = false;
+      selected = new Set();
+      await after(t('listBulkDeleted', { count: targets.length }));
+    }),
+  );
+  bulkControls.push(moveSel, levelSel, deleteBtn);
+
+  const setSelecting = (on: boolean) => {
+    selecting = on;
+    selected = new Set();
+    void draw(ctx);
+  };
+
   buildFilters();
   update();
+
+  const topActions = selecting
+    ? h('div', { class: 'topbar__actions' }, h('button', { type: 'button', class: 'link-btn topbar__done', 'data-testid': 'list-select-done', onclick: () => setSelecting(false) }, t('listSelectDone')))
+    : h(
+        'div',
+        { class: 'topbar__actions' },
+        h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters')),
+        h('button', { type: 'button', class: 'btn btn--primary btn--add', 'data-testid': 'list-add', 'aria-label': t('listAdd'), onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAddShort')}`),
+      );
+
+  const bottom = selecting
+    ? h(
+        'div',
+        { class: 'bulkbar', role: 'group', 'aria-label': t('listBulkActions'), 'data-testid': 'bulkbar' },
+        h('div', { class: 'row between bulkbar__head' }, selCount, selAllBtn),
+        h('div', { class: 'bulkbar__buttons' }, moveSel, levelSel, deleteBtn),
+      )
+    : tabBar('list');
+  if (selecting) refreshBulk();
 
   mount(
     ctx.root,
@@ -168,14 +347,9 @@ export async function renderList(ctx: AppContext): Promise<void> {
       'header',
       { class: 'topbar topbar--root' },
       h('h1', null, t('listTitle')),
-      h(
-        'div',
-        { class: 'topbar__actions' },
-        h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters')),
-        h('button', { type: 'button', class: 'btn btn--primary btn--add', 'data-testid': 'list-add', 'aria-label': t('listAdd'), onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAddShort')}`),
-      ),
+      topActions,
     ),
-    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
-    tabBar('list'),
+    h('main', { class: `content${selecting ? ' is-selecting' : ''}` }, flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
+    bottom,
   );
 }
