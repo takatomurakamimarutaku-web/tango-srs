@@ -7,6 +7,8 @@ import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
+import { backupNudgeCard } from './backup';
+import { setFlash, takeFlash } from './flash';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -38,10 +40,16 @@ function progressRing(done: number, total: number): HTMLElement {
 
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, chapters, reviewedToday] = await Promise.all([
+  const flash = takeFlash();
+  const [words, chapters, reviewedToday, nudge] = await Promise.all([
     getWords(ctx.db),
     getChapters(ctx.db),
     countReviewedOn(ctx.db, today),
+    // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
+    backupNudgeCard(ctx, (message) => {
+      if (message) setFlash(message);
+      void renderHome(ctx);
+    }),
   ]);
   const stats = computeStats(words, today);
   const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
@@ -72,6 +80,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content home' },
       ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
+      flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash) : null,
       h(
         'section',
         { class: 'hero', 'aria-label': t('homeTodayCount') },
@@ -90,6 +99,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         note ? h('p', { class: 'hero__note', 'data-testid': 'home-note' }, note) : null,
       ),
       mascot,
+      nudge,
       h(
         'section',
         { class: 'stats stats--3' },
