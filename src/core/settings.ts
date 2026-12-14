@@ -45,5 +45,6 @@ export function normalizeSettings(raw: unknown): Settings {
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    autoSpeak: typeof r.autoSpeak === 'boolean' ? r.autoSpeak : DEFAULT_SETTINGS.autoSpeak,
   };
 }

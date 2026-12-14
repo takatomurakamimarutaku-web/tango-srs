@@ -10,6 +10,7 @@ import { setFlash, takeFlash } from './flash';
 import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 import { mascotLine } from './mascot';
+import { canSpeak } from './speech';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
@@ -73,6 +74,19 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     });
   });
 
+  // 読み上げ: 答えを見たときにフランス語を自動で読む
+  const autoSpeak = h('input', { id: 'set-autospeak', type: 'checkbox', 'data-testid': 'set-autospeak', disabled: !canSpeak() });
+  autoSpeak.checked = ctx.settings.autoSpeak;
+  autoSpeak.addEventListener('change', () => {
+    void updateSettings(ctx, { autoSpeak: autoSpeak.checked }).then(() => onSaved(false));
+  });
+  const speechField = h(
+    'div',
+    { class: 'field' },
+    h('label', { class: 'check' }, autoSpeak, h('span', null, t('settingsAutoSpeak'))),
+    h('div', { class: 'field__help muted' }, canSpeak() ? t('settingsAutoSpeakHelp') : t('settingsSpeechUnsupported')),
+  );
+
   const field = (id: string, label: string, input: HTMLElement, help: string | null, extra?: HTMLElement) =>
     h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input, extra, help ? h('div', { class: 'field__help muted' }, help) : null);
 
@@ -82,6 +96,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-lang', t('settingsLang'), lang, null),
+    speechField,
   );
 }
 
