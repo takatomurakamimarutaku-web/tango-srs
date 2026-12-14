@@ -1,6 +1,8 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
+import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords } from '../core/srs';
+import { showFuriganaOnCard } from '../core/furigana';
+import { headwordContent } from './ruby';
 import type { Word } from '../core/types';
 import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
@@ -82,12 +84,8 @@ function typedField(id: string, label: string, placeholder: string, value: strin
   return h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input);
 }
 
-function headword(w: Word): HTMLElement {
-  const parts = splitFocus(w.word, w.focus);
-  if (!parts) {
-    return h('div', { class: 'card__word', 'data-testid': 'headword' }, w.word, w.focus ? h('div', { class: 'card__focus-alt' }, h('mark', null, w.focus)) : null);
-  }
-  return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
+function headword(w: Word, withFurigana: boolean): HTMLElement {
+  return h('div', { class: 'card__word', 'data-testid': 'headword' }, ...headwordContent(w, withFurigana, 'card__focus-alt'));
 }
 
 function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null, typed: Typed | null = null): HTMLElement {
@@ -271,7 +269,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       'section',
       { class: 'card study-card' },
       h('div', { class: 'card__chapter muted' }, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
-      headword(w),
+      headword(w, showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
       // 見出し語の読み上げは読みの答えになるので、答えを見たあとだけ出す
       card.revealed ? speakRow(speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')) : null,
       card.hint && !card.revealed

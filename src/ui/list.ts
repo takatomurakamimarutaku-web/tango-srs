@@ -8,6 +8,7 @@ import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { takeFlashEntry } from './flash';
 import { mascotLine } from './mascot';
+import { plainHeadwordWithRuby } from './ruby';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
@@ -26,14 +27,14 @@ function dueBadge(w: Word, today: string): HTMLElement | null {
   return h('span', { class: 'badge badge--plain' }, t('listDue', { date: w.nextDue }));
 }
 
-function wordItem(w: Word, today: string): HTMLElement {
+function wordItem(w: Word, today: string, furigana: boolean): HTMLElement {
   return h(
     'li',
     { class: 'word-item', 'data-testid': 'word-item', 'data-id': w.id },
     h(
       'a',
       { class: 'word-item__link', href: `#/word/${encodeURIComponent(w.id)}` },
-      h('div', { class: 'word-item__word' }, w.word),
+      h('div', { class: 'word-item__word' }, ...(furigana ? plainHeadwordWithRuby(w) : [w.word])),
       h('div', { class: 'word-item__sub muted' }, [w.reading, w.meaning].filter((s) => s && s.trim() !== '').join(' · ')),
       h(
         'div',
@@ -93,7 +94,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
     const shown = filterWords(words, chapters, query, today);
     countEl.textContent = t('listCount', { count: shown.length, total: words.length });
     clearBtn.hidden = !isQueryActive(query);
-    listEl.replaceChildren(...shown.map((w) => wordItem(w, today)));
+    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.settings.furigana !== 'off')));
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
   };
 

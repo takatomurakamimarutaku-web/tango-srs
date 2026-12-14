@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, parseDailyLimit } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
@@ -85,6 +85,18 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     });
   });
 
+  const furigana = h('select', { id: 'set-furigana', class: 'field__input', 'data-testid': 'set-furigana' });
+  furigana.append(
+    h('option', { value: 'answer' }, t('furiganaAnswer')),
+    h('option', { value: 'always' }, t('furiganaAlways')),
+    h('option', { value: 'off' }, t('furiganaOff')),
+  );
+  furigana.value = ctx.settings.furigana;
+  furigana.addEventListener('change', () => {
+    if (!isFuriganaMode(furigana.value)) return;
+    void updateSettings(ctx, { furigana: furigana.value }).then(() => onSaved(false));
+  });
+
   // 読み上げ: 答えを見たときにフランス語を自動で読む
   const autoSpeak = h('input', { id: 'set-autospeak', type: 'checkbox', 'data-testid': 'set-autospeak', disabled: !canSpeak() });
   autoSpeak.checked = ctx.settings.autoSpeak;
@@ -120,6 +132,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
+    field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
     field('set-theme', t('settingsTheme'), theme, t('settingsThemeHelp')),
     speechField,
