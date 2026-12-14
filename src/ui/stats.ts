@@ -2,6 +2,7 @@
 import { dailyCounts, isLogCorrect, levelDistribution, recentLogs, summarize, weakWords, type Accuracy, type LevelBucket } from '../core/stats';
 import { t } from '../i18n';
 import { getDeckLogs, getWords } from '../db/repo';
+import { weakPracticeWords } from '../core/weak';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
@@ -91,6 +92,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
   );
 
   const weak = weakWords(logs, words, WEAK_LIMIT);
+  const weakPracticeCount = weakPracticeWords(logs, words).length;
   const byId = new Map(words.map((w) => [w.id, w]));
   const recent = recentLogs(logs, RECENT_LIMIT);
 
@@ -113,6 +115,9 @@ export async function renderStats(ctx: AppContext): Promise<void> {
       h('h2', null, t('statsLevels')),
       levelSection,
       h('h2', null, t('statsWeak')),
+      weakPracticeCount > 0
+        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'stats-practice-weak', onclick: () => ctx.navigate('#/study/weak') }, `${t('statsWeakPractice')}(${weakPracticeCount})`)
+        : null,
       weak.length === 0
         ? h('p', { class: 'muted' }, t('statsWeakNone'))
         : h(
