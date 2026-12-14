@@ -1,5 +1,9 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
+// 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
+// 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
+import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords } from '../core/srs';
+import { showFuriganaOnCard } from '../core/furigana';
+import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
 import { t } from '../i18n';
@@ -10,6 +14,7 @@ import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
 import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
+import { judgeMeaning, judgeReading, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
 
 type Result = { before: Word; after: Word; correct: boolean };
 
@@ -19,16 +24,70 @@ type CardState = {
   readingOk: boolean | null;
   meaningOk: boolean | null;
   saving: boolean;
+  /** 入力式のときの入力値と判定 */
+  readingInput: string;
+  meaningInput: string;
+  readingVerdict: TypedVerdict | null;
+  meaningVerdict: TypedVerdict | null;
 };
 
-const freshCard = (): CardState => ({ revealed: false, hint: false, readingOk: null, meaningOk: null, saving: false });
+const freshCard = (): CardState => ({
+  revealed: false,
+  hint: false,
+  readingOk: null,
+  meaningOk: null,
+  saving: false,
+  readingInput: '',
+  meaningInput: '',
+  readingVerdict: null,
+  meaningVerdict: null,
+});
 
-function headword(w: Word): HTMLElement {
-  const parts = splitFocus(w.word, w.focus);
-  if (!parts) {
-    return h('div', { class: 'card__word', 'data-testid': 'headword' }, w.word, w.focus ? h('div', { class: 'card__focus-alt' }, h('mark', null, w.focus)) : null);
-  }
-  return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
+type Typed = { input: string; verdict: TypedVerdict };
+
+const VERDICT_KEY = {
+  exact: 'verdictExact',
+  accent: 'verdictAccent',
+  close: 'verdictClose',
+  wrong: 'verdictWrong',
+} as const;
+
+function typedLine(typed: Typed): HTMLElement {
+  return h(
+    'div',
+    { class: `typed typed--${typed.verdict}`, 'data-verdict': typed.verdict },
+    h('div', { class: 'typed__input' }, h('span', { class: 'muted' }, `${t('studyYourAnswer')}: `), typed.input.trim() || t('studyNoInput')),
+    h('div', { class: 'typed__verdict' }, t(VERDICT_KEY[typed.verdict])),
+  );
+}
+
+function typedField(id: string, label: string, placeholder: string, value: string, lang: string, enterkeyhint: string, onInput: (v: string) => void, onEnter: () => void): HTMLElement {
+  const input = h('input', {
+    id,
+    class: 'field__input typed-input',
+    type: 'text',
+    lang,
+    placeholder,
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    autocorrect: 'off',
+    spellcheck: 'false',
+    enterkeyhint,
+    'data-testid': id,
+  });
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault();
+      onEnter();
+    }
+  });
+  return h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input);
+}
+
+function headword(w: Word, withFurigana: boolean): HTMLElement {
+  return h('div', { class: 'card__word', 'data-testid': 'headword' }, ...headwordContent(w, withFurigana, 'card__focus-alt'));
 }
 
 /** フランス語→日本語のときの見出し(フランス語の意味) */
@@ -36,17 +95,11 @@ function frHeadword(w: Word): HTMLElement {
   return h('div', { class: 'card__word card__word--fr', 'data-testid': 'headword' }, w.meaning);
 }
 
-/** 答え欄の日本語(focus を強調) */
-function jaAnswer(w: Word): (string | HTMLElement)[] {
-  const parts = splitFocus(w.word, w.focus);
-  return parts ? [parts.before, h('mark', null, parts.focus), parts.after] : [w.word];
-}
-
-function gradeRow(label: string, answer: string | (string | HTMLElement)[], value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null): HTMLElement {
+function gradeRow(label: string, answer: string | (Node | string | null)[], value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null, typed: Typed | null = null): HTMLElement {
   return h(
     'div',
     { class: 'grade', 'data-testid': testId },
-    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker)),
+    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker), typed ? typedLine(typed) : null),
     h(
       'div',
       { class: 'grade__btns' },
@@ -190,13 +243,49 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const w = queue[index];
     const needReading = hasReading(w);
     const graded = card.meaningOk != null && (!needReading || card.readingOk != null);
-
+    const typedMode = ctx.settings.answerMode === 'typed';
     const frJa = directions[index] === 'frJa';
-    // 日本語→フランス語: 見出し=日本語、答え=読み・意味(フランス語)
-    // フランス語→日本語: 見出し=フランス語、答え=日本語・読み。採点の「意味」は日本語を答えられたかに使う
+
+    const autoSpeakAnswer = () => {
+      const fr = speechText(w, 'fr-FR');
+      if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
+    };
+    const check = () => {
+      if (card.revealed) return;
+      if (needReading) {
+        card.readingVerdict = judgeReading(card.readingInput, w.reading ?? '');
+        card.readingOk = verdictToOk(card.readingVerdict);
+      }
+      if (frJa) {
+        // 日本語(漢字)の入力は判定しにくいので、読みだけ入力して判定し、日本語の ○/× は読みの判定を初期値にする(読みが無ければ自己採点)
+        card.meaningOk = needReading ? card.readingOk : null;
+      } else {
+        card.meaningVerdict = judgeMeaning(card.meaningInput, w.meaning);
+        card.meaningOk = verdictToOk(card.meaningVerdict);
+      }
+      card.revealed = true;
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      draw();
+      autoSpeakAnswer();
+    };
+    const typedOf = (input: string, verdict: TypedVerdict | null): Typed | null => (typedMode && verdict ? { input, verdict } : null);
+
+    const inputs =
+      typedMode && !card.revealed
+        ? h(
+            'div',
+            { class: 'typed-form' },
+            needReading
+              ? typedField('typed-reading', t('studyTypeReading'), t('studyTypeReadingPh'), card.readingInput, 'ja', frJa ? 'done' : 'next', (v) => { card.readingInput = v; }, frJa ? check : () => document.getElementById('typed-meaning')?.focus())
+              : null,
+            frJa ? (needReading ? null : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))) : typedField('typed-meaning', t('studyTypeMeaning'), t('studyTypeMeaningPh'), card.meaningInput, 'fr', 'done', (v) => { card.meaningInput = v; }, check),
+          )
+        : null;
+
     const readingRow = needReading
-      ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
+      ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading', '', null, typedOf(card.readingInput, card.readingVerdict))
       : h('div', { class: 'muted small' }, t('studyNoReading'));
+
     const body = h(
       'section',
       { class: 'card study-card', 'data-direction': directions[index] },
@@ -206,9 +295,9 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
         h('span', null, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
         h('span', { class: 'card__dir', 'data-testid': 'card-direction' }, frJa ? t('dirFrJa') : t('dirJaFr')),
       ),
-      frJa ? frHeadword(w) : headword(w),
+      frJa ? frHeadword(w) : headword(w, showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
       // 日本語→フランス語: 見出し語の読み上げは読みの答えになるので、答えを見たあとだけ出す
-      // フランス語→日本語: 見出しのフランス語はいつでも読み上げられる(答えは分からない)
+      // フランス語→日本語: 見出しのフランス語はいつでも読み上げてよい(答えは分からない)
       frJa ? speakRow(speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr')) : card.revealed ? speakRow(speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')) : null,
       card.hint && !card.revealed
         ? h(
@@ -225,15 +314,17 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
             { class: 'answers' },
             frJa
               ? [
-                  gradeRow(t('studyJapanese'), jaAnswer(w), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')),
+                  gradeRow(t('studyJapanese'), headwordContent(w, ctx.settings.furigana !== 'off', 'card__focus-alt'), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')),
                   readingRow,
                 ]
               : [
                   readingRow,
-                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr')),
+                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr'), typedOf(card.meaningInput, card.meaningVerdict)),
                 ],
+            typedMode ? h('p', { class: 'muted small' }, t('studyTypedFixHint')) : null,
           )
         : null,
+      inputs,
     );
 
     const footer = card.revealed
@@ -247,13 +338,14 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
           'footer',
           { class: 'actions row' },
           h('button', { class: 'btn', type: 'button', disabled: card.hint, onclick: () => { card.hint = true; draw(); }, 'data-testid': 'hint-btn' }, t('studyHint')),
-          h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
-            card.revealed = true;
-            draw();
-            // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
-            const fr = speechText(w, 'fr-FR');
-            if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
-          }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
+          typedMode
+            ? h('button', { class: 'btn btn--primary', type: 'button', onclick: check, 'data-testid': 'check' }, t('studyCheck'))
+            : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+                card.revealed = true;
+                draw();
+                // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
+                autoSpeakAnswer();
+              }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
         );
 
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)

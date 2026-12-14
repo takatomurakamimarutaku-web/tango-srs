@@ -1,7 +1,6 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit } from '../core/settings';
 import { isThemePref } from '../core/theme';
-import type { OnWrong, Settings } from '../core/types';
-import { isStudyDirection } from '../core/settings';
+import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
 import { getWords, saveSettings } from '../db/repo';
 import { SCHEMA_VERSION } from '../db/idb';
@@ -67,6 +66,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { onWrong: onWrong.value as OnWrong }).then(() => onSaved(false));
   });
 
+  const answerMode = h('select', { id: 'set-answer-mode', class: 'field__input', 'data-testid': 'set-answer-mode' });
+  answerMode.append(h('option', { value: 'self' }, t('answerModeSelf')), h('option', { value: 'typed' }, t('answerModeTyped')));
+  answerMode.value = ctx.settings.answerMode;
+  answerMode.addEventListener('change', () => {
+    const v: AnswerMode = answerMode.value === 'typed' ? 'typed' : 'self';
+    void updateSettings(ctx, { answerMode: v }).then(() => onSaved(false));
+  });
+
   const dir = h('select', { id: 'set-direction', class: 'field__input', 'data-testid': 'set-direction' });
   dir.append(h('option', { value: 'jaFr' }, t('dirJaFr')), h('option', { value: 'frJa' }, t('dirFrJa')), h('option', { value: 'mixed' }, t('dirMixed')));
   dir.value = ctx.settings.studyDirection;
@@ -84,6 +91,18 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
       setLang(v);
       onSaved(true);
     });
+  });
+
+  const furigana = h('select', { id: 'set-furigana', class: 'field__input', 'data-testid': 'set-furigana' });
+  furigana.append(
+    h('option', { value: 'answer' }, t('furiganaAnswer')),
+    h('option', { value: 'always' }, t('furiganaAlways')),
+    h('option', { value: 'off' }, t('furiganaOff')),
+  );
+  furigana.value = ctx.settings.furigana;
+  furigana.addEventListener('change', () => {
+    if (!isFuriganaMode(furigana.value)) return;
+    void updateSettings(ctx, { furigana: furigana.value }).then(() => onSaved(false));
   });
 
   // 読み上げ: 答えを見たときにフランス語を自動で読む
@@ -119,8 +138,10 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     'section',
     { class: 'card edit-form' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
+    field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
+    field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
     field('set-theme', t('settingsTheme'), theme, t('settingsThemeHelp')),
     speechField,
