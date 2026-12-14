@@ -302,6 +302,8 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
         'ul',
         { class: 'card link-list' },
         h('li', null, h('a', { href: '#/decks', 'data-testid': 'settings-decks' }, `${t('settingsDecks')}: ${ctx.deck.name}`)),
+        // 目標日とペース(開いている単語帳ごと)。§6 の10
+        h('li', null, h('a', { href: '#/pace', 'data-testid': 'settings-pace' }, `${t('paceTitle')}: ${ctx.deck.targetDate ?? t('paceNone')}`)),
       ),
       h('h2', null, t('settingsLearning')),
       mascotLine('teach', t('mascotConseilFr'), t('mascotLimitTip')),

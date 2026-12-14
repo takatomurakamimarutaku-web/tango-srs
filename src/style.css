@@ -703,3 +703,7 @@ select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align:
   .fold > summary::after { transition: none; }
 }
 .result-session + .btn { margin: 10px 0 12px; }
+
+/* 目標日とペース(#/pace) */
+.pace__big { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pace__value { font-size: 1.875rem; font-weight: 700; color: var(--primary-fg); }
