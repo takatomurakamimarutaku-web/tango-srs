@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', studyDirection: 'frJa' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
@@ -57,6 +57,12 @@ describe('normalizeSettings', () => {
     const s = normalizeSettings({});
     s.levels.push(99);
     expect(normalizeSettings({}).levels).toEqual([2, 4, 7, 10, 15]);
+  });
+  it('出題方向: jaFr / frJa / mixed は残し、無い・不明な値は jaFr', () => {
+    expect(normalizeSettings({ studyDirection: 'frJa' }).studyDirection).toBe('frJa');
+    expect(normalizeSettings({ studyDirection: 'mixed' }).studyDirection).toBe('mixed');
+    expect(normalizeSettings({ dailyLimit: 20 }).studyDirection).toBe('jaFr');
+    expect(normalizeSettings({ studyDirection: 'fr' }).studyDirection).toBe('jaFr');
   });
   it('autoSpeak は真偽値だけ受け付け、無い(古い版)ときは false', () => {
     expect(normalizeSettings({ autoSpeak: true }).autoSpeak).toBe(true);

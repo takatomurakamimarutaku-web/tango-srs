@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
@@ -74,6 +74,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { answerMode: v }).then(() => onSaved(false));
   });
 
+  const dir = h('select', { id: 'set-direction', class: 'field__input', 'data-testid': 'set-direction' });
+  dir.append(h('option', { value: 'jaFr' }, t('dirJaFr')), h('option', { value: 'frJa' }, t('dirFrJa')), h('option', { value: 'mixed' }, t('dirMixed')));
+  dir.value = ctx.settings.studyDirection;
+  dir.addEventListener('change', () => {
+    if (!isStudyDirection(dir.value)) return;
+    void updateSettings(ctx, { studyDirection: dir.value }).then(() => onSaved(false));
+  });
+
   const lang = h('select', { id: 'set-lang', class: 'field__input', 'data-testid': 'set-lang' });
   lang.append(h('option', { value: 'ja' }, t('langJa')), h('option', { value: 'fr' }, t('langFr')));
   lang.value = ctx.settings.uiLang;
@@ -131,6 +139,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     { class: 'card edit-form' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
+    field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
