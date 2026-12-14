@@ -1,8 +1,9 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
+// 「次へ」の後でも「1つ前を取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
 import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
 import type { Word } from '../core/types';
 import { t } from '../i18n';
-import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
+import { countReviewedOn, getChapters, getWords, saveReview, undoReview } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
@@ -10,7 +11,8 @@ import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
 
-type Result = { before: Word; after: Word; correct: boolean };
+/** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
+type Result = { before: Word; after: Word; correct: boolean; logId: string; card: CardState };
 
 type CardState = {
   revealed: boolean;
@@ -69,6 +71,9 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
   let index = 0;
   let card = freshCard();
   const opts = { levels: ctx.settings.levels, onWrong: ctx.settings.onWrong };
+  let undoing = false;
+  /** 取り消した直後のカードに案内を出す */
+  let justUndone = false;
 
   const header = (right: string | null) =>
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
@@ -80,19 +85,42 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     card.saving = true;
     draw();
     const { word: after, log } = applyAnswer(w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts);
+    let logId: string;
     try {
-      await saveReview(ctx.db, after, log);
+      logId = (await saveReview(ctx.db, after, log)).id;
     } catch (err) {
       card.saving = false;
       draw();
       throw err;
     }
-    results.push({ before: w, after, correct: isAnswerCorrect(log.readingOk, log.meaningOk) });
+    results.push({ before: w, after, correct: isAnswerCorrect(log.readingOk, log.meaningOk), logId, card: { ...card, saving: false } });
     stopSpeaking();
     index++;
     card = freshCard();
+    justUndone = false;
     draw();
   };
+
+  /** 直前の採点を取り消す: 単語を採点前に戻して履歴を消し、そのカードを採点したときの状態で開き直す。 */
+  const undo = async () => {
+    const last = results[results.length - 1];
+    if (!last || undoing || card.saving) return;
+    undoing = true;
+    try {
+      await undoReview(ctx.db, last.before, last.logId);
+    } finally {
+      undoing = false;
+    }
+    results.pop();
+    stopSpeaking();
+    index--;
+    card = { ...last.card, saving: false };
+    justUndone = true;
+    draw();
+  };
+
+  const undoButton = (label: string) =>
+    h('button', { class: 'btn', type: 'button', onclick: (ev: Event) => { ev.stopPropagation(); void undo(); }, 'data-testid': 'undo' }, label);
 
   const drawSummary = () => {
     const correct = results.filter((r) => r.correct).length;
@@ -148,7 +176,21 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       reveal,
       rest,
     );
-    mount(ctx.root, header(null), main, h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))));
+    const undoLast = () => {
+      timers.forEach((id) => clearTimeout(id));
+      void undo();
+    };
+    mount(
+      ctx.root,
+      header(null),
+      main,
+      h(
+        'footer',
+        { class: 'actions row' },
+        h('button', { class: 'btn', type: 'button', onclick: undoLast, 'data-testid': 'undo' }, t('studyUndoLast')),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome')),
+      ),
+    );
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       finish();
     } else {
@@ -206,7 +248,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       ? h(
           'footer',
           { class: 'actions' },
-          !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
+          justUndone ? h('p', { class: 'center muted small', 'data-testid': 'undone' }, t('studyUndone')) : !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
           h('button', { class: 'btn btn--primary', type: 'button', disabled: !graded || card.saving, onclick: () => void next(), 'data-testid': 'next' }, t('studyNext')),
         )
       : h(
@@ -225,7 +267,10 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
     if (showHintTip === null) showHintTip = firstTime('hint');
     const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('think', t('mascotHintFr'), t('mascotHintTip')) : null;
-    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, body), footer);
+    // 1つ前のカードがあれば、カードの上に取り消しボタンを出す(取り消した直後は同じカードに戻っているので、さらに前へ戻れる)
+    const prev = results[results.length - 1];
+    const undoRow = prev ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), undoButton(t('studyUndo'))) : null;
+    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
   };
 
   draw();

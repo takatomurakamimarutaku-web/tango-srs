@@ -58,6 +58,10 @@ export const ja = {
   studyWrong: '×',
   studyNext: '次へ',
   studyGradeFirst: '○か×を選んでください',
+  studyUndo: '↶ 取り消す',
+  studyUndoPrev: '1つ前: {word}',
+  studyUndoLast: '↶ 最後の採点を取り消す',
+  studyUndone: '採点を取り消しました。○×を選び直して「次へ」を押してください',
   studyQuit: 'やめる',
   studyEmpty: '今は復習する単語がありません',
   // 結果
