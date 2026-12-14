@@ -73,13 +73,16 @@ export type StudyDirection = CardDirection | 'mixed';
 /** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
 export type AnswerMode = 'self' | 'typed';
 
-/** 学習カードの見出し語と答えの文字の大きさ(v0.36.0 で追加) */
+/** 学習カードの見出し語と答えの文字の大きさ(v0.37.0 で追加) */
 export type TextSize = 'normal' | 'large' | 'xlarge';
 export const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'xlarge'];
 
 /** 画面の言語。保存するのは言語コードだけ(スキーマの変更は不要) */
 export type UiLang = 'ja' | 'fr' | 'en';
 export const UI_LANGS: readonly UiLang[] = ['ja', 'fr', 'en'];
+
+/** 学習の長さ: すべて / 10語 / 20語 / 5分 / 10分 */
+export type SessionLength = 'all' | 'w10' | 'w20' | 'm5' | 'm10';
 
 export type Settings = {
   levels: number[];
@@ -100,7 +103,9 @@ export type Settings = {
   /** 入力式の回答で、入力中に答えの文字数と位置ごとの○×を表示する(v0.35.0 で追加。既定 true) */
   typedMask: boolean;
   studyDirection: StudyDirection;
-  /** 学習カードの見出し語と答えの文字の大きさ(v0.36.0 で追加。既定 'normal') */
+  /** 学習の長さ(今日の復習だけに使う)。'all' = 今日の対象を最後まで(今まで通り) */
+  sessionLength: SessionLength;
+  /** 学習カードの見出し語と答えの文字の大きさ(v0.37.0 で追加。既定 'normal') */
   textSize: TextSize;
 };
 
@@ -124,5 +129,6 @@ export const DEFAULT_SETTINGS: Settings = {
   answerMode: 'self',
   typedMask: true,
   studyDirection: 'jaFr',
+  sessionLength: 'all',
   textSize: 'normal',
 };

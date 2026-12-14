@@ -17,6 +17,8 @@ import { canSpeak } from './speech';
 import { applyTheme } from './theme';
 import { applyTextSize } from './textSize';
 import { reminderSection } from './reminder';
+import { SESSION_LENGTHS, isSessionLength } from '../core/sessionLength';
+import { sessionLengthLabel } from './sessionLength';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
@@ -124,6 +126,15 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { studyDirection: dir.value }).then(() => onSaved(false));
   });
 
+  // 学習の長さ(ホームの主役カードの切り替えと同じ値)
+  const sessionLen = h('select', { id: 'set-session-length', class: 'field__input', 'data-testid': 'set-session-length' });
+  for (const len of SESSION_LENGTHS) sessionLen.append(h('option', { value: len }, sessionLengthLabel(len)));
+  sessionLen.value = ctx.settings.sessionLength;
+  sessionLen.addEventListener('change', () => {
+    if (!isSessionLength(sessionLen.value)) return;
+    void updateSettings(ctx, { sessionLength: sessionLen.value }).then(() => onSaved(false));
+  });
+
   const lang = h('select', { id: 'set-lang', class: 'field__input', 'data-testid': 'set-lang' });
   // 言語名はその言語で書く(どの画面の言語でも自分の言語を見つけられるように)
   lang.append(
@@ -219,6 +230,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     { class: 'card edit-form settings-rows' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-new-per-day', t('settingsNewPerDay'), newPerDay, t('settingsNewPerDayHelp', newRange), newPerDayError),
+    field('set-session-length', t('sessionLength'), sessionLen, t('settingsSessionLengthHelp')),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     typedMaskField,
     field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),

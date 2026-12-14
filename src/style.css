@@ -626,5 +626,12 @@ select.chip--select {
 .seg--hero .seg__btn.is-on { background: var(--on-primary); color: var(--primary); box-shadow: none; }
 .seg--compact { padding: 2px; }
 .seg--compact .seg__btn { font-size: 0.875rem; }
+.len-row { display: flex; flex-direction: column; gap: 4px; }
+.len-row__label { font-size: 0.8125rem; color: var(--on-primary-soft); padding-left: 4px; }
+.seg--len { gap: 2px; }
+.seg--len .seg__btn { padding: 6px 2px; font-size: 0.8125rem; white-space: nowrap; }
+.topbar__time { font-variant-numeric: tabular-nums; }
+.topbar__time::before { content: '·'; margin: 0 0.4em; }
+.result-session { text-align: center; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
