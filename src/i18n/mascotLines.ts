@@ -164,6 +164,36 @@ export const MASCOT_LINES: Record<MascotScene, readonly Line[]> = {
     { fr: 'C\'est noté.', ja: '記録は全部おれが預かってる。安心しろ', frText: 'Je garde toutes tes notes. Sois tranquille.', en: 'I\'m keeping all your records. Rest easy.' },
     { fr: 'Hmm.', ja: 'いい帳面になってきた。続けろよ', frText: 'Ton carnet prend belle allure. Continue.', en: 'This notebook\'s shaping up nicely. Keep going.' },
   ],
+  takaCheer: [
+    { fr: 'En avant.', ja: 'よし、今日もいくぞ。おれが見てる', frText: 'Allez, on y va. Je te regarde.', en: 'Right, let\'s go. I\'m watching.' },
+    { fr: 'Allez.', ja: '{days}日続いてるやつの顔だな。いけ', frText: 'Tu as la tête de quelqu\'un qui tient depuis {days} jours. Vas-y.', en: 'That\'s the face of a {days}-day streak. Go.' },
+    { fr: 'C\'est parti.', ja: '羽を広げて待ってた。{count}語、片づけるぞ', frText: 'Je t\'attendais, ailes déployées. {count} mots, on s\'en occupe.', en: 'Been waiting with my wings out. {count} words, let\'s clear them.' },
+  ],
+  takaSweets: [
+    { fr: 'Bien joué.', ja: '今日のぶんは終わりだ。甘いもの食っていいぞ', frText: 'C\'est fini pour aujourd\'hui. Tu as droit à une douceur.', en: 'Done for today. You\'ve earned something sweet.' },
+    { fr: 'Dis…', ja: '終わったな。…ところで、そのケーキは誰のだ', frText: 'C\'est fait. …Au fait, il est à qui, ce gâteau ?', en: 'All done. …By the way, whose cake is that?' },
+    { fr: 'Parfait.', ja: '{days}日目も完了。ほうびは甘いものと決まってる', frText: 'Jour {days}, terminé. La récompense, c\'est toujours du sucré.', en: 'Day {days}, done. The reward is always something sweet.' },
+  ],
+  takaNight: [
+    { fr: 'Bonsoir.', ja: 'おれはもう眠い。{days}日の記録、1語だけ頼む', frText: 'J\'ai sommeil. {days} jours au compteur : juste un mot, s\'il te plaît.', en: 'I\'m sleepy. A {days}-day run: just one word, please.' },
+    { fr: 'Zzz…', ja: '…ねてない。見守ってるだけだ。1語でいい', frText: '…Je ne dors pas. Je veille. Un mot suffit.', en: '…Not asleep. Just keeping watch. One word will do.' },
+    { fr: 'Bonne nuit.', ja: '夜ふかしは苦手なんだ。1語やって、一緒にねよう', frText: 'Je ne suis pas un oiseau de nuit. Un mot, et au lit tous les deux.', en: 'I\'m no night bird. One word, then we both sleep.' },
+  ],
+  takaPerfect: [
+    { fr: 'Quoi ?!', ja: '全問正解だと。…帳面を落としかけた', frText: 'Tout juste ?! …J\'ai failli lâcher mon carnet.', en: 'All correct?! …I nearly dropped my notebook.' },
+    { fr: 'Sérieux ?', ja: '1問も落とさなかったのか。やるな', frText: 'Pas une seule erreur ? Pas mal du tout.', en: 'Not a single miss? Not bad at all.' },
+    { fr: 'Ça alors.', ja: 'おい、全部合ってるぞ。ヨコン、見たか', frText: 'Dis donc, tout est juste. Yokon, tu as vu ça ?', en: 'Hey, every one\'s right. Yokon, did you see that?' },
+  ],
+  takaThink: [
+    { fr: 'Hmm.', ja: '数字をながめてる。…わるくないな', frText: 'Je regarde les chiffres. …Pas mal.', en: 'Looking over the numbers. …Not bad.' },
+    { fr: 'Voyons.', ja: 'どの日もちゃんと来てる。それがいちばん効く', frText: 'Tu es là chaque jour. C\'est ce qui marche le mieux.', en: 'You show up every day. That works best.' },
+    { fr: 'Alors…', ja: '次の節目はいつだったか。数えておく', frText: 'C\'est quand, le prochain cap ? Je compte.', en: 'When\'s the next milestone? I\'ll count.' },
+  ],
+  takaShy: [
+    { fr: 'Euh…', ja: 'べつに、毎日見に来てるわけじゃないぞ', frText: 'Ce n\'est pas que je vienne voir tous les jours, hein.', en: 'It\'s not like I check in every day, okay.' },
+    { fr: 'Bon…', ja: '{days}日か。…ちょっとうれしい。ちょっとだけだ', frText: '{days} jours. …Ça me fait un peu plaisir. Un peu seulement.', en: '{days} days. …I\'m a little pleased. Only a little.' },
+    { fr: 'Hum.', ja: 'ヨコンに「よく見てるね」と言われた。見てない', frText: 'Yokon dit que je te regarde beaucoup. C\'est faux.', en: 'Yokon says I watch you a lot. I don\'t.' },
+  ],
 };
 
 /** 場面のセリフを1つ選ぶ。seed が同じなら同じ案(ホームは日付、結果発表などは乱数を渡す)。戻り値は [口ぐせ, 文]。 */

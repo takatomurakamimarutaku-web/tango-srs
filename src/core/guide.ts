@@ -2,18 +2,18 @@
 import type { MascotPose } from './mascot';
 
 /** ガイドの1ページ。文言は i18n の guide<Id>Title / guide<Id>Body、fr はヨコンのフランス語の口ぐせ。 */
-/** buddy を付けたページは、ヨコンのとなりにタカピーを並べる(ふたりは仲良し)。 */
+/** ふたりが出るページは、ふたり一緒の絵(duo*)を使う(ふたりは仲良し)。buddy を付けると、別々の絵を並べることもできる。 */
 export type GuideStep = { id: GuideStepId; pose: MascotPose; buddy?: MascotPose };
 export type GuideStepId = 'Welcome' | 'Friends' | 'Study' | 'Levels' | 'Words' | 'Data' | 'Ready';
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
   { id: 'Welcome', pose: 'greet' },
-  { id: 'Friends', pose: 'happy', buddy: 'takaNormal' },
+  { id: 'Friends', pose: 'duoTogether' },
   { id: 'Study', pose: 'normal' },
-  { id: 'Levels', pose: 'teach', buddy: 'takaRecord' },
+  { id: 'Levels', pose: 'duoStudy' },
   { id: 'Words', pose: 'normal' },
   { id: 'Data', pose: 'alert' },
-  { id: 'Ready', pose: 'perfect', buddy: 'takaPraise' },
+  { id: 'Ready', pose: 'duoCelebrate' },
 ];
 
 /** ページ番号を 0〜最後 に収める(不正な値は 0)。 */

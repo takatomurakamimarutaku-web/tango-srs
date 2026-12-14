@@ -356,11 +356,11 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 
 /* ヨコンのしぐさ(絵ごと動かす) */
 .mascot__img { object-fit: contain; transform-origin: 50% 95%; }
-.pose-takaPraise, .pose-happy, .pose-greet, .pose-cheer, .pose-streak, .pose-celebrate { animation: yokon-hop 0.9s ease-in-out infinite; }
+.pose-takaPraise, .pose-takaCheer, .pose-takaLaugh, .pose-duoCelebrate, .pose-happy, .pose-greet, .pose-cheer, .pose-streak, .pose-celebrate { animation: yokon-hop 0.9s ease-in-out infinite; }
 .pose-drum { animation: yokon-hop 0.3s ease-in-out infinite; }
-.pose-surprise, .pose-alert { animation: yokon-sway 0.5s ease-in-out infinite; }
+.pose-surprise, .pose-takaSurprise, .pose-alert { animation: yokon-sway 0.5s ease-in-out infinite; }
 .pose-perfect { animation: yokon-jump 0.9s ease-in-out infinite; }
-.pose-think { animation: yokon-tilt 2.4s ease-in-out infinite; }
+.pose-think, .pose-takaThink { animation: yokon-tilt 2.4s ease-in-out infinite; }
 .pose-sad { animation: yokon-sway 2.8s ease-in-out infinite; }
 @keyframes yokon-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
 @keyframes yokon-jump { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(-12%); } }
@@ -471,6 +471,10 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .guide { display: flex; flex-direction: column; }
 .guide .mascot--big { margin-top: 16px; }
 /* ヨコンとタカピーを並べる(少し重ねて、仲良く寄りそう) */
+/* ふたり一緒の絵は横長の構図なので、1体の絵より大きく出す */
+.mascot__img--duo { width: 108px; height: 108px; }
+.mascot--big .mascot__img--duo { width: 220px; height: 220px; }
+.mascot--tip .mascot__img--duo { width: 92px; height: 92px; }
 .mascot__duo { display: flex; align-items: flex-end; justify-content: center; }
 .mascot__duo .mascot__img + .mascot__img { margin-left: -28px; }
 .guide__title { font-family: var(--mincho); font-size: 1.5rem; color: var(--fg); text-align: center; margin: 0 0 12px; }

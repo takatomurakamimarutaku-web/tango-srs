@@ -40,7 +40,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
 
   // ヨコンのひとこと(1画面に1回。日替わり)。数字は画面が見せるので、感想だけを言う
   const yokon = (state: Parameters<typeof statsLine>[0]) => {
-    const line = statsLine(state);
+    const line = statsLine(state, daySeed(today));
     const el = mascotLine(line.pose, ...mascotSay(line.scene, daySeed(today), { days: state.streak }));
     el.classList.add('mascot--tip');
     return el;

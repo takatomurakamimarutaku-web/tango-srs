@@ -352,7 +352,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const gained = isWeak || isMastered ? 0 : newlyMastered;
     const masteredBefore = words.filter((w) => w.mastered).length;
     const milestone = gained > 0 ? milestoneReached(masteredBefore, masteredBefore + gained) : null;
-    const result = resultLineFor(tier, gained, milestone);
+    const result = resultLineFor(tier, gained, milestone, results.length, lineSeed);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
     // 明日の復習対象: この回の採点を反映した単語で、明日が期限のもの(期限切れの残りと新しい単語を含む。1日の上限は考えない)
     const afterById = new Map(results.map((r) => [r.after.id, r.after]));
