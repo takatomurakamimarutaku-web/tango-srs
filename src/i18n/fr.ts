@@ -31,6 +31,7 @@ export const fr: Messages = {
   homeChapters: 'Progression par chapitre',
   mascotName: 'Yokon',
   mascotHelloFr: 'Bonjour !',
+  mascotBonsoirFr: 'Bonsoir !',
   mascotHomeDue: "{count} mots aujourd'hui",
   mascotWelcome: 'Je suis Yokon. Révisons ensemble chaque jour',
   mascotBravoFr: 'Bravo !',

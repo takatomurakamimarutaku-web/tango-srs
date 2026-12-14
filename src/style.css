@@ -344,7 +344,9 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 
 /* ヨコンのしぐさ(絵ごと動かす) */
 .mascot__img { object-fit: contain; transform-origin: 50% 95%; }
-.pose-happy { animation: yokon-hop 0.9s ease-in-out infinite; }
+.pose-happy, .pose-greet, .pose-cheer, .pose-streak, .pose-celebrate { animation: yokon-hop 0.9s ease-in-out infinite; }
+.pose-drum { animation: yokon-hop 0.3s ease-in-out infinite; }
+.pose-surprise, .pose-alert { animation: yokon-sway 0.5s ease-in-out infinite; }
 .pose-perfect { animation: yokon-jump 0.9s ease-in-out infinite; }
 .pose-think { animation: yokon-tilt 2.4s ease-in-out infinite; }
 .pose-sad { animation: yokon-sway 2.8s ease-in-out infinite; }

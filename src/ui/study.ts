@@ -17,7 +17,7 @@ import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeW
 import type { ReviewLog } from '../core/types';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
-import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
+import { resultPose, resultTier, type ResultTier } from '../core/mascot';
 import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
@@ -258,7 +258,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       if (done) return;
       done = true;
       timers.forEach((id) => clearTimeout(id));
-      updateMascot(mascot, poseForTier(tier), ...resultLine(tier));
+      updateMascot(mascot, resultPose(tier, isWeak || isMastered ? 0 : newlyMastered), ...resultLine(tier));
       reveal.classList.add('is-on');
       rest.classList.add('is-on');
       main.classList.remove('result-skip');
@@ -315,7 +315,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       finish();
     } else {
-      timers.push(window.setTimeout(() => { if (!done) updateMascot(mascot, 'normal', '', t('mascotDrum')); }, 600));
+      timers.push(window.setTimeout(() => { if (!done) updateMascot(mascot, 'drum', '', t('mascotDrum')); }, 600));
       timers.push(window.setTimeout(finish, 1500));
     }
   };
@@ -363,7 +363,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), isWeak ? t('weakEmpty') : isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
+        h('main', { class: 'content' }, mascotLine('relax', t('mascotOkFr'), isWeak ? t('weakEmpty') : isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
@@ -509,7 +509,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
 
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
     if (showHintTip === null) showHintTip = firstTime('hint');
-    const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('think', t('mascotHintFr'), t('mascotHintTip')) : null;
+    const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('teach', t('mascotHintFr'), t('mascotHintTip')) : null;
     // 1つ前のカードがあれば、カードの上に取り消しボタンを出す(取り消した直後は同じカードに戻っているので、さらに前へ戻れる)
     const prev = results[results.length - 1];
     const undoRow = prev

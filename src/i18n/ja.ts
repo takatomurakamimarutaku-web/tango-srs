@@ -32,6 +32,7 @@ export const ja = {
   // マスコット「ヨコン」。*Fr はフランス語の口ぐせ(どちらの言語でも仏語のまま)
   mascotName: 'ヨコン',
   mascotHelloFr: 'Bonjour !',
+  mascotBonsoirFr: 'Bonsoir !',
   mascotHomeDue: '今日は{count}語だよ',
   mascotWelcome: 'ぼくはヨコン。毎日いっしょに単語を復習しよう',
   mascotBravoFr: 'Bravo !',

@@ -50,15 +50,15 @@ describe('streakStatus', () => {
 
 describe('homeMascot', () => {
   const none = { days: 0, studiedToday: false, pending: false, brokenSince: null };
-  it('今日の目標を達成: perfect。2日以上続いていれば日数のセリフ', () => {
-    expect(homeMascot(todayGoal(10, 0), 0, 0, { ...none, days: 5, studiedToday: true })).toEqual({ pose: 'perfect', fr: 'mascotParfaitFr', key: 'mascotHomeGoalStreak' });
+  it('今日の目標を達成: perfect。2日以上続いていれば得意げ(streak)と日数のセリフ', () => {
+    expect(homeMascot(todayGoal(10, 0), 0, 0, { ...none, days: 5, studiedToday: true })).toEqual({ pose: 'streak', fr: 'mascotParfaitFr', key: 'mascotHomeGoalStreak' });
     expect(homeMascot(todayGoal(10, 0), 0, 0, { ...none, days: 1, studiedToday: true }).key).toBe('mascotHomeDone');
   });
   it('上限で止まっても今日の分を終えていれば達成', () => {
     expect(homeMascot(todayGoal(20, 0), 0, 5, { ...none, days: 1, studiedToday: true }).pose).toBe('perfect');
   });
   it('連続が今日で途切れそう: 続けようと促す', () => {
-    expect(homeMascot(todayGoal(0, 8), 8, 8, { ...none, days: 4, pending: true })).toEqual({ pose: 'normal', fr: 'mascotCourageFr', key: 'mascotHomeStreakKeep' });
+    expect(homeMascot(todayGoal(0, 8), 8, 8, { ...none, days: 4, pending: true })).toEqual({ pose: 'cheer', fr: 'mascotCourageFr', key: 'mascotHomeStreakKeep' });
   });
   it('連続が切れていた: おかえり', () => {
     expect(homeMascot(todayGoal(0, 8), 8, 8, { ...none, brokenSince: 5 }).key).toBe('mascotHomeComeback');
@@ -67,10 +67,10 @@ describe('homeMascot', () => {
     expect(homeMascot(todayGoal(0, 8), 8, 8, none).key).toBe('mascotHomeDue');
     expect(homeMascot(todayGoal(3, 5), 5, 5, { ...none, days: 2, studiedToday: true }).key).toBe('mascotHomeDue');
   });
-  it('採点せずに上限 0 で止まっている: think', () => {
-    expect(homeMascot(todayGoal(0, 0), 0, 5, none)).toEqual({ pose: 'think', fr: 'mascotOkFr', key: 'mascotHomeLimit' });
+  it('採点せずに上限 0 で止まっている: relax', () => {
+    expect(homeMascot(todayGoal(0, 0), 0, 5, none)).toEqual({ pose: 'relax', fr: 'mascotOkFr', key: 'mascotHomeLimit' });
   });
-  it('期限の語が無い: happy', () => {
-    expect(homeMascot(todayGoal(0, 0), 0, 0, none)).toEqual({ pose: 'happy', fr: 'mascotBravoFr', key: 'mascotHomeDone' });
+  it('期限の語が無い: relax', () => {
+    expect(homeMascot(todayGoal(0, 0), 0, 0, none)).toEqual({ pose: 'relax', fr: 'mascotBravoFr', key: 'mascotHomeDone' });
   });
 });
