@@ -44,7 +44,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 }
 h1 { font-size: 1.25rem; margin: 0; }
 .brand { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1; letter-spacing: -0.01em; }
-.brand__mark { width: 36px; height: 36px; flex: none; display: block; }
+.brand__mark { width: 36px; height: 36px; flex: none; display: block; border-radius: 9px; }
 .brand__accent { color: var(--accent); }
 h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .muted { color: var(--muted); }
@@ -246,9 +246,9 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 /* マスコット「ヨコン」(きつね)。学習カードの画面には出さない */
 .topbar { background-image: var(--pattern-band); }
 .mascot { display: flex; align-items: flex-end; gap: 10px; margin: 0 0 14px; }
-.mascot__img { width: 64px; height: 64px; flex: none; }
+.mascot__img { width: 76px; height: 76px; flex: none; }
 .mascot--big { flex-direction: column; align-items: center; text-align: center; margin: 8px 0 16px; }
-.mascot--big .mascot__img { width: 120px; height: 120px; }
+.mascot--big .mascot__img { width: 150px; height: 150px; }
 .mascot__bubble {
   position: relative; margin: 0 0 18px; padding: 8px 12px;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -257,20 +257,16 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .mascot__fr { font-family: var(--serif); font-size: 1.125rem; color: var(--primary); margin-right: 4px; }
 .mascot--big .mascot__bubble { margin: 0; }
 
-/* ヨコンのしぐさ(SVG の viewBox 座標で回転・移動) */
-.mascot__whole { transform-origin: 100px 190px; }
-.mascot__tail { transform-origin: 150px 155px; }
-.mascot__star { transform-box: fill-box; transform-origin: center; }
-.pose-happy .mascot__tail, .pose-perfect .mascot__tail { animation: yokon-wag 0.45s ease-in-out infinite; }
-.pose-perfect .mascot__whole { animation: yokon-jump 0.9s ease-in-out infinite; }
-.pose-perfect .mascot__star { animation: yokon-twinkle 1.1s ease-in-out infinite; }
-.pose-think .mascot__whole { animation: yokon-tilt 2.4s ease-in-out infinite; }
-.pose-sad .mascot__whole { animation: yokon-sway 2.8s ease-in-out infinite; }
-@keyframes yokon-wag { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(14deg); } }
-@keyframes yokon-jump { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(-22px); } }
-@keyframes yokon-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
-@keyframes yokon-sway { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
-@keyframes yokon-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1); } }
+/* ヨコンのしぐさ(絵ごと動かす) */
+.mascot__img { object-fit: contain; transform-origin: 50% 95%; }
+.pose-happy { animation: yokon-hop 0.9s ease-in-out infinite; }
+.pose-perfect { animation: yokon-jump 0.9s ease-in-out infinite; }
+.pose-think { animation: yokon-tilt 2.4s ease-in-out infinite; }
+.pose-sad { animation: yokon-sway 2.8s ease-in-out infinite; }
+@keyframes yokon-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes yokon-jump { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(-12%); } }
+@keyframes yokon-tilt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+@keyframes yokon-sway { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-2%); } }
 
 /* 結果発表: 正解数はポンと出す */
 .result-reveal { opacity: 0; transform: scale(0.85); transition: opacity 0.35s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
@@ -279,10 +275,10 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .result-score__sub { text-align: center; margin: 0 0 16px; }
 .result-skip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
-  .mascot__whole, .mascot__tail, .mascot__star { animation: none !important; }
+  .mascot__img { animation: none !important; }
   .result-reveal { transition: none; }
 }
 .mascot--tip { margin: 0 0 12px; }
-.mascot--tip .mascot__img { width: 52px; height: 52px; }
+.mascot--tip .mascot__img { width: 62px; height: 62px; }
 .mascot--tip .mascot__bubble { margin-bottom: 10px; font-size: 0.875rem; }
 
