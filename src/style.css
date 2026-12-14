@@ -721,3 +721,45 @@ select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align:
 /* 目標日とペース(#/pace) */
 .pace__big { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .pace__value { font-size: 1.875rem; font-weight: 700; color: var(--primary-fg); }
+
+/* ===== ブラッシュアップその2・ホームの整理(docs/01 §10「画面の骨組み」ホーム) ===== */
+/* 主役カード: 開始ボタンの下に、回答の方法と学習の長さの小さな切り替えを1行で(入らない言語は折り返す) */
+.hero__opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hero__opts .seg { background: rgba(255, 255, 255, 0.14); padding: 2px; }
+.hero__opts .seg__btn { color: var(--on-primary-soft); min-height: 44px; font-size: 0.8125rem; white-space: nowrap; }
+.hero__opts .seg__btn.is-on { background: var(--on-primary); color: var(--primary); box-shadow: none; }
+.hero__opts .seg--mini .seg__btn { min-width: 46px; padding: 4px 8px; }
+.hero__opts .len-row { flex: 1 1 200px; min-width: 0; }
+.hero__opts .len-row__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero__opts .seg--len .seg__btn { padding: 4px 2px; }
+/* 別枠の学習への入口を、横に並ぶタイルで */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px;
+  font: inherit; text-align: left; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  -webkit-tap-highlight-color: transparent;
+}
+.tile:active { background: var(--line); }
+.tile__value { font-family: var(--serif); font-size: 1.5rem; line-height: 1.1; color: var(--primary-fg); }
+.tile__unit { font-size: 0.8125rem; margin-left: 3px; color: var(--muted); }
+:root:lang(ja) .tile__unit { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif; }
+.tile__label { font-size: 0.875rem; font-weight: 600; }
+.tile__label::after { content: ' ›'; color: var(--muted); }
+/* バックアップの案内は1行の帯 */
+.backup-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 6px 6px 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--card); }
+.backup-band__text { flex: 1 1 150px; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.backup-band__actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+.backup-band__actions .btn { width: auto; min-height: 44px; padding: 6px 14px; font-size: 0.9375rem; }
+.backup-band__actions .link-btn { padding: 0 8px; color: var(--muted); }
+/* 章別の進捗: 行をタップすると、その章に絞り込んだ単語一覧へ */
+.group > .chapter--link { padding: 0; }
+.chapter__btn { display: block; width: 100%; min-height: 44px; padding: 12px 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
+.chapter__btn:active { background: var(--line); }
+.chapter__btn .chapter__head { display: flex; }
+.chapter__btn .chapter__line::after { content: ' ›'; }
+.chapter__btn .bar { display: block; }
+.chapter__btn .bar__fill { display: block; }
+/* 日本語以外は名前が長いので、2行に分けて幅いっぱいに置く */
+:root:not(:lang(ja)) .hero__opts .len-row { flex-basis: 100%; }
+:root:not(:lang(ja)) .hero__opts .seg--mini { flex: 1 1 100%; }
+:root:not(:lang(ja)) .hero__opts .seg--mini .seg__btn { flex: 1 1 0; }

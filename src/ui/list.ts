@@ -66,6 +66,11 @@ function wordItem(w: Word, today: string, furigana: boolean, select: { checked: 
   );
 }
 
+/** ホームの章別の進捗から開くとき: ほかの条件を外して、その章だけに絞り込む('none' = 章なし) */
+export function showListChapter(chapter: string): void {
+  query = { ...EMPTY_QUERY, chapter };
+}
+
 /** 新しい単語の章の初期値: 一覧で章を絞り込んでいればその章 */
 export function listChapterForNew(existingIds: readonly string[]): string | null {
   return query.chapter !== 'all' && query.chapter !== 'none' && existingIds.includes(query.chapter) ? query.chapter : null;
