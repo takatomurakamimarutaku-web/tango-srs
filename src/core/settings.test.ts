@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', studyDirection: 'frJa' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, studyDirection: 'frJa' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
@@ -47,5 +47,10 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ studyDirection: 'mixed' }).studyDirection).toBe('mixed');
     expect(normalizeSettings({ dailyLimit: 20 }).studyDirection).toBe('jaFr');
     expect(normalizeSettings({ studyDirection: 'fr' }).studyDirection).toBe('jaFr');
+  });
+  it('autoSpeak は真偽値だけ受け付け、無い(古い版)ときは false', () => {
+    expect(normalizeSettings({ autoSpeak: true }).autoSpeak).toBe(true);
+    expect(normalizeSettings({ autoSpeak: 'yes' }).autoSpeak).toBe(false);
+    expect(normalizeSettings({ onWrong: 'down' }).autoSpeak).toBe(false);
   });
 });

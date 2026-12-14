@@ -12,6 +12,7 @@ import { setFlash, takeFlash } from './flash';
 import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 import { mascotLine } from './mascot';
+import { canSpeak } from './speech';
 import { applyTheme } from './theme';
 
 function row(label: string, value: string, testId?: string) {
@@ -84,6 +85,18 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     });
   });
 
+  // 読み上げ: 答えを見たときにフランス語を自動で読む
+  const autoSpeak = h('input', { id: 'set-autospeak', type: 'checkbox', 'data-testid': 'set-autospeak', disabled: !canSpeak() });
+  autoSpeak.checked = ctx.settings.autoSpeak;
+  autoSpeak.addEventListener('change', () => {
+    void updateSettings(ctx, { autoSpeak: autoSpeak.checked }).then(() => onSaved(false));
+  });
+  const speechField = h(
+    'div',
+    { class: 'field' },
+    h('label', { class: 'check' }, autoSpeak, h('span', null, t('settingsAutoSpeak'))),
+    h('div', { class: 'field__help muted' }, canSpeak() ? t('settingsAutoSpeakHelp') : t('settingsSpeechUnsupported')),
+  );
   const theme = h('select', { id: 'set-theme', class: 'field__input', 'data-testid': 'set-theme' });
   theme.append(
     h('option', { value: 'system' }, t('themeSystem')),
@@ -109,6 +122,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-lang', t('settingsLang'), lang, null),
     field('set-theme', t('settingsTheme'), theme, t('settingsThemeHelp')),
+    speechField,
   );
 }
 

@@ -94,10 +94,11 @@ describe('importSeedIfNeeded', () => {
 describe('repo', () => {
   it('設定の既定値と保存', async () => {
     const db = await freshDb();
-    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, uiLang: 'ja', theme: 'system', studyDirection: 'jaFr' });
-    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, uiLang: 'fr', theme: 'dark', studyDirection: 'frJa' });
+    expect(await getSettings(db)).toEqual({ levels: [2, 4, 7, 10, 15], onWrong: 'reset', dailyLimit: 30, uiLang: 'ja', theme: 'system', autoSpeak: false, studyDirection: 'jaFr' });
+    await saveSettings(db, { levels: [2, 4, 7, 10, 15], onWrong: 'down', dailyLimit: 20, uiLang: 'fr', theme: 'dark', autoSpeak: true, studyDirection: 'frJa' });
     expect((await getSettings(db)).dailyLimit).toBe(20);
     expect((await getSettings(db)).theme).toBe('dark');
+    expect((await getSettings(db)).autoSpeak).toBe(true);
   });
 
   it('countReviewedOn は同じ単語を1回と数える', async () => {

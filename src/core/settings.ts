@@ -50,6 +50,7 @@ export function normalizeSettings(raw: unknown): Settings {
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    autoSpeak: typeof r.autoSpeak === 'boolean' ? r.autoSpeak : DEFAULT_SETTINGS.autoSpeak,
     theme: isThemePref(r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
   };

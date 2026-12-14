@@ -32,7 +32,7 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
-  /** 出題方向。v0.10.0 より前の履歴には無い(= 'jaFr') */
+  /** 出題方向。v0.11.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
 };
 
@@ -50,6 +50,8 @@ export type Settings = {
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
+  autoSpeak: boolean;
   theme: ThemePref;
   studyDirection: StudyDirection;
 };
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  autoSpeak: false,
   theme: 'system',
   studyDirection: 'jaFr',
 };
