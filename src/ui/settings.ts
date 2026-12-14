@@ -1,6 +1,6 @@
 import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, parseDailyLimit } from '../core/settings';
 import { isThemePref } from '../core/theme';
-import type { OnWrong, Settings } from '../core/types';
+import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
 import { getWords, saveSettings } from '../db/repo';
 import { SCHEMA_VERSION } from '../db/idb';
@@ -66,6 +66,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { onWrong: onWrong.value as OnWrong }).then(() => onSaved(false));
   });
 
+  const answerMode = h('select', { id: 'set-answer-mode', class: 'field__input', 'data-testid': 'set-answer-mode' });
+  answerMode.append(h('option', { value: 'self' }, t('answerModeSelf')), h('option', { value: 'typed' }, t('answerModeTyped')));
+  answerMode.value = ctx.settings.answerMode;
+  answerMode.addEventListener('change', () => {
+    const v: AnswerMode = answerMode.value === 'typed' ? 'typed' : 'self';
+    void updateSettings(ctx, { answerMode: v }).then(() => onSaved(false));
+  });
+
   const lang = h('select', { id: 'set-lang', class: 'field__input', 'data-testid': 'set-lang' });
   lang.append(h('option', { value: 'ja' }, t('langJa')), h('option', { value: 'fr' }, t('langFr')));
   lang.value = ctx.settings.uiLang;
@@ -122,6 +130,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     'section',
     { class: 'card edit-form' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
+    field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),
