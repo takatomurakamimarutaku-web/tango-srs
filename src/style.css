@@ -356,7 +356,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 
 /* ヨコンのしぐさ(絵ごと動かす) */
 .mascot__img { object-fit: contain; transform-origin: 50% 95%; }
-.pose-happy, .pose-greet, .pose-cheer, .pose-streak, .pose-celebrate { animation: yokon-hop 0.9s ease-in-out infinite; }
+.pose-takaPraise, .pose-happy, .pose-greet, .pose-cheer, .pose-streak, .pose-celebrate { animation: yokon-hop 0.9s ease-in-out infinite; }
 .pose-drum { animation: yokon-hop 0.3s ease-in-out infinite; }
 .pose-surprise, .pose-alert { animation: yokon-sway 0.5s ease-in-out infinite; }
 .pose-perfect { animation: yokon-jump 0.9s ease-in-out infinite; }
@@ -470,6 +470,9 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 /* 使い方ガイド(#/guide) */
 .guide { display: flex; flex-direction: column; }
 .guide .mascot--big { margin-top: 16px; }
+/* ヨコンとタカピーを並べる(少し重ねて、仲良く寄りそう) */
+.mascot__duo { display: flex; align-items: flex-end; justify-content: center; }
+.mascot__duo .mascot__img + .mascot__img { margin-left: -28px; }
 .guide__title { font-family: var(--mincho); font-size: 1.5rem; color: var(--fg); text-align: center; margin: 0 0 12px; }
 .guide__body { line-height: 1.8; margin: 0 0 12px; }
 .guide__links { text-align: center; }

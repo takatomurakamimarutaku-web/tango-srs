@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier, listLine, statsLine } from './mascot';
+import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier, listLine, statsLine, isStreakMilestone, TAKA_MILESTONE, TAKA_STREAK_DAYS } from './mascot';
 
 describe('resultTier', () => {
   it('0件は ok', () => {
@@ -91,7 +91,7 @@ describe('milestoneReached / resultLineFor', () => {
     expect(milestoneReached(10, 10)).toBeNull();
   });
   it('節目 > 習得 > 段階の順', () => {
-    expect(resultLineFor('ok', 1, 50)).toEqual({ scene: 'milestone', pose: 'celebrate' });
+    expect(resultLineFor('ok', 1, 25)).toEqual({ scene: 'milestone', pose: 'celebrate' });
     expect(resultLineFor('good', 2, null)).toEqual({ scene: 'mastered', pose: 'celebrate' });
     expect(resultLineFor('perfect', 2, null)).toEqual({ scene: 'resultPerfect', pose: 'perfect' });
     expect(resultLineFor('low', 0, null)).toEqual({ scene: 'resultLow', pose: 'sad' });
@@ -131,5 +131,26 @@ describe('listLine', () => {
   it('要修正があればその案内、無ければふつうのひとこと', () => {
     expect(listLine({ ...base, needsFix: 2 })).toEqual({ scene: 'listFix', pose: 'teach', big: false });
     expect(listLine(base)).toEqual({ scene: 'listTop', pose: 'normal', big: false });
+  });
+});
+
+describe('タカピーの出番(脇役: 節目など特別なときだけ)', () => {
+  it('連続日数の節目の日だけ、ホームでタカピーがほめる', () => {
+    expect(isStreakMilestone(7)).toBe(true);
+    expect(isStreakMilestone(8)).toBe(false);
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 7)).toEqual({ scene: 'takaStreak', pose: 'takaPraise' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 8)).toEqual({ scene: 'streak', pose: 'streak' });
+  });
+  it('長い連続が切れそうな日は見守る。短いうちはヨコンの従来の文(null)', () => {
+    expect(homeLine('mascotHomeStreakKeep', 'cheer', 8, 9, 0, TAKA_STREAK_DAYS)).toEqual({ scene: 'takaWatch', pose: 'takaWatch' });
+    expect(homeLine('mascotHomeStreakKeep', 'cheer', 8, 9, 0, TAKA_STREAK_DAYS - 1)).toBeNull();
+  });
+  it('習得数の大きい節目はタカピー、小さい節目はヨコン', () => {
+    expect(resultLineFor('ok', 1, TAKA_MILESTONE)).toEqual({ scene: 'takaMilestone', pose: 'takaPraise' });
+    expect(resultLineFor('ok', 1, 25)).toEqual({ scene: 'milestone', pose: 'celebrate' });
+  });
+  it('記録の画面: 長く続いていればタカピーが帳面を見せる', () => {
+    expect(statsLine({ reviews: 100, streak: TAKA_STREAK_DAYS, weekReviews: 50, weekRate: 90 })).toEqual({ scene: 'takaRecord', pose: 'takaRecord' });
+    expect(statsLine({ reviews: 100, streak: 3, weekReviews: 50, weekRate: 90 })).toEqual({ scene: 'streak', pose: 'streak' });
   });
 });

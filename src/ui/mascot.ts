@@ -20,21 +20,26 @@ import surprise from '../assets/yokon-surprise.webp';
 import teach from '../assets/yokon-teach.webp';
 import think from '../assets/yokon-think.webp';
 import wake from '../assets/yokon-wake.webp';
+import takaNormal from '../assets/takapi-normal.webp';
+import takaPraise from '../assets/takapi-praise.webp';
+import takaRecord from '../assets/takapi-record.webp';
+import takaWatch from '../assets/takapi-watch.webp';
 
-const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad, greet, night, cheer, surprise, relax, wake, streak, drum, celebrate, teach, bow, alert };
+const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad, greet, night, cheer, surprise, relax, wake, streak, drum, celebrate, teach, bow, alert, takaNormal, takaPraise, takaWatch, takaRecord };
 
 function mascotImg(pose: MascotPose): HTMLImageElement {
-  return h('img', { class: `mascot__img pose-${pose}`, src: IMAGES[pose], alt: t('mascotName'), width: '320', height: '320', decoding: 'async' });
+  return h('img', { class: `mascot__img pose-${pose}`, src: IMAGES[pose], alt: t(pose.startsWith('taka') ? 'takapiName' : 'mascotName'), width: '320', height: '320', decoding: 'async' });
 }
 
-/** ヨコンと吹き出し。fr はフランス語の口ぐせ(空なら出さない)、text はその後の文。 */
-export function mascotLine(pose: MascotPose, fr: string, text: string, big = false): HTMLElement {
+/** ヨコン(またはタカピー)と吹き出し。fr はフランス語の口ぐせ(空なら出さない)、text はその後の文。 */
+export function mascotLine(pose: MascotPose, fr: string, text: string, big = false, buddy?: MascotPose): HTMLElement {
   const el = h(
     'div',
     { class: `mascot${big ? ' mascot--big' : ''}`, 'data-testid': 'mascot', 'data-pose': pose },
     h('p', { class: 'mascot__bubble', 'aria-live': 'polite' }, fr ? h('span', { class: 'mascot__fr', lang: 'fr' }, fr) : null, text),
   );
-  el.prepend(mascotImg(pose));
+  // buddy があれば、となりにもう1体(タカピー)を並べる
+  el.prepend(buddy ? h('div', { class: 'mascot__duo' }, mascotImg(pose), mascotImg(buddy)) : mascotImg(pose));
   return el;
 }
 
