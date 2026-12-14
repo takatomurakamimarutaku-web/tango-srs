@@ -321,3 +321,12 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .mascot--tip .mascot__img { width: 62px; height: 62px; }
 .mascot--tip .mascot__bubble { margin-bottom: 10px; font-size: 0.875rem; }
 
+
+/* ホームの「バックアップしましょう」の案内 */
+.backup-nudge { display: grid; gap: 8px; margin: 0 0 12px; border-color: var(--accent); }
+.backup-nudge__title { margin: 0; font-weight: 700; }
+.backup-nudge .field__help { margin: 0; }
+.backup-nudge .row { gap: 8px; }
+.backup-nudge .row .btn { flex: 1; }
+.data-actions .kv { padding: 4px 0; }
+.data-actions .kv__k { white-space: nowrap; }

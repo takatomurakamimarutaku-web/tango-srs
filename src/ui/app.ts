@@ -16,6 +16,7 @@ import { renderSettings } from './settings';
 import { renderStats } from './stats';
 import { renderStudy } from './study';
 import { installBadgeUpdater, updateBadge } from './reminder';
+import { requestPersistentStorage } from './storage';
 
 export type AppContext = {
   db: IDBDatabase;
@@ -38,6 +39,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
   const db = await openDb();
   mount(root, h('p', { class: 'center muted' }, t('importing')));
   const importedCount = await importSeedIfNeeded(db, () => fetchSeed(import.meta.env.BASE_URL));
+  // データを自動で消されにくくするよう頼む(待たずに続ける)
+  void requestPersistentStorage();
   const settings = await getSettings(db);
   setLang(settings.uiLang);
   applyTheme(settings.theme);

@@ -1,13 +1,17 @@
 // 設定画面の「データ」: バックアップの書き出し・復元、初期データへのリセット。
 import { backupFileName, buildBackup, parseBackup, type BackupError } from '../core/backup';
+import { backupNudge, snoozeUntil } from '../core/backupReminder';
+import { isYmd } from '../core/date';
 import { setLang, t } from '../i18n';
 import { readBackupData, resetToSeed, restoreBackup } from '../db/backup';
+import { getLastBackup, getLatestReviewAt, saveLastBackup } from '../db/backupMeta';
 import { SCHEMA_VERSION } from '../db/idb';
 import { getSettings } from '../db/repo';
 import { fetchSeed, prepareSeed } from '../db/seed';
 import type { AppContext } from './app';
 import { reportError } from './debug';
 import { h } from './dom';
+import { isStandalone, persistState, type PersistState } from './storage';
 import { applyTheme } from './theme';
 import { APP_VERSION, formatBuildTime } from './version';
 
@@ -37,6 +41,81 @@ export function downloadText(fileName: string, text: string, type = 'application
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** バックアップを書き出し、書き出した記録を残す。ファイル名を返す。 */
+export async function exportBackupNow(ctx: AppContext): Promise<string> {
+  const data = await readBackupData(ctx.db);
+  const exportedAt = new Date().toISOString();
+  const file = buildBackup(data, { schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION, exportedAt });
+  const name = backupFileName(ctx.today());
+  downloadText(name, JSON.stringify(file, null, 1));
+  // 保存の画面でキャンセルされたかはアプリから分からないため、書き出した時点で記録する
+  await saveLastBackup(ctx.db, { exportedAt, words: data.words.length, reviewLogs: data.reviewLogs.length });
+  return name;
+}
+
+const SNOOZE_KEY = 'oboe.backupSnooze';
+
+function readSnooze(): string | null {
+  try {
+    const v = localStorage.getItem(SNOOZE_KEY);
+    return isYmd(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ホームに出す「バックアップしましょう」の案内。出さないときは null。
+ * @param onDone 書き出した・あとでを押したときに呼ぶ(ホームを作り直す)
+ */
+export async function backupNudgeCard(ctx: AppContext, onDone: (message: string | null) => void): Promise<HTMLElement | null> {
+  const today = ctx.today();
+  const [last, latestReviewAt] = await Promise.all([getLastBackup(ctx.db), getLatestReviewAt(ctx.db)]);
+  const nudge = backupNudge({ lastBackupAt: last?.exportedAt ?? null, latestReviewAt, today, snoozedUntil: readSnooze() });
+  if (!nudge.show) return null;
+  let busy = false;
+  const doExport = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      onDone(t('backupExported', { file: await exportBackupNow(ctx) }));
+    } finally {
+      busy = false;
+    }
+  };
+  const later = () => {
+    try {
+      localStorage.setItem(SNOOZE_KEY, snoozeUntil(today));
+    } catch {
+      // 保存できなければ次の表示でまた出る
+    }
+    onDone(null);
+  };
+  return h(
+    'section',
+    { class: 'card backup-nudge', 'data-testid': 'backup-nudge' },
+    h('p', { class: 'backup-nudge__title' }, nudge.days == null ? t('backupNudgeNever') : t('backupNudgeDays', { days: nudge.days })),
+    h('p', { class: 'field__help muted' }, t('backupNudgeHelp')),
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: doExport, 'data-testid': 'backup-nudge-export' }, t('backupExport')),
+      h('button', { class: 'btn', type: 'button', onclick: later, 'data-testid': 'backup-nudge-later' }, t('backupNudgeLater')),
+    ),
+  );
+}
+
+function lastBackupText(exportedAt: string | null, today: string): string {
+  if (!exportedAt) return t('backupLastNever');
+  const days = backupNudge({ lastBackupAt: exportedAt, latestReviewAt: null, today, snoozedUntil: null }).days ?? 0;
+  const when = formatBuildTime(exportedAt);
+  return days === 0 ? t('backupLastToday', { when }) : t('backupLastDays', { when, days });
+}
+
+function persistText(state: PersistState): string {
+  return state === 'persisted' ? t('storagePersisted') : state === 'notPersisted' ? t('storageNotPersisted') : t('storageUnsupported');
+}
+
 /**
  * @param done 復元・リセットが終わったときに呼ぶ(メッセージを出して画面を作り直す)
  * @param show 画面上部にメッセージを出す(エラーは isError=true)
@@ -53,12 +132,20 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     }
   };
 
+  // 前回の書き出しと、消されにくい保存の状態(読み込めたら書き換える)
+  const lastValue = h('span', { class: 'kv__v', 'data-testid': 'backup-last' }, '…');
+  const persistValue = h('span', { class: 'kv__v', 'data-testid': 'storage-persist' }, '…');
+  const refreshStatus = async () => {
+    const [last, state] = await Promise.all([getLastBackup(ctx.db), persistState()]);
+    lastValue.textContent = lastBackupText(last?.exportedAt ?? null, ctx.today());
+    persistValue.textContent = persistText(state);
+  };
+  void refreshStatus().catch((err) => reportError(err, 'backup status'));
+
   const exportBackup = guard(async () => {
-    const data = await readBackupData(ctx.db);
-    const file = buildBackup(data, { schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION, exportedAt: new Date().toISOString() });
-    const name = backupFileName(ctx.today());
-    downloadText(name, JSON.stringify(file, null, 1));
+    const name = await exportBackupNow(ctx);
     show(t('backupExported', { file: name }));
+    await refreshStatus();
   });
 
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'data-testid': 'backup-file' });
@@ -111,6 +198,9 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
   return h(
     'section',
     { class: 'card data-actions' },
+    h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, t('backupLast')), lastValue),
+    h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, t('storagePersist')), persistValue),
+    isStandalone() ? null : h('p', { class: 'field__note', 'data-testid': 'storage-tab-note' }, t('storageTabNote')),
     h('p', { class: 'field__help muted' }, t('backupHelp')),
     h('button', { class: 'btn btn--primary', type: 'button', onclick: exportBackup, 'data-testid': 'backup-export' }, t('backupExport')),
     h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'backup-import' }, t('backupImport')),
