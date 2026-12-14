@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier } from './mascot';
+import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier, listLine, statsLine } from './mascot';
 
 describe('resultTier', () => {
   it('0件は ok', () => {
@@ -95,5 +95,41 @@ describe('milestoneReached / resultLineFor', () => {
     expect(resultLineFor('good', 2, null)).toEqual({ scene: 'mastered', pose: 'celebrate' });
     expect(resultLineFor('perfect', 2, null)).toEqual({ scene: 'resultPerfect', pose: 'perfect' });
     expect(resultLineFor('low', 0, null)).toEqual({ scene: 'resultLow', pose: 'sad' });
+  });
+});
+
+describe('statsLine', () => {
+  const base = { reviews: 40, streak: 1, weekReviews: 20, weekRate: 60 };
+  it('採点がまだ無ければ statsEmpty', () => {
+    expect(statsLine({ reviews: 0, streak: 0, weekReviews: 0, weekRate: null })).toEqual({ scene: 'statsEmpty', pose: 'think' });
+  });
+  it('3日以上続いていれば連続学習のひとこと(正答率より先)', () => {
+    expect(statsLine({ ...base, streak: 3, weekRate: 20 })).toEqual({ scene: 'streak', pose: 'streak' });
+    expect(statsLine({ ...base, streak: 2 }).scene).toBe('statsSteady');
+  });
+  it('直近7日の正答率が80%以上なら statsHigh、50%未満なら statsLow', () => {
+    expect(statsLine({ ...base, weekRate: 80 })).toEqual({ scene: 'statsHigh', pose: 'happy' });
+    expect(statsLine({ ...base, weekRate: 49 })).toEqual({ scene: 'statsLow', pose: 'relax' });
+    expect(statsLine({ ...base, weekRate: 50 }).scene).toBe('statsSteady');
+  });
+  it('直近7日の採点が10件未満なら正答率には触れない', () => {
+    expect(statsLine({ ...base, weekReviews: 9, weekRate: 100 }).scene).toBe('statsSteady');
+    expect(statsLine({ ...base, weekReviews: 0, weekRate: null }).scene).toBe('statsSteady');
+  });
+});
+
+describe('listLine', () => {
+  const base = { total: 96, shown: 96, needsFix: 0, filtered: false, selecting: false };
+  it('単語が無い・絞り込みで0語のときは大きく出す', () => {
+    expect(listLine({ ...base, total: 0, shown: 0 })).toEqual({ scene: 'listEmpty', pose: 'teach', big: true });
+    expect(listLine({ ...base, shown: 0, filtered: true })).toEqual({ scene: 'listNoHit', pose: 'think', big: true });
+  });
+  it('絞り込み中・選択中は出さない', () => {
+    expect(listLine({ ...base, shown: 5, filtered: true })).toBeNull();
+    expect(listLine({ ...base, selecting: true })).toBeNull();
+  });
+  it('要修正があればその案内、無ければふつうのひとこと', () => {
+    expect(listLine({ ...base, needsFix: 2 })).toEqual({ scene: 'listFix', pose: 'teach', big: false });
+    expect(listLine(base)).toEqual({ scene: 'listTop', pose: 'normal', big: false });
   });
 });

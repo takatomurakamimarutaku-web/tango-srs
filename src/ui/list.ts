@@ -16,6 +16,8 @@ import { mascotLine } from './mascot';
 import { plainHeadwordWithRuby } from './ruby';
 import { confirmSheet } from './confirm';
 import { showToast } from './toast';
+import { daySeed, listLine } from '../core/mascot';
+import { mascotSay } from '../i18n/mascotLines';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
@@ -156,6 +158,7 @@ async function draw(ctx: AppContext): Promise<void> {
 
   const countEl = h('p', { class: 'muted small', 'data-testid': 'list-count', 'aria-live': 'polite' });
   const listEl = h('ul', { class: 'list words group' });
+  const yokonEl = h('div', { class: 'list-yokon', 'data-testid': 'list-yokon' });
   const clearBtn = h('button', { type: 'button', class: 'link-btn', 'data-testid': 'list-clear' }, t('listClear'));
 
   // 選択モードの操作バー
@@ -202,6 +205,18 @@ async function draw(ctx: AppContext): Promise<void> {
       ),
     );
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
+    // ヨコンのひとこと(1画面に1回。お礼のおじぎを出しているときは出さない)
+    const line = flash?.fr ? null : listLine({ total: words.length, shown: shown.length, needsFix: words.filter((w) => w.needsFix).length, filtered: isQueryActive(query), selecting });
+    if (!line) yokonEl.replaceChildren();
+    else if (yokonEl.dataset.scene !== line.scene) {
+      const count = line.scene === 'listFix' ? words.filter((w) => w.needsFix).length : words.length;
+      const el = mascotLine(line.pose, ...mascotSay(line.scene, daySeed(today), { count }), line.big);
+      if (!line.big) el.classList.add('mascot--tip');
+      yokonEl.replaceChildren(el);
+    }
+    yokonEl.dataset.scene = line?.scene ?? '';
+    // 大きく出すのは0語のときだけ。そのときは一覧の下(「該当なし」の下)に置く
+    yokonEl.classList.toggle('list-yokon--bottom', !!line?.big);
     if (selecting) refreshBulk();
   };
 
@@ -358,7 +373,7 @@ async function draw(ctx: AppContext): Promise<void> {
       h('h1', null, t('listTitle')),
       topActions,
     ),
-    h('main', { class: `content${selecting ? ' is-selecting' : ''}` }, flash?.fr ? mascotLine('bow', flash.fr, flash.message) : null, filters, listEl),
+    h('main', { class: `content${selecting ? ' is-selecting' : ''}` }, flash?.fr ? mascotLine('bow', flash.fr, flash.message) : null, filters, h('div', { class: 'list-body' }, yokonEl, listEl)),
     bottom,
   );
 }
