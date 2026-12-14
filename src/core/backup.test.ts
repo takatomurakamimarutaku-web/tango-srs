@@ -66,6 +66,8 @@ describe('buildBackup / parseBackup', () => {
     const logs = [{ ...data.reviewLogs[0], mode: 'mastered' }];
     const r = parseBackup(text({ ...f, reviewLogs: logs }));
     expect(r.ok && r.data.reviewLogs[0].mode).toBe('mastered');
+    const w = parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'weak' }] }));
+    expect(w.ok && w.data.reviewLogs[0].mode).toBe('weak');
     expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
   });
   it('同じ id が重複していれば受け付けない', () => {

@@ -1,7 +1,9 @@
 import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
 import { sortChapters } from '../core/wordFilter';
 import { t } from '../i18n';
-import { getChapters, getWords, countReviewedOn } from '../db/repo';
+import { getAll, getChapters, getWords, countReviewedOn } from '../db/repo';
+import type { ReviewLog } from '../core/types';
+import { weakPracticeWords } from '../core/weak';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
@@ -41,10 +43,11 @@ function progressRing(done: number, total: number): HTMLElement {
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
-  const [words, chapters, reviewedToday, nudge] = await Promise.all([
+  const [words, chapters, reviewedToday, logs, nudge] = await Promise.all([
     getWords(ctx.db),
     getChapters(ctx.db),
     countReviewedOn(ctx.db, today),
+    getAll<ReviewLog>(ctx.db, 'reviewLogs'),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
       if (message) setFlash(message);
@@ -52,6 +55,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     }),
   ]);
   const stats = computeStats(words, today);
+  const weakCount = weakPracticeWords(logs, words).length;
   const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
   const todayCount = Math.min(stats.due, remaining);
 
@@ -110,6 +114,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       // 習得済みの見直し: 習得済みが1語以上あるときだけ出す(今日の復習とは別枠)
       stats.mastered > 0
         ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'review-mastered', onclick: () => ctx.navigate('#/study/mastered') }, t('homeReviewMastered', { count: stats.mastered }))
+        : null,
+      // 苦手な単語の練習: 苦手な単語が1語以上あるときだけ出す(練習のみ・今日の復習とは別枠)
+      weakCount > 0
+        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'practice-weak', onclick: () => ctx.navigate('#/study/weak') }, t('homeWeakPractice', { count: weakCount }))
         : null,
       h('h2', null, t('homeChapters')),
       h(
