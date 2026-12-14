@@ -125,8 +125,30 @@ export function applyMasteredReview(
       levelBefore: word.level,
       levelAfter: updated.level,
       masteredAfter: updated.mastered,
+      mode: 'mastered',
     },
   };
+}
+
+/**
+ * 1日の上限に数える「その日に採点した単語の数」(同じ単語は1回)。
+ * 習得済みの見直しの採点(mode='mastered')は自主的な追加学習なので数えない。
+ */
+export function countQuotaReviews(
+  logs: readonly Pick<ReviewLog, 'wordId' | 'reviewedAt' | 'mode'>[],
+  day: YMD,
+  dayOf: (iso: string) => YMD = isoToLocalYmd,
+): number {
+  const ids = new Set<string>();
+  for (const l of logs) if (l.mode !== 'mastered' && dayOf(l.reviewedAt) === day) ids.add(l.wordId);
+  return ids.size;
+}
+
+/** 習得済みの見直しで選べる語数: 10・20 のうち習得済みの数より少ないもの + 「すべて」(=習得済みの数)。 */
+export function masteredSessionSizes(masteredCount: number): number[] {
+  const n = Math.max(0, Math.floor(masteredCount));
+  if (n === 0) return [];
+  return [...[10, 20].filter((x) => x < n), n];
 }
 
 /** 出題対象か: mastered=false かつ nextDue ≦ 今日(nextDue が無い新規語も対象)。 */
@@ -155,11 +177,16 @@ export function isNewWord(word: Pick<Word, 'mastered' | 'level'>): boolean {
 /** 今日の採点の集計。reviewed = 採点した単語の数、newIntroduced = そのうち今日はじめて採点した新しい単語の数(どちらも同じ単語は1回)。 */
 export type TodayCounts = { reviewed: number; newIntroduced: number };
 
-export function countToday(logs: readonly Pick<ReviewLog, 'wordId' | 'reviewedAt' | 'levelBefore'>[], day: YMD): TodayCounts {
+export function countToday(
+  logs: readonly Pick<ReviewLog, 'wordId' | 'reviewedAt' | 'levelBefore' | 'mode'>[],
+  day: YMD,
+  dayOf: (iso: string) => YMD = isoToLocalYmd,
+): TodayCounts {
   const reviewed = new Set<string>();
   const introduced = new Set<string>();
   for (const l of logs) {
-    if (isoToLocalYmd(l.reviewedAt) !== day) continue;
+    // 習得済みの見直しは1日の上限に数えない(countQuotaReviews と同じ)
+    if (l.mode === 'mastered' || dayOf(l.reviewedAt) !== day) continue;
     reviewed.add(l.wordId);
     // 採点前の level が無い = 新しい単語として初めて採点した
     if (l.levelBefore == null) introduced.add(l.wordId);
