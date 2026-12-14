@@ -66,6 +66,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
     importedCount,
   };
 
+  let enterTimer = 0;
   const render = () => {
     const route = location.hash || '#/';
     // 本当に初めての起動では、ホームの前に使い方ガイドを開く
@@ -96,6 +97,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
         : renderHome(ctx);
     view.catch((err) => reportError(err, `render ${route}`)).then(() => updateBadge(ctx));
     window.scrollTo(0, 0);
+    // 画面を切り替えたときだけフェードさせる(style.css の .view-enter)。同じ画面の描き直しでは付けない
+    root.classList.add('view-enter');
+    window.clearTimeout(enterTimer);
+    enterTimer = window.setTimeout(() => root.classList.remove('view-enter'), 400);
   };
   window.addEventListener('hashchange', render);
   render();
