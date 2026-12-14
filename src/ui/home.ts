@@ -1,0 +1,71 @@
+import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
+import { t } from '../i18n';
+import { getChapters, getWords, countReviewedOn } from '../db/repo';
+import type { AppContext } from './app';
+import { h, mount } from './dom';
+
+function stat(label: string, value: number, testId: string) {
+  return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
+}
+
+export async function renderHome(ctx: AppContext): Promise<void> {
+  const today = ctx.today();
+  const [words, chapters, reviewedToday] = await Promise.all([
+    getWords(ctx.db),
+    getChapters(ctx.db),
+    countReviewedOn(ctx.db, today),
+  ]);
+  const stats = computeStats(words, today);
+  const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
+  const todayCount = Math.min(stats.due, remaining);
+
+  const names = new Map(chapters.map((c) => [c.id, c]));
+  const progress = chapterProgress(words, today).sort((a, b) => {
+    const oa = a.chapterId ? (names.get(a.chapterId)?.order ?? 999) : 1000;
+    const ob = b.chapterId ? (names.get(b.chapterId)?.order ?? 999) : 1000;
+    return oa - ob;
+  });
+
+  let note: string | null = null;
+  if (todayCount === 0) note = stats.due > 0 && remaining === 0 ? t('homeLimitReached', { limit: ctx.settings.dailyLimit }) : t('homeNothing');
+
+  mount(
+    ctx.root,
+    h('header', { class: 'topbar' }, h('h1', null, t('appName')), h('a', { class: 'topbar__link', href: '#/settings' }, t('navSettings'))),
+    h(
+      'main',
+      { class: 'content' },
+      ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
+      h(
+        'section',
+        { class: 'stats' },
+        stat(t('homeTodayCount'), todayCount, 'today-count'),
+        stat(t('homeOverdue'), stats.overdue, 'overdue-count'),
+        stat(t('homeMastered'), stats.mastered, 'mastered-count'),
+        stat(t('homeTotal'), stats.total, 'total-count'),
+      ),
+      h('h2', null, t('homeChapters')),
+      h(
+        'ul',
+        { class: 'chapters' },
+        progress.map((p) =>
+          h(
+            'li',
+            { class: 'chapter' },
+            h('div', { class: 'chapter__name' }, p.chapterId ? (names.get(p.chapterId)?.name ?? p.chapterId) : t('noChapter')),
+            h('div', { class: 'chapter__line muted' }, t('homeChapterLine', { mastered: p.mastered, total: p.total, due: p.due })),
+            h('div', { class: 'bar' }, h('div', { class: 'bar__fill', style: `width:${p.total ? Math.round((p.mastered / p.total) * 100) : 0}%` })),
+          ),
+        ),
+      ),
+    ),
+    h(
+      'footer',
+      { class: 'actions' },
+      note ? h('p', { class: 'center muted' }, note) : null,
+      h('button', { class: 'btn btn--primary', type: 'button', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, `${t('homeStart')}(${todayCount})`),
+    ),
+  );
+  // 取り込み完了のお知らせは最初の表示だけ
+  ctx.importedCount = null;
+}

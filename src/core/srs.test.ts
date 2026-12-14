@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyAnswer,
+  applyMasteredReview,
+  chapterProgress,
+  computeStats,
+  isAnswerCorrect,
+  isDue,
+  maskHint,
+  nextLevel,
+  remainingQuota,
+  selectDueWords,
+  selectMasteredWords,
+  splitFocus,
+} from './srs';
+import { DEFAULT_LEVELS, type Word } from './types';
+
+const reset = { levels: DEFAULT_LEVELS, onWrong: 'reset' as const };
+const down = { levels: DEFAULT_LEVELS, onWrong: 'down' as const };
+const TODAY = '2026-12-14';
+const NOW = '2026-12-14T09:00:00.000Z';
+
+function w(p: Partial<Word> & { id: string }): Word {
+  return {
+    word: `語${p.id}`,
+    focus: null,
+    reading: 'yomi',
+    meaning: 'sens',
+    chapterId: 'c1',
+    level: 2,
+    mastered: false,
+    lastReviewed: null,
+    nextDue: TODAY,
+    createdAt: '2026-04-10T00:00:00',
+    updatedAt: '2026-04-10T00:00:00',
+    ...p,
+  };
+}
+
+/** 決まった順に値を返す乱数 */
+function seq(...vals: number[]): () => number {
+  let i = 0;
+  return () => vals[i++ % vals.length];
+}
+
+describe('isAnswerCorrect', () => {
+  it('読み・意味の両方○で正解、読みが無ければ意味だけ', () => {
+    expect(isAnswerCorrect(true, true)).toBe(true);
+    expect(isAnswerCorrect(false, true)).toBe(false);
+    expect(isAnswerCorrect(true, false)).toBe(false);
+    expect(isAnswerCorrect(null, true)).toBe(true);
+    expect(isAnswerCorrect(null, false)).toBe(false);
+  });
+});
+
+describe('nextLevel', () => {
+  it('正解で1段上げ、15の次は mastered', () => {
+    expect(nextLevel(2, true, reset)).toEqual({ level: 4, mastered: false });
+    expect(nextLevel(4, true, reset)).toEqual({ level: 7, mastered: false });
+    expect(nextLevel(10, true, reset)).toEqual({ level: 15, mastered: false });
+    expect(nextLevel(15, true, reset)).toEqual({ level: null, mastered: true });
+  });
+
+  it("不正解 'reset' は2に戻す", () => {
+    expect(nextLevel(10, false, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(2, false, reset)).toEqual({ level: 2, mastered: false });
+  });
+
+  it("不正解 'down' は1段下げる(2より下には下げない)", () => {
+    expect(nextLevel(10, false, down)).toEqual({ level: 7, mastered: false });
+    expect(nextLevel(4, false, down)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(2, false, down)).toEqual({ level: 2, mastered: false });
+  });
+
+  it('LEVELS に無い値やnullも安全に扱う', () => {
+    expect(nextLevel(null, true, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(5, true, reset)).toEqual({ level: 7, mastered: false });
+    expect(nextLevel(1, false, down)).toEqual({ level: 2, mastered: false });
+  });
+});
+
+describe('applyAnswer', () => {
+  it('正解: level を上げ、lastReviewed=今日、nextDue=今日+level', () => {
+    const { word, log } = applyAnswer(w({ id: 'a', level: 7 }), true, true, TODAY, NOW, reset);
+    expect(word.level).toBe(10);
+    expect(word.lastReviewed).toBe(TODAY);
+    expect(word.nextDue).toBe('2026-12-24');
+    expect(word.updatedAt).toBe(NOW);
+    expect(log).toEqual({
+      wordId: 'a',
+      reviewedAt: NOW,
+      readingOk: true,
+      meaningOk: true,
+      levelBefore: 7,
+      levelAfter: 10,
+      masteredAfter: false,
+    });
+  });
+
+  it('15で正解すると mastered になり nextDue=null', () => {
+    const { word } = applyAnswer(w({ id: 'a', level: 15 }), true, true, TODAY, NOW, reset);
+    expect(word.mastered).toBe(true);
+    expect(word.level).toBeNull();
+    expect(word.nextDue).toBeNull();
+  });
+
+  it('読みだけ×でも不正解。reset なら2、nextDue=今日+2', () => {
+    const { word } = applyAnswer(w({ id: 'a', level: 10 }), false, true, TODAY, NOW, reset);
+    expect(word.level).toBe(2);
+    expect(word.nextDue).toBe('2026-12-16');
+  });
+
+  it('読みが無い単語は readingOk を null として記録し、意味だけで判定', () => {
+    const { word, log } = applyAnswer(w({ id: 'a', reading: null, level: 4 }), false, true, TODAY, NOW, reset);
+    expect(log.readingOk).toBeNull();
+    expect(word.level).toBe(7);
+  });
+
+  it('元の単語オブジェクトは変更しない', () => {
+    const orig = w({ id: 'a', level: 4 });
+    const copy = { ...orig };
+    applyAnswer(orig, true, true, TODAY, NOW, reset);
+    expect(orig).toEqual(copy);
+  });
+});
+
+describe('applyMasteredReview', () => {
+  const m = w({ id: 'm', mastered: true, level: null, nextDue: null });
+  it('○ならレベルを変えない', () => {
+    const { word } = applyMasteredReview(m, true, true, TODAY, NOW, reset);
+    expect(word.mastered).toBe(true);
+    expect(word.level).toBeNull();
+    expect(word.nextDue).toBeNull();
+    expect(word.lastReviewed).toBe(TODAY);
+  });
+  it('×なら mastered を解除して level=2', () => {
+    const { word, log } = applyMasteredReview(m, true, false, TODAY, NOW, reset);
+    expect(word.mastered).toBe(false);
+    expect(word.level).toBe(2);
+    expect(word.nextDue).toBe('2026-12-16');
+    expect(log.masteredAfter).toBe(false);
+  });
+});
+
+describe('出題対象の抽出と並び順', () => {
+  const words = [
+    w({ id: 'today', nextDue: TODAY }),
+    w({ id: 'future', nextDue: '2026-12-15' }),
+    w({ id: 'old', nextDue: '2026-07-23' }),
+    w({ id: 'mid1', nextDue: '2026-12-01' }),
+    w({ id: 'mid2', nextDue: '2026-12-01' }),
+    w({ id: 'mastered', mastered: true, level: null, nextDue: null }),
+    w({ id: 'new', nextDue: null }),
+  ];
+
+  it('isDue: mastered=false かつ nextDue ≦ 今日', () => {
+    expect(words.filter((x) => isDue(x, TODAY)).map((x) => x.id)).toEqual([
+      'today',
+      'old',
+      'mid1',
+      'mid2',
+      'new',
+    ]);
+  });
+
+  it('期限切れ日数の多い順、同じなら乱数順', () => {
+    // 乱数は filter 後の順(today, old, mid1, mid2, new)に割り当てられる
+    const a = selectDueWords(words, TODAY, 99, seq(0.5, 0.5, 0.9, 0.1, 0.2));
+    expect(a.map((x) => x.id)).toEqual(['old', 'mid2', 'mid1', 'new', 'today']);
+    const b = selectDueWords(words, TODAY, 99, seq(0.1, 0.5, 0.1, 0.9, 0.2));
+    expect(b.map((x) => x.id)).toEqual(['old', 'mid1', 'mid2', 'today', 'new']);
+  });
+
+  it('limit 件に絞る', () => {
+    expect(selectDueWords(words, TODAY, 2, seq(0.5)).map((x) => x.id)).toEqual(['old', 'mid1']);
+    expect(selectDueWords(words, TODAY, 0)).toEqual([]);
+  });
+
+  it('remainingQuota', () => {
+    expect(remainingQuota(30, 0)).toBe(30);
+    expect(remainingQuota(30, 12)).toBe(18);
+    expect(remainingQuota(30, 40)).toBe(0);
+  });
+
+  it('selectMasteredWords は習得済みのみ', () => {
+    expect(selectMasteredWords(words, 10).map((x) => x.id)).toEqual(['mastered']);
+  });
+
+  it('computeStats', () => {
+    expect(computeStats(words, TODAY)).toEqual({ total: 7, due: 5, overdue: 3, mastered: 1 });
+  });
+
+  it('chapterProgress', () => {
+    const p = chapterProgress([...words, w({ id: 'x', chapterId: 'c2', mastered: true, level: null, nextDue: null })], TODAY);
+    expect(p).toEqual([
+      { chapterId: 'c1', total: 7, mastered: 1, due: 5 },
+      { chapterId: 'c2', total: 1, mastered: 1, due: 0 },
+    ]);
+  });
+});
+
+describe('表示用ヘルパー', () => {
+  it('maskHint は文字数を・で伏せ、空白は残す', () => {
+    expect(maskHint('wakawakashii')).toBe('・'.repeat(12));
+    expect(maskHint('peau jeune')).toBe('・・・・ ・・・・・');
+    expect(maskHint('若々しい')).toBe('・・・・');
+    expect(maskHint(null)).toBe('');
+  });
+
+  it('splitFocus', () => {
+    expect(splitFocus('若々しい肌', '若々しい')).toEqual({ before: '', focus: '若々しい', after: '肌' });
+    expect(splitFocus('若々しい肌', null)).toBeNull();
+    expect(splitFocus('若々しい肌', '大柄')).toBeNull();
+  });
+});
