@@ -452,6 +452,31 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .actions .btn--sub, .home .btn--sub { margin-top: 10px; min-height: 44px; background: transparent; color: var(--primary-fg); border-color: var(--line); font-weight: 600; }
 .size-choices { display: grid; gap: 10px; margin: 8px 0 12px; }
 
+/* 使い方ガイド(#/guide) */
+.guide { display: flex; flex-direction: column; }
+.guide .mascot--big { margin-top: 16px; }
+.guide__title { font-family: var(--mincho); font-size: 1.5rem; color: var(--fg); text-align: center; margin: 0 0 12px; }
+.guide__body { line-height: 1.8; margin: 0 0 12px; }
+.guide__links { text-align: center; }
+.guide__links a, .legal a { color: var(--primary-fg); }
+.guide__dots { display: flex; justify-content: center; gap: 8px; margin-top: auto; padding-top: 16px; }
+.guide__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.guide__dot.is-on { background: var(--primary); }
+
+/* 設定「このアプリについて」のリンク */
+.link-list { list-style: none; margin: 0; padding: 0; }
+.link-list li + li { border-top: 1px solid var(--line); }
+.link-list a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.link-list a::after { content: '›'; color: var(--muted); font-size: 1.25rem; }
+.link-list a:active { background: var(--line); }
+
+/* 利用規約・プライバシーポリシー */
+.legal { line-height: 1.8; }
+.legal h2 { font-size: 1.0625rem; color: var(--fg); margin: 20px 0 6px; }
+.legal p { margin: 0 0 8px; }
+.legal ul { margin: 0 0 8px; padding-left: 1.25em; }
+.notice--warn { background: var(--warn-soft); color: var(--warn-fg); }
+
 /* ===== 今日の目標と連続学習(docs/01 §6 の1) ===== */
 .streak {
   display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;

@@ -62,6 +62,8 @@ export type ImportOptions = {
   levels: readonly number[];
   nowIso: string;
   newId: () => string;
+  /** 取り込み先の単語帳。新しい単語と章はこの単語帳に入れる */
+  deckId: string;
 };
 
 export type ImportResult = { ok: true; plan: ImportPlan } | { ok: false; error: CsvImportError };
@@ -184,7 +186,7 @@ export function planNotionImport(
     const chapterIdFor = (name: string): string => {
       let c = chapterByName.get(name);
       if (!c) {
-        c = { id: opts.newId(), name, order: nextOrder++ };
+        c = { id: opts.newId(), deckId: opts.deckId, name, order: nextOrder++ };
         chapterByName.set(name, c);
         plan.newChapters.push(c);
       }
@@ -252,6 +254,7 @@ export function planNotionImport(
 
     plan.added.push({
       id: opts.newId(),
+      deckId: opts.deckId,
       word,
       focus,
       reading,

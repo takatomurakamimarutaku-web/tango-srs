@@ -1,9 +1,23 @@
 import type { YMD } from './date';
 
-export type Chapter = { id: string; name: string; order?: number };
+/** 単語帳。表(問題)と裏(答え)の言語を持つ。言語は BCP 47 の言語部分(例: 'ja', 'fr')。 */
+export type Deck = {
+  id: string;
+  name: string;
+  front: string;
+  back: string;
+  order: number;
+  /** 初期データ(vocab_seed.json)の単語帳。「初期データに戻す」の対象 */
+  seed?: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Chapter = { id: string; deckId: string; name: string; order?: number };
 
 export type Word = {
   id: string;
+  deckId: string;
   word: string;
   focus: string | null;
   reading: string | null;
@@ -26,6 +40,8 @@ export type Word = {
 export type ReviewLog = {
   id: string;
   wordId: string;
+  /** 採点したときの単語帳。単語を消しても単語帳ごとの統計を出せるよう、履歴にも持たせる */
+  deckId: string;
   reviewedAt: string; // ISO日時
   readingOk: boolean | null; // 読みが無い単語は null
   meaningOk: boolean;

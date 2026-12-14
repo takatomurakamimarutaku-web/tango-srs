@@ -44,3 +44,21 @@ export function firstTime(key: string): boolean {
   }
   return true;
 }
+
+/** 初回の案内をもう見たか(印は付けない)。保存できない環境では「見た」扱いにして毎回出さない。 */
+export function tipSeen(key: string): boolean {
+  try {
+    return localStorage.getItem(`oboe.tip.${key}`) != null;
+  } catch {
+    return true;
+  }
+}
+
+/** 初回の案内を「見た」にする。 */
+export function markTipSeen(key: string): void {
+  try {
+    localStorage.setItem(`oboe.tip.${key}`, '1');
+  } catch {
+    // 保存できなくても続ける
+  }
+}
