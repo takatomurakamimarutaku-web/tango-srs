@@ -4,14 +4,14 @@
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
-import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
+import { applyAnswer, applyMasteredReview, dailyQuota, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, selectDueWords, selectMasteredWords } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
 import { langName, t } from '../i18n';
 import { speechTagOf } from '../core/deck';
-import { countReviewedOn, getChapters, getDeckLogs, getWords, saveReview, undoReview } from '../db/repo';
+import { countTodayOn, getChapters, getDeckLogs, getWords, saveReview, undoReview } from '../db/repo';
 import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeWords } from '../core/weak';
 import type { ReviewLog } from '../core/types';
 import type { AppContext } from './app';
@@ -144,10 +144,10 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   const isWeak = mode === 'weak';
   let showHintTip: boolean | null = null;
   const today = ctx.today();
-  const [words, chapters, reviewedToday, initialLogs] = await Promise.all([
+  const [words, chapters, counts, initialLogs] = await Promise.all([
     getWords(ctx.db, ctx.deckId),
     getChapters(ctx.db, ctx.deckId),
-    countReviewedOn(ctx.db, today, ctx.deckId),
+    countTodayOn(ctx.db, today, ctx.deckId),
     isWeak ? getDeckLogs(ctx.db, ctx.deckId) : Promise.resolve([] as ReviewLog[]),
   ]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
@@ -156,8 +156,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   const weakEntries = isWeak ? weakPracticeWords(logs, words) : [];
   // 語数を選ぶ画面の対象の数(見直し=習得済み、練習=苦手な単語)
   const poolCount = isWeak ? weakEntries.length : isMastered ? words.filter((w) => w.mastered).length : 0;
-  // 見直し・練習は語数を選んでから出題する(選ぶまでは null)
-  let queue: Word[] | null = isMastered || isWeak ? null : selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
+  // 復習を優先し、新しい単語は newPerDay まで(どちらも dailyLimit の内数)。見直し・練習は語数を選んでから出題する(選ぶまでは null)
+  let queue: Word[] | null = isMastered || isWeak ? null : selectDueWords(words, today, dailyQuota(ctx.settings, counts));
   // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)。見直しは語数を選んだときに決める
   let directions: CardDirection[] = queue ? directionsFor(ctx.settings.studyDirection, queue.length) : [];
   const results: Result[] = [];
