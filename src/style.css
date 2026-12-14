@@ -20,6 +20,9 @@
   --radius: 12px;
   --serif: 'Instrument Serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --mincho: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  /* 和柄「七宝」(円がつながる柄。ロゴの O と同じ円)。CSS内のSVGで、画像ファイルは使わない */
+  --pattern-hero: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='0' cy='0' r='20' fill='none' stroke='rgba(251,243,241,0.16)' stroke-width='1.6'/%3E%3Ccircle cx='40' cy='0' r='20' fill='none' stroke='rgba(251,243,241,0.16)' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='40' r='20' fill='none' stroke='rgba(251,243,241,0.16)' stroke-width='1.6'/%3E%3Ccircle cx='40' cy='40' r='20' fill='none' stroke='rgba(251,243,241,0.16)' stroke-width='1.6'/%3E%3Ccircle cx='20' cy='20' r='20' fill='none' stroke='rgba(251,243,241,0.16)' stroke-width='1.6'/%3E%3C/svg%3E");
+  --pattern-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='0' cy='0' r='20' fill='none' stroke='rgba(142,53,74,0.08)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='0' r='20' fill='none' stroke='rgba(142,53,74,0.08)' stroke-width='1.4'/%3E%3Ccircle cx='0' cy='40' r='20' fill='none' stroke='rgba(142,53,74,0.08)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='40' r='20' fill='none' stroke='rgba(142,53,74,0.08)' stroke-width='1.4'/%3E%3Ccircle cx='20' cy='20' r='20' fill='none' stroke='rgba(142,53,74,0.08)' stroke-width='1.4'/%3E%3C/svg%3E");
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   font-size: 16px;
   color: var(--fg);
@@ -94,7 +97,7 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .stat__value { font-family: var(--serif); font-size: 2.25rem; font-weight: 400; line-height: 1.1; }
-.stat--hero { grid-column: 1 / -1; background: var(--primary); border-color: var(--primary); color: var(--bg); }
+.stat--hero { grid-column: 1 / -1; background: var(--primary) var(--pattern-hero); border-color: var(--primary); color: var(--bg); }
 .stat--hero .stat__value { font-size: 3.5rem; }
 .stat--hero .stat__label { color: rgba(255, 255, 255, 0.85); }
 .stat__label { color: var(--muted); font-size: 0.875rem; }
@@ -213,3 +216,18 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .data-actions .field__help { margin: 0; }
 .data-actions .btn--danger { margin-top: 12px; }
 .notice--error { background: #ffebe9; color: var(--ng); }
+
+/* マスコット「ヨコン」(きつね)。学習カードの画面には出さない */
+.topbar { background-image: var(--pattern-band); }
+.mascot { display: flex; align-items: flex-end; gap: 10px; margin: 0 0 14px; }
+.mascot__img { width: 64px; height: 64px; flex: none; }
+.mascot--big { flex-direction: column; align-items: center; text-align: center; margin: 8px 0 16px; }
+.mascot--big .mascot__img { width: 120px; height: 120px; }
+.mascot__bubble {
+  position: relative; margin: 0 0 18px; padding: 8px 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 0.9375rem; line-height: 1.5; min-width: 0; word-break: break-word;
+}
+.mascot__fr { font-family: var(--serif); font-size: 1.125rem; color: var(--primary); margin-right: 4px; }
+.mascot--big .mascot__bubble { margin: 0; }
+

@@ -5,6 +5,8 @@ import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
+import { moodForResult } from '../core/mascot';
+import { mascotLine } from './mascot';
 
 type Result = { before: Word; after: Word; correct: boolean };
 
@@ -84,6 +86,11 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
         'main',
         { class: 'content', 'data-testid': 'summary' },
         h('h1', null, t('resultTitle')),
+        (() => {
+          const mood = moodForResult(correct, results.length);
+          if (mood === 'happy') return mascotLine(mood, t('mascotGoodFr'), t('mascotGood'), true);
+          return mascotLine(mood, t('mascotOkFr'), mood === 'sad' ? t('mascotSad') : t('mascotOk'), true);
+        })(),
         h(
           'section',
           { class: 'stats' },
@@ -112,7 +119,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, h('p', { class: 'center muted' }, t('studyEmpty'))),
+        h('main', { class: 'content' }, mascotLine('normal', t('mascotOkFr'), t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
