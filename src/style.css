@@ -360,3 +360,12 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .undo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .undo-row__word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo-row > .btn { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }
+
+/* ホームの「バックアップしましょう」の案内 */
+.backup-nudge { display: grid; gap: 8px; margin: 0 0 12px; border-color: var(--accent); }
+.backup-nudge__title { margin: 0; font-weight: 700; }
+.backup-nudge .field__help { margin: 0; }
+.backup-nudge .row { gap: 8px; }
+.backup-nudge .row .btn { flex: 1; }
+.data-actions .kv { padding: 4px 0; }
+.data-actions .kv__k { white-space: nowrap; }

@@ -6,6 +6,8 @@ import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
 import { h, mount } from './dom';
+import { backupNudgeCard } from './backup';
+import { setFlash, takeFlash } from './flash';
 
 function stat(label: string, value: number, testId: string, extraClass = '') {
   return h('div', { class: `stat${extraClass ? ` ${extraClass}` : ''}`, 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -13,10 +15,16 @@ function stat(label: string, value: number, testId: string, extraClass = '') {
 
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, chapters, reviewedToday] = await Promise.all([
+  const flash = takeFlash();
+  const [words, chapters, reviewedToday, nudge] = await Promise.all([
     getWords(ctx.db),
     getChapters(ctx.db),
     countReviewedOn(ctx.db, today),
+    // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
+    backupNudgeCard(ctx, (message) => {
+      if (message) setFlash(message);
+      void renderHome(ctx);
+    }),
   ]);
   const stats = computeStats(words, today);
   const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
@@ -49,6 +57,8 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content' },
       ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
+      flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash) : null,
+      nudge,
       firstTime('welcome')
         ? mascotLine('happy', t('mascotHelloFr'), t('mascotWelcome'))
         : todayCount > 0
