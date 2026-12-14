@@ -29,9 +29,10 @@ describe('normalizeOrder / addChapter / renameChapter', () => {
     expect(normalizeOrder(chapters).map((c) => [c.id, c.order])).toEqual([['a', 0], ['b', 1], ['p', 2]]);
   });
   it('追加した章は最後になり、名前の前後の空白は除く', () => {
-    const r = addChapter(chapters, ' Yeux ', 'y');
+    const r = addChapter(chapters, ' Yeux ', 'y', 'd1');
     expect(r.map((c) => [c.id, c.order])).toEqual([['a', 0], ['b', 1], ['p', 2], ['y', 3]]);
     expect(r[3].name).toBe('Yeux');
+    expect(r[3].deckId).toBe('d1');
   });
   it('名前を変えても他の章と順番は変わらない', () => {
     const r = renameChapter(chapters, 'b', ' Lèvres ');

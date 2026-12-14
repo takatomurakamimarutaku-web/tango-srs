@@ -42,7 +42,7 @@ export async function renderChapters(ctx: AppContext): Promise<void> {
       const err = validateChapterName(newName.value, chapters, null);
       newError.textContent = errText(err);
       if (err) return;
-      const next = addChapter(chapters, newName.value, newId());
+      const next = addChapter(chapters, newName.value, newId(), ctx.deckId);
       await putChapters(ctx.db, next);
       chapters = next;
       say(t('chaptersAdded', { name: next[next.length - 1].name }));

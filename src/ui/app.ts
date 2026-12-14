@@ -3,7 +3,7 @@ import { todayLocal } from '../core/date';
 import type { Settings } from '../core/types';
 import { setLang, t } from '../i18n';
 import { openDb } from '../db/idb';
-import { getSettings } from '../db/repo';
+import { getActiveDeckId, getSettings } from '../db/repo';
 import { fetchSeed, importSeedIfNeeded } from '../db/seed';
 import { reportError } from './debug';
 import { h, mount } from './dom';
@@ -26,6 +26,8 @@ import { requestPersistentStorage } from './storage';
 export type AppContext = {
   db: IDBDatabase;
   settings: Settings;
+  /** 開いている単語帳の id。新しい単語・章・学習履歴はこの単語帳に入れる */
+  deckId: string;
   root: HTMLElement;
   today: () => string;
   navigate: (route: string) => void;
@@ -47,12 +49,14 @@ export async function startApp(root: HTMLElement): Promise<void> {
   // データを自動で消されにくくするよう頼む(待たずに続ける)
   void requestPersistentStorage();
   const settings = await getSettings(db);
+  const deckId = await getActiveDeckId(db);
   setLang(settings.uiLang);
   applyTheme(settings.theme);
 
   const ctx: AppContext = {
     db,
     settings,
+    deckId,
     root,
     today: () => todayLocal(),
     navigate: (route) => {

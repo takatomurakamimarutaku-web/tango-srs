@@ -4,7 +4,7 @@ import { applyForm, emptyForm, findDuplicates, formFromWord, isFormDirty, progre
 
 const TODAY = '2026-12-14';
 const NOW = '2026-12-14T09:00:00.000Z';
-const ctx = { id: 'new-id', nowIso: NOW, today: TODAY };
+const ctx = { id: 'new-id', deckId: 'd1', nowIso: NOW, today: TODAY };
 
 function w(p: Partial<Word> = {}): Word {
   return {
@@ -53,6 +53,7 @@ describe('applyForm(新規)', () => {
     const r = applyForm(null, form({ word: ' 顔 ', reading: ' ', focus: '', meaning: 'visage ', chapterId: 'c2' }), ctx);
     expect(r).toEqual({
       id: 'new-id',
+      deckId: 'd1',
       word: '顔',
       focus: null,
       reading: null,
