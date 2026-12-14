@@ -59,13 +59,14 @@ function v1Data() {
     masteredAfter: false,
     // v1 の途中で増えた任意の項目も、そのまま残ることを確かめる
     ...(i === 1 ? { direction: 'frJa' } : {}),
+    ...(i === 2 ? { mode: 'mastered' } : {}),
   }));
   return {
     words: w1,
     chapters: chapters.map(strip),
     reviewLogs: logs,
     settings: [{ key: 'app', value: { ...DEFAULT_SETTINGS, dailyLimit: 17, onWrong: 'down', theme: 'dark' } }],
-    meta: [{ key: SEED_FLAG_KEY, value: { importedAt: NOW, count: 96 } }, { key: 'lastCsvImport', value: { added: 1 } }],
+    meta: [{ key: SEED_FLAG_KEY, value: { importedAt: NOW, count: 96 } }, { key: 'lastCsvImport', value: { added: 1 } }, { key: 'lastBackup', value: { exportedAt: NOW, words: 96 } }],
   };
 }
 
@@ -94,6 +95,7 @@ describe('スキーマ v1 → v2 の移行', () => {
     expect(await getSettings(db)).toEqual({ ...DEFAULT_SETTINGS, dailyLimit: 17, onWrong: 'down', theme: 'dark' });
     const tx = db.transaction('meta', 'readonly');
     expect(await reqToPromise(tx.objectStore('meta').get(SEED_FLAG_KEY))).toEqual(before.meta[0]);
+    for (const m of before.meta) expect(await reqToPromise(tx.objectStore('meta').get(m.key as string))).toEqual(m);
     expect(await reqToPromise(tx.objectStore('meta').get(ACTIVE_DECK_KEY))).toEqual({ key: ACTIVE_DECK_KEY, value: DEFAULT_DECK_ID });
 
     // 既定の単語帳が1冊でき、開いている単語帳になる
