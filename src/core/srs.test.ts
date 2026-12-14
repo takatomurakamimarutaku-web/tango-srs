@@ -4,9 +4,11 @@ import {
   applyMasteredReview,
   chapterProgress,
   computeStats,
+  countQuotaReviews,
   isAnswerCorrect,
   isDue,
   maskHint,
+  masteredSessionSizes,
   nextLevel,
   remainingQuota,
   selectDueWords,
@@ -140,6 +142,51 @@ describe('applyMasteredReview', () => {
     expect(word.nextDue).toBe('2026-12-16');
     expect(log.masteredAfter).toBe(false);
   });
+  it('学習履歴に mode=mastered を付ける(○でも×でも)', () => {
+    expect(applyMasteredReview(m, true, true, TODAY, NOW, reset).log.mode).toBe('mastered');
+    expect(applyMasteredReview(m, false, true, TODAY, NOW, reset).log.mode).toBe('mastered');
+  });
+  it('読みが無い単語は意味だけで判定し readingOk=null', () => {
+    const noReading = { ...m, reading: null };
+    const { word, log } = applyMasteredReview(noReading, false, true, TODAY, NOW, reset);
+    expect(word.mastered).toBe(true);
+    expect(log.readingOk).toBeNull();
+  });
+  it('元の単語を変更しない', () => {
+    const copy = { ...m };
+    applyMasteredReview(m, true, false, TODAY, NOW, reset);
+    expect(m).toEqual(copy);
+  });
+  it('通常の採点には mode を付けない', () => {
+    expect(applyAnswer(w({ id: 'a' }), true, true, TODAY, NOW, reset).log.mode).toBeUndefined();
+  });
+});
+
+describe('countQuotaReviews(1日の上限に数える採点)', () => {
+  const dayOf = (iso: string) => iso.slice(0, 10);
+  const log = (wordId: string, reviewedAt: string, mode?: 'mastered') => ({ wordId, reviewedAt, mode });
+  it('同じ単語は1回、別の日は数えない', () => {
+    const logs = [log('a', '2026-12-14T01:00'), log('a', '2026-12-14T02:00'), log('b', '2026-12-14T03:00'), log('c', '2026-12-13T03:00')];
+    expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(2);
+  });
+  it('習得済みの見直しの採点は数えない', () => {
+    const logs = [log('a', '2026-12-14T01:00', 'mastered'), log('b', '2026-12-14T01:00', 'mastered'), log('c', '2026-12-14T01:00')];
+    expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(1);
+  });
+  it('見直しで×になり、同じ日に通常の復習でも採点した単語は1回数える', () => {
+    const logs = [log('a', '2026-12-14T01:00', 'mastered'), log('a', '2026-12-14T05:00')];
+    expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(1);
+  });
+});
+
+describe('masteredSessionSizes(見直しの語数の選択肢)', () => {
+  it('0語なら選択肢なし', () => expect(masteredSessionSizes(0)).toEqual([]));
+  it('10語以下は「すべて」だけ', () => {
+    expect(masteredSessionSizes(3)).toEqual([3]);
+    expect(masteredSessionSizes(10)).toEqual([10]);
+  });
+  it('11〜20語は 10 と すべて', () => expect(masteredSessionSizes(15)).toEqual([10, 15]));
+  it('21語以上は 10・20・すべて', () => expect(masteredSessionSizes(42)).toEqual([10, 20, 42]));
 });
 
 describe('出題対象の抽出と並び順', () => {

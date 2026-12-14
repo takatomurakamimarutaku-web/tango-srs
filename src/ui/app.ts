@@ -73,6 +73,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
       ? renderGuide(ctx)
       : route.startsWith('#/legal/')
         ? renderLegal(ctx, route)
+      : route.startsWith('#/study/mastered')
+        ? renderStudy(ctx, 'mastered')
       : route.startsWith('#/study')
       ? renderStudy(ctx)
       : route.startsWith('#/stats')
