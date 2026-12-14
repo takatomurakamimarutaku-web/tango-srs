@@ -433,3 +433,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .chapter__head .chapter__line { margin: 0; white-space: nowrap; flex: none; }
 .home .mascot { margin: 0; align-items: center; }
 .home .mascot__bubble { margin: 0; }
+/* 学習画面: 1つ前の採点の取り消し */
+.undo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.undo-row__word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-row > .btn { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }
