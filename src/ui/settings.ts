@@ -180,6 +180,14 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       h('h2', null, t('settingsData')),
       mascotLine('sad', t('mascotAttentionFr'), t('mascotBackupTip')),
       dataSection(ctx, afterDataChange, show),
+      h('h2', null, t('settingsAbout')),
+      h(
+        'ul',
+        { class: 'card link-list', 'data-testid': 'about-links' },
+        h('li', null, h('a', { href: '#/guide?from=settings', 'data-testid': 'about-guide' }, t('aboutGuide'))),
+        h('li', null, h('a', { href: '#/legal/terms', 'data-testid': 'about-terms' }, t('aboutTerms'))),
+        h('li', null, h('a', { href: '#/legal/privacy', 'data-testid': 'about-privacy' }, t('aboutPrivacy'))),
+      ),
       h('h2', null, t('settingsAppInfo')),
       h(
         'section',
