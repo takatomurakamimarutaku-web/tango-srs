@@ -6,7 +6,8 @@ import { setLang, t } from '../i18n';
 import { readBackupData, resetToSeed, restoreBackup } from '../db/backup';
 import { getLastBackup, getLatestReviewAt, saveLastBackup } from '../db/backupMeta';
 import { SCHEMA_VERSION } from '../db/idb';
-import { getSettings } from '../db/repo';
+import { getChapters, getSettings, getWords } from '../db/repo';
+import { buildStandardCsv, exportFileName } from '../core/genericCsv';
 import { fetchSeed, prepareSeed } from '../db/seed';
 import type { AppContext } from './app';
 import { reportError } from './debug';
@@ -186,6 +187,13 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     }),
   );
 
+  const exportCsv = guard(async () => {
+    const [words, chapters] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
+    const name = exportFileName(ctx.deck.name, ctx.today());
+    downloadText(name, `\uFEFF${buildStandardCsv(words, chapters)}`, 'text/csv');
+    show(t('csvExported', { file: name, count: words.length }));
+  });
+
   const reset = guard(async () => {
     if (!window.confirm(t('resetConfirm', { name: seedDeckName }))) return;
     let prepared;
@@ -212,6 +220,8 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'backup-import' }, t('backupImport')),
     h('p', { class: 'field__help muted' }, t('backupImportHelp')),
     fileInput,
+    h('button', { class: 'btn', type: 'button', onclick: exportCsv, 'data-testid': 'csv-export' }, t('csvExport')),
+    h('p', { class: 'field__help muted' }, t('csvExportHelp')),
     h('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('#/import'), 'data-testid': 'csv-open' }, t('csvOpen')),
     h('p', { class: 'field__help muted' }, t('csvOpenHelp')),
     h('button', { class: 'btn btn--danger', type: 'button', onclick: reset, 'data-testid': 'reset-seed' }, t('resetSeed')),

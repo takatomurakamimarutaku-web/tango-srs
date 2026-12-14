@@ -43,7 +43,9 @@ export type CsvWarning =
   /** Niveau が読めないので未学習として取り込んだ */
   | { row: number; code: 'level'; word: string; value: string }
   /** 日付が読めないので空として取り込んだ */
-  | { row: number; code: 'date'; word: string; column: string; value: string };
+  | { row: number; code: 'date'; word: string; column: string; value: string }
+  /** 値が読めないので初期値(未学習・いいえ)として取り込んだ(Oboé標準CSVのレベル・習得済み・要修正) */
+  | { row: number; code: 'value'; word: string; column: string; value: string };
 
 export type ImportPlan = {
   /** データ行の数(見出し行を除く) */

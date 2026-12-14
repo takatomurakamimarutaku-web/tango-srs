@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GENERIC_TEMPLATE, decodeCsvBytes, planGenericImport } from './genericCsv';
+import { GENERIC_TEMPLATE, STANDARD_COLUMNS, buildStandardCsv, decodeCsvBytes, exportFileName, planGenericImport } from './genericCsv';
+import { parseCsv } from './csv';
 import type { Chapter, Word } from './types';
 
 const NOW = '2026-12-14T09:00:00.000Z';
@@ -78,9 +79,128 @@ describe('planGenericImport', () => {
     expect(r.ok && [r.plan.updated.length, r.plan.unchanged]).toEqual([0, 1]);
   });
 
-  it('ひな形はそのまま取り込める', () => {
-    const r = planGenericImport(GENERIC_TEMPLATE, empty, opts());
-    expect(r.ok && r.plan.added.map((w) => [w.word, w.meaning, w.reading, w.memo])).toEqual([['顔', 'visage', 'kao', '例: 顔を洗う']]);
+  it('ひな形はそのまま取り込める(未学習・レベル4・習得済み)', () => {
+    const r = planGenericImport(GENERIC_TEMPLATE, empty, opts({ today: '2026-12-14' }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.warnings).toEqual([]);
+    expect(r.plan.added.map((w) => [w.word, w.meaning, w.reading, w.memo, w.level, w.mastered, w.nextDue])).toEqual([
+      ['顔', 'visage', 'kao', '例: 顔を洗う', null, false, null],
+      ['目', 'yeux', 'me', undefined, 4, false, '2026-12-18'],
+      ['ありがとう', 'merci', 'arigatō', undefined, null, true, null],
+    ]);
+  });
+
+  it('列の空のセル: 新しい単語は初期値(未学習・習得済みでない・要修正なし)', () => {
+    const r = planGenericImport('表,裏,レベル,習得済み,次回,最終学習日,要修正\na,1,,,,,\n', empty, opts());
+    expect(r.ok && r.plan.added[0]).toMatchObject({ level: null, mastered: false, nextDue: null, lastReviewed: null });
+    expect(r.ok && 'needsFix' in r.plan.added[0]).toBe(false);
+  });
+
+  it('学習状況の列: レベル・次回・最終学習日・要修正を読む。日付は 2026/12/14 も読む。全角数字も読む', () => {
+    const r = planGenericImport(
+      '表,裏,レベル,習得済み,次回,最終学習日,要修正\na,1,7,,2026/12/20,2026/12/13,○\nb,2,１０,,,2026-12-01,\nc,3,4,,,,\nd,4,2,TRUE,2026-12-20,2026-12-10,\n',
+      empty,
+      opts({ today: '2026-12-14' }),
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.warnings).toEqual([]);
+    const [a, b, c, d] = r.plan.added;
+    expect(a).toMatchObject({ level: 7, mastered: false, nextDue: '2026-12-20', lastReviewed: '2026-12-13', needsFix: true });
+    // 次回が空なら 最終学習日 + レベル、最終学習日も空なら 今日 + レベル
+    expect(b).toMatchObject({ level: 10, nextDue: '2026-12-11', lastReviewed: '2026-12-01' });
+    expect(c).toMatchObject({ level: 4, nextDue: '2026-12-18', lastReviewed: null });
+    // 習得済みならレベル・次回は持たない
+    expect(d).toMatchObject({ level: null, mastered: true, nextDue: null, lastReviewed: '2026-12-10' });
+  });
+
+  it('読めない値は注意を出して初期値にする', () => {
+    const r = planGenericImport('表,裏,レベル,習得済み,次回,要修正\na,1,16,たぶん,明日,?\n', empty, opts({ today: '2026-12-14' }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.added[0]).toMatchObject({ level: null, mastered: false, nextDue: null });
+    expect(r.plan.warnings.map((w) => w.code)).toEqual(['value', 'value', 'value']);
+    expect(r.plan.warnings[0]).toMatchObject({ column: '要修正', value: '?' });
+  });
+
+  it('既存の単語の学習状況は updateProgress のときだけ変える。空のレベルは未学習に戻す', () => {
+    const csv = '表,裏,レベル,習得済み,次回\napple,りんご,10,,2026-12-30\n';
+    const keep = planGenericImport(csv, { words: [old], chapters: [ch] }, opts({ updateExisting: true }));
+    expect(keep.ok && [keep.plan.updated.length, keep.plan.unchanged]).toEqual([0, 1]);
+    const upd = planGenericImport(csv, { words: [old], chapters: [ch] }, opts({ updateProgress: true }));
+    // 最終学習日の列が無いので今の値のまま
+    expect(upd.ok && upd.plan.updated[0]).toMatchObject({ id: 'w1', meaning: 'りんご', level: 10, nextDue: '2026-12-30', lastReviewed: '2026-12-10' });
+    const reset = planGenericImport('表,裏,レベル\napple,違う意味,\n', { words: [old], chapters: [ch] }, opts({ updateProgress: true }));
+    expect(reset.ok && reset.plan.updated[0]).toMatchObject({ meaning: 'りんご', level: null, mastered: false, nextDue: null });
+    // 習得済みの列が無ければ、習得済みの単語はレベルが空でも習得済みのまま。レベルがあれば学習中に戻す
+    const m = { ...old, level: null, mastered: true, nextDue: null };
+    const stay = planGenericImport('表,裏,レベル\napple,りんご,\n', { words: [m], chapters: [ch] }, opts({ updateProgress: true }));
+    expect(stay.ok && stay.plan.unchanged).toBe(1);
+    const back = planGenericImport('表,裏,レベル\napple,りんご,2\n', { words: [m], chapters: [ch] }, opts({ updateProgress: true, today: '2026-12-14' }));
+    expect(back.ok && back.plan.updated[0]).toMatchObject({ level: 2, mastered: false, nextDue: '2026-12-12' });
+    // 学習状況の列が無ければ updateProgress でも変えない
+    const none = planGenericImport('表,裏\napple,りんご\n', { words: [old], chapters: [ch] }, opts({ updateProgress: true }));
+    expect(none.ok && none.plan.unchanged).toBe(1);
+  });
+
+  it('更新: CSVにある列の空のセルは初期値(メモ・章・要修正を外す)', () => {
+    const cur = { ...old, memo: 'm', needsFix: true };
+    const r = planGenericImport('表,裏,章,メモ,要修正\napple,りんご,,,\n', { words: [cur], chapters: [ch] }, opts({ updateExisting: true }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const w = r.plan.updated[0];
+    expect(w.chapterId).toBeNull();
+    expect('memo' in w).toBe(false);
+    expect('needsFix' in w).toBe(false);
+    expect(w.level).toBe(4);
+  });
+});
+
+describe('buildStandardCsv', () => {
+  const chapters: Chapter[] = [
+    { id: 'c2', deckId: 'd1', name: '2章', order: 1 },
+    { id: 'c1', deckId: 'd1', name: '1章, "体"', order: 0 },
+  ];
+  const words: Word[] = [
+    { ...old, id: 'w0', word: 'none', meaning: 'x', chapterId: null, level: null, nextDue: null, lastReviewed: null },
+    { ...old, id: 'w2', word: 'b', meaning: 'B', chapterId: 'c2', level: null, mastered: true, nextDue: null, lastReviewed: '2026-12-01' },
+    { ...old, id: 'w1', word: 'a', meaning: 'A\n改行', chapterId: 'c1', reading: 'ア', focus: 'f', memo: 'メモ', needsFix: true },
+  ];
+
+  it('章の順に並べ、標準の列で書き出す。引用符・カンマ・改行は囲む', () => {
+    const csv = buildStandardCsv(words, chapters);
+    expect(csv.endsWith('\r\n')).toBe(true);
+    const rows = parseCsv(csv);
+    expect(rows[0]).toEqual([...STANDARD_COLUMNS]);
+    expect(rows.slice(1)).toEqual([
+      ['a', 'A\n改行', 'ア', 'f', '1章, "体"', 'メモ', '4', '', '2026-12-14', '2026-12-10', '○'],
+      ['b', 'B', '', '', '2章', '', '', '○', '', '2026-12-01', ''],
+      ['none', 'x', '', '', '', '', '', '', '', '', ''],
+    ]);
+  });
+
+  it('書き出したCSVを空の単語帳に取り込むと、内容と学習状況が同じになる(往復)', () => {
+    const r = planGenericImport(buildStandardCsv(words, chapters), empty, opts({ today: '2026-12-14' }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.warnings).toEqual([]);
+    const pick = (w: Word) => [w.word, w.meaning, w.reading, w.focus, w.memo, w.level, w.mastered, w.nextDue, w.lastReviewed, !!w.needsFix];
+    const byWord = new Map(r.plan.added.map((w) => [w.word, w]));
+    for (const w of words) expect(pick(byWord.get(w.word)!)).toEqual(pick(w));
+    expect(r.plan.newChapters.map((c) => c.name)).toEqual(['1章, "体"', '2章']);
+  });
+
+  it('書き出したCSVを同じ単語帳に戻しても(更新オン)変更なし', () => {
+    const r = planGenericImport(buildStandardCsv(words, chapters), { words, chapters }, opts({ updateExisting: true, updateProgress: true }));
+    expect(r.ok && [r.plan.added.length, r.plan.updated.length, r.plan.unchanged]).toEqual([0, 0, 3]);
+  });
+
+  it('ファイル名', () => {
+    expect(exportFileName('日本語→フランス語', '2026-12-14')).toBe('oboe-deck-20261214.csv');
+    expect(exportFileName('French 1 (仏)', '2026-12-14')).toBe('oboe-French_1-20261214.csv');
+    expect(exportFileName('a/b: c', '2026-01-02')).toBe('oboe-a_b_c-20260102.csv');
+    expect(exportFileName('  ', '2026-01-02')).toBe('oboe-deck-20260102.csv');
   });
 });
 
