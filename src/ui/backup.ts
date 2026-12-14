@@ -11,6 +11,7 @@ import { getLastBackup, getLatestReviewAt, saveLastBackup } from '../db/backupMe
 import { SCHEMA_VERSION } from '../db/idb';
 import { getChapters, getSettings, getWords } from '../db/repo';
 import { buildStandardCsv, exportFileName } from '../core/genericCsv';
+import { shareOrDownload } from '../core/share';
 import { fetchSeed, prepareSeed } from '../db/seed';
 import type { AppContext } from './app';
 import { reportError } from './debug';
@@ -191,11 +192,23 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     }),
   );
 
+  // CSV で送る: 学習状況の列を含めるか(既定はオフ=人に渡す用)
+  const csvProgress = h('input', { type: 'checkbox', id: 'csv-export-progress', 'data-testid': 'csv-export-progress' });
+  // Safari は、タップから時間がたったり await をはさんだりすると共有メニューを開かせないことがあるので、
+  // 単語は画面を開いたときに読んでおき、タップしたら待たずに共有を呼ぶ
+  const loadCsvData = () => Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
+  let csvData: Awaited<ReturnType<typeof loadCsvData>> | null = null;
+  void loadCsvData()
+    .then((d) => (csvData = d))
+    .catch((err) => reportError(err, 'csv preload'));
   const exportCsv = guard(async () => {
-    const [words, chapters] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
+    const [words, chapters] = csvData ?? (await loadCsvData());
     const name = exportFileName(ctx.deck.name, ctx.today());
-    downloadText(name, `\uFEFF${buildStandardCsv(words, chapters)}`, 'text/csv');
-    show(t('csvExported', { file: name, count: words.length }));
+    const text = `\uFEFF${buildStandardCsv(words, chapters, { progress: csvProgress.checked })}`;
+    const file = new File([text], name, { type: 'text/csv' });
+    const r = await shareOrDownload(file, navigator, () => downloadText(name, text, 'text/csv'), ctx.deck.name);
+    if (r === 'cancelled') return;
+    show(t(r === 'shared' ? 'csvShared' : 'csvExported', { file: name, count: words.length }));
   });
 
   const reset = guard(async () => {
@@ -224,6 +237,8 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'backup-import' }, t('backupImport')),
     h('p', { class: 'field__help muted' }, t('backupImportHelp')),
     fileInput,
+    h('label', { class: 'check', for: 'csv-export-progress' }, csvProgress, h('span', null, t('csvExportProgress'))),
+    h('p', { class: 'field__help muted' }, t('csvExportProgressHelp')),
     h('button', { class: 'btn', type: 'button', onclick: exportCsv, 'data-testid': 'csv-export' }, t('csvExport')),
     h('p', { class: 'field__help muted' }, t('csvExportHelp')),
     h('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('#/import'), 'data-testid': 'csv-open' }, t('csvOpen')),

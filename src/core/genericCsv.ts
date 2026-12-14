@@ -34,6 +34,12 @@ const POSITIONAL: ColumnKey[] = ['word', 'meaning', 'reading', 'chapter', 'memo'
 /** Oboé標準CSVの列(書き出しの順)。 */
 export const STANDARD_COLUMNS = ['表', '裏', '読み', 'フォーカス', '章', 'メモ', 'レベル', '習得済み', '次回', '最終学習日', '要修正'] as const;
 
+/**
+ * 学習状況を含めないで書き出すときの列(人に渡す用)。標準の列の先頭6つで、
+ * レベル・習得済み・次回・最終学習日と、自分用の印の要修正は出さない。
+ */
+export const SHARE_COLUMNS = STANDARD_COLUMNS.slice(0, 6) as readonly string[];
+
 /** はい/いいえ の列(習得済み・要修正)で「はい」とみなす値と「いいえ」とみなす値(小文字で比べる) */
 const YES = ['○', '◯', '〇', 'はい', 'yes', 'y', 'true', '1', 'x', '✓', '✔', 'oui', '済'];
 const NO = ['', '×', '✕', 'いいえ', 'no', 'n', 'false', '0', '-', 'non'];
@@ -241,34 +247,35 @@ function csvCell(v: string): string {
 /**
  * 単語帳の単語を Oboé標準CSV にする(BOM なし。保存するときに BOM を付ける)。改行は CRLF。
  * 並びは章の順(章なしは最後)、同じ章の中は渡された順。
+ * opts.progress=false(人に渡す用)なら SHARE_COLUMNS だけを書き出す(既定は true)。
  */
-export function buildStandardCsv(words: readonly Word[], chapters: readonly Chapter[]): string {
+export function buildStandardCsv(
+  words: readonly Word[],
+  chapters: readonly Chapter[],
+  opts: { progress?: boolean } = {},
+): string {
+  const progress = opts.progress ?? true;
+  const columns = progress ? STANDARD_COLUMNS : SHARE_COLUMNS;
   const chapterById = new Map(chapters.map((c) => [c.id, c]));
   const orderOf = (w: Word) => {
     const c = w.chapterId ? chapterById.get(w.chapterId) : undefined;
     return c ? (c.order ?? 0) : Number.POSITIVE_INFINITY;
   };
   const sorted = words.map((w, i) => ({ w, i })).sort((a, b) => orderOf(a.w) - orderOf(b.w) || a.i - b.i);
-  const lines = [STANDARD_COLUMNS.join(',')];
+  const lines = [columns.join(',')];
   for (const { w } of sorted) {
     const c = w.chapterId ? chapterById.get(w.chapterId) : undefined;
-    lines.push(
-      [
-        w.word,
-        w.meaning,
-        w.reading ?? '',
-        w.focus ?? '',
-        c?.name ?? '',
-        w.memo ?? '',
+    const cells = [w.word, w.meaning, w.reading ?? '', w.focus ?? '', c?.name ?? '', w.memo ?? ''];
+    if (progress) {
+      cells.push(
         w.mastered || w.level == null ? '' : String(w.level),
         w.mastered ? '○' : '',
         w.mastered ? '' : (w.nextDue ?? ''),
         w.lastReviewed ?? '',
         w.needsFix ? '○' : '',
-      ]
-        .map(csvCell)
-        .join(','),
-    );
+      );
+    }
+    lines.push(cells.map(csvCell).join(','));
   }
   return `${lines.join('\r\n')}\r\n`;
 }
