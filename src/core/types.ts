@@ -50,9 +50,12 @@ export type ReviewLog = {
   masteredAfter: boolean;
   /** 出題方向。v0.15.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
-  /** 'mastered' = 習得済みの見直しでの採点(1日の上限に数えない)。通常の復習は項目なし */
-  mode?: 'mastered';
-  /** true = 学習画面で「レベルを指定」して、自動のレベル変化を上書きした採点(levelAfter は指定した値) */
+  /**
+   * 'mastered' = 習得済みの見直しでの採点、'weak' = 苦手な単語の練習での採点(どちらも1日の上限に数えない)。
+   * 通常の復習は項目なし
+   */
+  mode?: 'mastered' | 'weak';
+  /** true = 学習画面で「次のレベル」を指定して、自動のレベル変化を上書きした採点(levelAfter は指定した値) */
   manualLevel?: true;
 };
 

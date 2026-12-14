@@ -1,7 +1,10 @@
 import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
 import { sortChapters } from '../core/wordFilter';
 import { t } from '../i18n';
-import { getChapters, getWords, countReviewedOn } from '../db/repo';
+import { getAll, getChapters, getWords, countReviewedOn } from '../db/repo';
+import { homeMascot, streakStatus, todayGoal, type StreakStatus } from '../core/dailyGoal';
+import type { ReviewLog } from '../core/types';
+import { weakPracticeWords } from '../core/weak';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
@@ -16,6 +19,25 @@ function stat(label: string, value: number, testId: string) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const RING_R = 34;
+
+/** 連続学習日数の小さな札(炎の印 + 文)。docs/01 §6 の1「今日の目標と連続学習」 */
+function streakChip(s: StreakStatus): HTMLElement {
+  const text = s.days === 0 ? t('homeStreakZero') : s.pending ? t('homeStreakPending', { n: s.days, next: s.days + 1 }) : t('homeStreak', { n: s.days });
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'streak__icon');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M12 3c1 3.2 4.6 5.4 4.6 10a4.6 4.6 0 0 1-9.2 0c0-2.3 1.2-3.7 2.3-4.8.2 1.6 1 2.6 2 2.9C11 9 11 6 12 3z');
+  svg.appendChild(path);
+  const el = h(
+    'div',
+    { class: `streak${s.studiedToday ? ' is-today' : ''}`, 'data-testid': 'home-streak', 'data-days': String(s.days), 'aria-label': `${t('homeStreakAria')}: ${text}` },
+    h('span', { class: 'streak__text' }, text),
+  );
+  el.prepend(svg);
+  return el;
+}
 
 /** 今日の進み具合の輪。done = 今日採点した語数、total = それに今日の残りを足した数。 */
 function progressRing(done: number, total: number): HTMLElement {
@@ -41,10 +63,11 @@ function progressRing(done: number, total: number): HTMLElement {
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
-  const [words, chapters, reviewedToday, nudge] = await Promise.all([
+  const [words, chapters, reviewedToday, logs, nudge] = await Promise.all([
     getWords(ctx.db),
     getChapters(ctx.db),
     countReviewedOn(ctx.db, today),
+    getAll<ReviewLog>(ctx.db, 'reviewLogs'),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
       if (message) setFlash(message);
@@ -52,8 +75,11 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     }),
   ]);
   const stats = computeStats(words, today);
+  const weakCount = weakPracticeWords(logs, words).length;
   const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
   const todayCount = Math.min(stats.due, remaining);
+  const goal = todayGoal(reviewedToday, todayCount);
+  const streak = streakStatus(logs, today);
 
   const names = new Map(chapters.map((c) => [c.id, c]));
   // 章の管理で決めた順(order、無ければ名前順)。章なしは最後
@@ -65,13 +91,14 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   if (todayCount === 0) note = stats.due > 0 && remaining === 0 ? t('homeLimitReached', { limit: ctx.settings.dailyLimit }) : t('homeNothing');
 
   const startLabel = reviewedToday > 0 && todayCount > 0 ? t('homeContinue') : t('homeStart');
+  const m = homeMascot(goal, todayCount, stats.due, streak);
   const mascot = firstTime('welcome')
     ? mascotLine('happy', t('mascotHelloFr'), t('mascotWelcome'))
-    : todayCount > 0
-      ? mascotLine('normal', t('mascotHelloFr'), t('mascotHomeDue', { count: todayCount }))
-      : stats.due > 0 && remaining === 0
-        ? mascotLine('think', t('mascotOkFr'), t('mascotHomeLimit', { limit: ctx.settings.dailyLimit }))
-        : mascotLine('happy', t('mascotBravoFr'), t('mascotHomeDone'));
+    : mascotLine(
+        m.pose,
+        t(m.fr),
+        t(m.key, { count: todayCount, limit: ctx.settings.dailyLimit, n: streak.days, next: streak.days + 1, days: streak.brokenSince ?? 0 }),
+      );
 
   mount(
     ctx.root,
@@ -83,16 +110,18 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash) : null,
       h(
         'section',
-        { class: 'hero', 'aria-label': t('homeTodayCount') },
+        { class: `hero${goal.achieved ? ' hero--done' : ''}`, 'aria-label': t('homeGoal') },
         h(
           'div',
           { class: 'hero__top' },
-          progressRing(reviewedToday, reviewedToday + todayCount),
+          progressRing(goal.done, goal.total),
           h(
             'div',
             { class: 'hero__main' },
-            h('div', { class: 'hero__label' }, t('homeTodayCount')),
-            h('div', { class: 'hero__value' }, h('span', { 'data-testid': 'today-count' }, todayCount), h('span', { class: 'hero__unit' }, t('homeWords'))),
+            // 目標あり: 「今日の目標 N語・残り」+ 残りの数。達成: 「今日の目標を達成」+ 今日採点した数。目標なし: 従来どおり「今日の復習 0」
+            h('div', { class: 'hero__label', 'data-testid': 'home-goal' }, goal.achieved ? t('homeGoalDone') : goal.total > 0 ? t('homeGoalLeft', { total: goal.total }) : t('homeTodayCount')),
+            h('div', { class: 'hero__value' }, h('span', { 'data-testid': 'today-count' }, goal.achieved ? goal.done : todayCount), h('span', { class: 'hero__unit' }, t('homeWords'))),
+            streakChip(streak),
           ),
         ),
         h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
@@ -110,6 +139,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       // 習得済みの見直し: 習得済みが1語以上あるときだけ出す(今日の復習とは別枠)
       stats.mastered > 0
         ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'review-mastered', onclick: () => ctx.navigate('#/study/mastered') }, t('homeReviewMastered', { count: stats.mastered }))
+        : null,
+      // 苦手な単語の練習: 苦手な単語が1語以上あるときだけ出す(練習のみ・今日の復習とは別枠)
+      weakCount > 0
+        ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'practice-weak', onclick: () => ctx.navigate('#/study/weak') }, t('homeWeakPractice', { count: weakCount }))
         : null,
       h('h2', null, t('homeChapters')),
       h(
