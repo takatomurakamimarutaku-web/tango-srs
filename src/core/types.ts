@@ -36,6 +36,9 @@ export type ReviewLog = {
 
 export type OnWrong = 'reset' | 'down';
 
+/** 画面の色。system は端末のダークモード設定に従う。 */
+export type ThemePref = 'system' | 'light' | 'dark';
+
 /** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
 export type AnswerMode = 'self' | 'typed';
 
@@ -44,6 +47,7 @@ export type Settings = {
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  theme: ThemePref;
   answerMode: AnswerMode;
 };
 
@@ -54,5 +58,6 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  theme: 'system',
   answerMode: 'self',
 };

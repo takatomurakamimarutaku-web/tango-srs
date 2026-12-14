@@ -8,6 +8,7 @@ import { fetchSeed, prepareSeed } from '../db/seed';
 import type { AppContext } from './app';
 import { reportError } from './debug';
 import { h } from './dom';
+import { applyTheme } from './theme';
 import { APP_VERSION, formatBuildTime } from './version';
 
 function errorMessage(e: BackupError): string {
@@ -88,6 +89,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
       await restoreBackup(ctx.db, r.data, new Date().toISOString());
       ctx.settings = await getSettings(ctx.db);
       setLang(ctx.settings.uiLang);
+      applyTheme(ctx.settings.theme);
       done(t('backupRestored', { words: r.data.words.length }));
     }),
   );
