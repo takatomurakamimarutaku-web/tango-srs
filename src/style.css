@@ -356,6 +356,11 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .csv-preview__word { font-family: var(--mincho); font-weight: 600; }
 .csv-preview__warn li { font-size: 0.875rem; }
 
+/* 学習画面: 1つ前の採点の取り消し */
+.undo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.undo-row__word { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-row > .btn { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.9375rem; }
+
 /* ホームの「バックアップしましょう」の案内 */
 .backup-nudge { display: grid; gap: 8px; margin: 0 0 12px; border-color: var(--accent); }
 .backup-nudge__title { margin: 0; font-weight: 700; }
