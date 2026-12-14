@@ -5,7 +5,7 @@ import { badgeCount, buildReminderIcs, parseReminderTime, reminderFileName, remi
 import { countTodayQuestions, dailyQuota } from '../core/srs';
 import type { Settings } from '../core/types';
 import { t } from '../i18n';
-import { countTodayOn, getWords, saveSettings } from '../db/repo';
+import { countTodayOn, getDecks, getWords, saveSettings } from '../db/repo';
 import type { AppContext } from './app';
 import { downloadText } from './backup';
 import { reportError } from './debug';
@@ -31,9 +31,13 @@ export async function updateBadge(ctx: AppContext): Promise<void> {
       return;
     }
     const today = ctx.today();
-    const [words, counts] = await Promise.all([getWords(ctx.db), countTodayOn(ctx.db, today)]);
-    const quota = dailyQuota(ctx.settings, counts);
-    const n = badgeCount(countTodayQuestions(words, today, quota), quota.total);
+    // 1日の上限は単語帳ごとなので、単語帳ごとの今日の出題数を足す
+    let n = 0;
+    for (const deck of await getDecks(ctx.db)) {
+      const [words, counts] = await Promise.all([getWords(ctx.db, deck.id), countTodayOn(ctx.db, today, deck.id)]);
+      const quota = dailyQuota(ctx.settings, counts);
+      n += badgeCount(countTodayQuestions(words, today, quota), quota.total);
+    }
     if (n > 0) await nav.setAppBadge?.(n);
     else await nav.clearAppBadge?.();
   } catch (err) {

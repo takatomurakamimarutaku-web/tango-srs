@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DECK_ID, DEFAULT_DECK_NAME } from '../core/deck';
-import { DEFAULT_SETTINGS } from '../core/types';
+import { DEFAULT_SETTINGS, type Word } from '../core/types';
 import { readBackupData, resetToSeed, restoreBackup } from './backup';
 import { ACTIVE_DECK_KEY, SCHEMA_VERSION, openDb, reqToPromise, txDone } from './idb';
 import { getActiveDeckId, getAll, getDecks, getSettings, getWords, putWord, saveReview } from './repo';
@@ -130,7 +130,7 @@ describe('スキーマ v1 → v2 の移行', () => {
     const db = await openDb('mig-3', factory);
     expect(await getDecks(db)).toHaveLength(1);
     expect(await importSeedIfNeeded(db, async () => seed, NOW)).toBe(96);
-    expect((await getWords(db)).every((w) => w.deckId === DEFAULT_DECK_ID)).toBe(true);
+    expect((await getWords(db, 'default')).every((w) => w.deckId === DEFAULT_DECK_ID)).toBe(true);
   });
 });
 
@@ -139,7 +139,7 @@ describe('新規インストール(v0 → v2)', () => {
     const db = await openDb('fresh-1', new IDBFactory());
     expect((await getDecks(db)).map((d) => d.id)).toEqual([DEFAULT_DECK_ID]);
     await importSeedIfNeeded(db, async () => seed, NOW);
-    const words = await getWords(db);
+    const words = await getWords(db, 'default');
     expect(words).toHaveLength(96);
     expect(new Set(words.map((w) => w.deckId))).toEqual(new Set([DEFAULT_DECK_ID]));
   });
@@ -147,7 +147,7 @@ describe('新規インストール(v0 → v2)', () => {
   it('採点の履歴には単語の deckId が入る', async () => {
     const db = await openDb('fresh-2', new IDBFactory());
     await importSeedIfNeeded(db, async () => seed, NOW);
-    const w = (await getWords(db))[0];
+    const w = (await getWords(db, 'default'))[0];
     const log = await saveReview(db, w, {
       wordId: w.id, deckId: w.deckId, reviewedAt: NOW, readingOk: true, meaningOk: true, levelBefore: null, levelAfter: 2, masteredAfter: false,
     });
@@ -162,12 +162,12 @@ describe('単語帳が複数あるときのデータ操作', () => {
     const tx = db.transaction('decks', 'readwrite');
     tx.objectStore('decks').put({ id: 'en', name: 'English', front: 'en', back: 'ja', order: 1, createdAt: NOW, updatedAt: NOW });
     await txDone(tx);
-    const base = (await getWords(db))[0];
+    const base = (await getWords(db, 'default'))[0];
     await putWord(db, { ...base, id: 'en-1', deckId: 'en', word: 'apple' });
     await putWord(db, { ...base, id: 'extra', word: 'extra' });
 
     await resetToSeed(db, prepareSeed(seed, NOW), NOW);
-    const words = await getWords(db);
+    const words = await getAll<Word>(db, 'words');
     expect(words.filter((w) => w.deckId === DEFAULT_DECK_ID)).toHaveLength(96);
     expect(words.some((w) => w.id === 'extra')).toBe(false);
     expect(words.find((w) => w.id === 'en-1')?.deckId).toBe('en');

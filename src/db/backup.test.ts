@@ -17,7 +17,7 @@ const fresh = () => openDb(`backup-${n++}`, new IDBFactory());
 async function studiedDb() {
   const db = await fresh();
   await importSeedIfNeeded(db, async () => seed, NOW);
-  const target = (await getWords(db)).find((w) => !w.mastered)!;
+  const target = (await getWords(db, 'default')).find((w) => !w.mastered)!;
   const { word, log } = applyAnswer(target, true, true, '2026-12-14', NOW, { levels: DEFAULT_LEVELS, onWrong: 'reset' });
   await saveReview(db, word, log);
   await saveSettings(db, { ...DEFAULT_SETTINGS, dailyLimit: 12 });
@@ -35,11 +35,11 @@ describe('バックアップと復元', () => {
     if (!parsed.ok) return;
     await restoreBackup(other, parsed.data, NOW);
 
-    expect(await getWords(other)).toHaveLength(96);
-    expect(await getChapters(other)).toHaveLength(9);
-    expect((await getWords(other)).find((w) => w.id === studied.id)).toEqual(studied);
+    expect(await getWords(other, 'default')).toHaveLength(96);
+    expect(await getChapters(other, 'default')).toHaveLength(9);
+    expect((await getWords(other, 'default')).find((w) => w.id === studied.id)).toEqual(studied);
     expect(await getSettings(other)).toEqual({ ...DEFAULT_SETTINGS, dailyLimit: 12 });
-    expect(await countReviewedOn(other, '2026-12-14')).toBe(1);
+    expect(await countReviewedOn(other, '2026-12-14', 'default')).toBe(1);
     // 次の起動で初期データを重ねて取り込まない
     expect(await isSeedImported(other)).toBe(true);
     expect(await importSeedIfNeeded(other, async () => seed, NOW)).toBeNull();
@@ -50,8 +50,8 @@ describe('バックアップと復元', () => {
     const backup = await readBackupData(db);
     await putWord(db, { ...backup.words[0], id: 'extra' });
     await restoreBackup(db, backup, NOW);
-    expect((await getWords(db)).some((w) => w.id === 'extra')).toBe(false);
-    expect(await getWords(db)).toHaveLength(96);
+    expect((await getWords(db, 'default')).some((w) => w.id === 'extra')).toBe(false);
+    expect(await getWords(db, 'default')).toHaveLength(96);
   });
 });
 
@@ -60,12 +60,12 @@ describe('初期データへのリセット', () => {
     const { db, studied } = await studiedDb();
     await putWord(db, { ...studied, id: 'extra' });
     await resetToSeed(db, prepareSeed(seed, NOW), NOW);
-    const words = await getWords(db);
+    const words = await getWords(db, 'default');
     expect(words).toHaveLength(96);
     expect(words.some((w) => w.id === 'extra')).toBe(false);
     const original = prepareSeed(seed, NOW).words.find((w) => w.id === studied.id);
     expect(words.find((w) => w.id === studied.id)).toEqual(original);
-    expect(await countReviewedOn(db, '2026-12-14')).toBe(0);
+    expect(await countReviewedOn(db, '2026-12-14', 'default')).toBe(0);
     expect((await getSettings(db)).dailyLimit).toBe(12);
     expect(await isSeedImported(db)).toBe(true);
   });

@@ -1,17 +1,21 @@
 // 読み上げ(Web Speech API)のための純粋関数。DOMに依存しない。
 import type { Word } from './types';
 
-export type SpeechLang = 'ja-JP' | 'fr-FR';
+/** 読み上げの言語タグ(例: 'ja-JP'、'fr-FR')。単語帳の言語から speechTagOf で作る。 */
+export type SpeechLang = string;
+
+/** カードの表(見出し語)か裏(意味)か。 */
+export type CardSide = 'front' | 'back';
 
 /** 声の候補(SpeechSynthesisVoice のうち使う項目だけ)。 */
 export type VoiceLike = { lang: string; name: string; localService: boolean; default: boolean };
 
 /**
- * 読み上げる文字列を作る。日本語は見出し語(読みはローマ字なので使わない)、フランス語は意味。
+ * 読み上げる文字列を作る。表は見出し語(読みはローマ字のことがあるので使わない)、裏は意味。
  * 空白をまとめ、前後の空白を除く。読み上げるものが無ければ null。
  */
-export function speechText(word: Pick<Word, 'word' | 'meaning'>, lang: SpeechLang): string | null {
-  const raw = lang === 'ja-JP' ? word.word : word.meaning;
+export function speechText(word: Pick<Word, 'word' | 'meaning'>, side: CardSide): string | null {
+  const raw = side === 'front' ? word.word : word.meaning;
   const s = (raw ?? '').replace(/\s+/g, ' ').trim();
   return s ? s : null;
 }

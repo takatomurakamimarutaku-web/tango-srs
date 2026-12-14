@@ -1,8 +1,9 @@
 import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit, parseNewPerDay } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
-import { setLang, t } from '../i18n';
-import { getWords, saveSettings } from '../db/repo';
+import { langName, setLang, t } from '../i18n';
+import { getDeck, getWords, saveSettings } from '../db/repo';
+import { DEFAULT_DECK_ID, DEFAULT_DECK_NAME } from '../core/deck';
 import { SCHEMA_VERSION } from '../db/idb';
 import type { AppContext } from './app';
 import { clearErrors, debugInfoText, getErrors } from './debug';
@@ -108,7 +109,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   });
 
   const dir = h('select', { id: 'set-direction', class: 'field__input', 'data-testid': 'set-direction' });
-  dir.append(h('option', { value: 'jaFr' }, t('dirJaFr')), h('option', { value: 'frJa' }, t('dirFrJa')), h('option', { value: 'mixed' }, t('dirMixed')));
+  // 方向の名前は、開いている単語帳の言語で出す(jaFr = 表→裏、frJa = 裏→表)
+  const front = langName(ctx.deck.front);
+  const back = langName(ctx.deck.back);
+  dir.append(
+    h('option', { value: 'jaFr' }, t('dirPair', { from: front, to: back })),
+    h('option', { value: 'frJa' }, t('dirPair', { from: back, to: front })),
+    h('option', { value: 'mixed' }, t('dirMixed')),
+  );
   dir.value = ctx.settings.studyDirection;
   dir.addEventListener('change', () => {
     if (!isStudyDirection(dir.value)) return;
@@ -138,7 +146,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { furigana: furigana.value }).then(() => onSaved(false));
   });
 
-  // 読み上げ: 答えを見たときにフランス語を自動で読む
+  // 読み上げ: 答えを見たときに裏(意味)を単語帳の言語で自動で読む
   const autoSpeak = h('input', { id: 'set-autospeak', type: 'checkbox', 'data-testid': 'set-autospeak', disabled: !canSpeak() });
   autoSpeak.checked = ctx.settings.autoSpeak;
   autoSpeak.addEventListener('change', () => {
@@ -183,7 +191,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 }
 
 export async function renderSettings(ctx: AppContext): Promise<void> {
-  const words = await getWords(ctx.db);
+  const [words, seedDeck] = await Promise.all([getWords(ctx.db, ctx.deckId), getDeck(ctx.db, DEFAULT_DECK_ID)]);
   const flash = takeFlash();
   const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
   if (!flash) saved.hidden = true;
@@ -237,6 +245,11 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content' },
       saved,
+      h(
+        'ul',
+        { class: 'card link-list' },
+        h('li', null, h('a', { href: '#/decks', 'data-testid': 'settings-decks' }, `${t('settingsDecks')}: ${ctx.deck.name}`)),
+      ),
       h('h2', null, t('settingsLearning')),
       mascotLine('think', t('mascotConseilFr'), t('mascotLimitTip')),
       learningSection(ctx, onSaved),
@@ -244,7 +257,7 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       reminderSection(ctx, () => onSaved(false), show),
       h('h2', null, t('settingsData')),
       mascotLine('sad', t('mascotAttentionFr'), t('mascotBackupTip')),
-      dataSection(ctx, afterDataChange, show),
+      dataSection(ctx, afterDataChange, show, seedDeck?.name ?? DEFAULT_DECK_NAME),
       h('h2', null, t('settingsAbout')),
       h(
         'ul',

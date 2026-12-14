@@ -33,3 +33,50 @@ export function resolveActiveDeckId(decks: readonly Deck[], stored: unknown): st
   if (typeof stored === 'string' && decks.some((d) => d.id === stored)) return stored;
   return sortDecks(decks)[0]?.id ?? null;
 }
+
+/** 単語帳で選べる言語(BCP 47 の言語部分)。表示名は src/i18n の langName_<code>。 */
+export const DECK_LANGS = ['ja', 'fr', 'en', 'es', 'de', 'it', 'pt', 'zh', 'ko'] as const;
+export type DeckLang = (typeof DECK_LANGS)[number];
+
+export const isDeckLang = (v: unknown): v is DeckLang => typeof v === 'string' && (DECK_LANGS as readonly string[]).includes(v);
+
+/** 読み上げ(Web Speech API)に渡す言語タグ。一覧に無い言語は、そのまま渡す。 */
+const SPEECH_TAGS: Record<DeckLang, string> = {
+  ja: 'ja-JP',
+  fr: 'fr-FR',
+  en: 'en-US',
+  es: 'es-ES',
+  de: 'de-DE',
+  it: 'it-IT',
+  pt: 'pt-BR',
+  zh: 'zh-CN',
+  ko: 'ko-KR',
+};
+export function speechTagOf(lang: string): string {
+  return isDeckLang(lang) ? SPEECH_TAGS[lang] : lang;
+}
+
+/** 単語帳の名前の上限(文字数) */
+export const DECK_NAME_MAX = 40;
+
+export type DeckNameError = 'empty' | 'tooLong' | 'duplicate';
+
+/** 名前の検証。前後の空白は除いて比べる。excludeId は名前を変える単語帳自身。 */
+export function validateDeckName(name: string, decks: readonly Deck[], excludeId: string | null): DeckNameError | null {
+  const n = name.trim();
+  if (n === '') return 'empty';
+  if ([...n].length > DECK_NAME_MAX) return 'tooLong';
+  if (decks.some((d) => d.id !== excludeId && d.name.trim() === n)) return 'duplicate';
+  return null;
+}
+
+/** 新しい単語帳。並び順は最後。 */
+export function createDeck(decks: readonly Deck[], input: { name: string; front: string; back: string }, id: string, nowIso: string): Deck {
+  const order = decks.reduce((m, d) => Math.max(m, d.order), -1) + 1;
+  return { id, name: input.name.trim(), front: input.front, back: input.back, order, createdAt: nowIso, updatedAt: nowIso };
+}
+
+/** 名前・言語の変更。 */
+export function updateDeck(deck: Deck, input: { name: string; front: string; back: string }, nowIso: string): Deck {
+  return { ...deck, name: input.name.trim(), front: input.front, back: input.back, updatedAt: nowIso };
+}

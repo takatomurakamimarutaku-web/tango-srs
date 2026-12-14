@@ -39,7 +39,7 @@ export function speak(text: string, lang: SpeechLang): void {
   const voice = pickVoice(voices, lang);
   if (voice) u.voice = voice;
   // 学習用に少しゆっくり
-  u.rate = lang === 'fr-FR' ? 0.9 : 1;
+  u.rate = lang.startsWith('ja') ? 1 : 0.9;
   synth.speak(u);
 }
 
@@ -64,9 +64,9 @@ function speakerIcon(): SVGSVGElement {
 }
 
 /** 読み上げボタン。読み上げが使えない端末、または読むものが無いときは null。 */
-export function speakButton(text: string | null, lang: SpeechLang, testId: string): HTMLButtonElement | null {
+export function speakButton(text: string | null, lang: SpeechLang, langLabel: string, testId: string): HTMLButtonElement | null {
   if (!text || !canSpeak()) return null;
-  const label = lang === 'ja-JP' ? t('speakJa') : t('speakFr');
+  const label = t('speakLang', { lang: langLabel });
   const btn = h('button', {
     type: 'button',
     class: 'btn btn--speak',

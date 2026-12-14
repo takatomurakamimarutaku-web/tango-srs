@@ -11,6 +11,7 @@ import { fetchSeed, prepareSeed } from '../db/seed';
 import type { AppContext } from './app';
 import { reportError } from './debug';
 import { h } from './dom';
+import { reloadActiveDeck } from './decks';
 import { isStandalone, persistState, type PersistState } from './storage';
 import { applyTheme } from './theme';
 import { APP_VERSION, formatBuildTime } from './version';
@@ -122,7 +123,8 @@ function persistText(state: PersistState): string {
  * @param done 復元・リセットが終わったときに呼ぶ(メッセージを出して画面を作り直す)
  * @param show 画面上部にメッセージを出す(エラーは isError=true)
  */
-export function dataSection(ctx: AppContext, done: (message: string) => void, show: (message: string, isError?: boolean) => void) {
+/** @param seedDeckName 初期データの単語帳(「初期データに戻す」の対象)の今の名前 */
+export function dataSection(ctx: AppContext, done: (message: string) => void, show: (message: string, isError?: boolean) => void, seedDeckName: string) {
   let busy = false;
   const guard = (fn: () => Promise<void>) => async () => {
     if (busy) return;
@@ -177,6 +179,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
       if (!ok) return;
       await restoreBackup(ctx.db, r.data, new Date().toISOString());
       ctx.settings = await getSettings(ctx.db);
+      await reloadActiveDeck(ctx);
       setLang(ctx.settings.uiLang);
       applyTheme(ctx.settings.theme);
       done(t('backupRestored', { words: r.data.words.length }));
@@ -184,7 +187,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
   );
 
   const reset = guard(async () => {
-    if (!window.confirm(t('resetConfirm'))) return;
+    if (!window.confirm(t('resetConfirm', { name: seedDeckName }))) return;
     let prepared;
     try {
       prepared = prepareSeed(await fetchSeed(import.meta.env.BASE_URL), new Date().toISOString());
@@ -194,6 +197,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
       return;
     }
     await resetToSeed(ctx.db, prepared, new Date().toISOString());
+    await reloadActiveDeck(ctx);
     done(t('resetDone', { words: prepared.words.length }));
   });
 
@@ -211,6 +215,6 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     h('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('#/import'), 'data-testid': 'csv-open' }, t('csvOpen')),
     h('p', { class: 'field__help muted' }, t('csvOpenHelp')),
     h('button', { class: 'btn btn--danger', type: 'button', onclick: reset, 'data-testid': 'reset-seed' }, t('resetSeed')),
-    h('p', { class: 'field__help muted' }, t('resetSeedHelp')),
+    h('p', { class: 'field__help muted' }, t('resetSeedHelp', { name: seedDeckName })),
   );
 }
