@@ -388,6 +388,17 @@ export const ja = {
   legalDraft: '下書きです。公開の前に内容を確認し、【 】の空欄を記入します。',
   legalJaOnly: 'この文書は日本語のみです。',
   legalEstablished: '制定日: {date}',
+  homeWeakPractice: '苦手な単語を練習({count})',
+  weakTitle: '苦手な単語の練習',
+  weakIntroFr: 'On s’entraîne ?',
+  weakIntro: '間違えたことのある単語を練習しよう。練習だから、レベルは変わらないよ',
+  weakChoose: '何語練習しますか',
+  weakNote: '練習のみ: ○×は記録しますが、レベルと次回の復習日は変わりません。1日の上限にも数えません。直近{n}回続けて正解すると苦手から外れます。',
+  weakEmpty: '苦手な単語はないよ。間違えた単語がここに出てくるよ',
+  studyProgressWeak: '練習 {current} / {total}',
+  mascotScoreSubWeak: '正解・{n}語が苦手から外れたよ',
+  resultWeakGraduated: '苦手から外れた',
+  statsWeakPractice: '苦手な単語を練習する',
 };
 
 export type Messages = typeof ja;
