@@ -27,6 +27,8 @@ import { speak, speakButton, stopSpeaking } from './speech';
 import { isRomajiReading, judgeMeaning, judgeReadingFor, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
 import { meaningMask, readingMask, sanitizeRomaji, type MaskCell } from '../core/typedMask';
 import { answerModeSwitch } from './answerMode';
+import { dictionaryPanel } from './dictionary';
+import { frontQuery } from '../core/dictionary';
 import { formatRemaining, limitSession, sessionMinutes, sessionRemainingMs, sessionTimeUp, sessionWordCap } from '../core/sessionLength';
 
 /** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
@@ -677,6 +679,11 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
                   gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; motion = 'meaning'; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'back'), backTag, backName, 'speak-back'), typedOf(card.meaningInput, card.meaningVerdict), motion === 'meaning'),
                 ],
             typedMode ? h('p', { class: 'muted small' }, t('studyTypedFixHint')) : null,
+            // 辞書で調べる(答えを見た後だけ。見る前は答えが分かってしまうため)
+            dictionaryPanel(() => [
+              { text: frontQuery(w), lang: ctx.deck.front, otherLang: ctx.deck.back },
+              { text: w.meaning, lang: ctx.deck.back, otherLang: ctx.deck.front },
+            ], 'study-dict').el,
           )
         : null,
       inputs,

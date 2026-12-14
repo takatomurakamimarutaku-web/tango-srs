@@ -505,6 +505,14 @@ export const en: Messages = {
   mascotScoreSubWeak: 'correct · {n} words no longer tricky',
   resultWeakGraduated: 'No longer tricky',
   statsWeakPractice: 'Practice these words',
+  // Look up in a dictionary (v0.43)
+  dictLookup: 'Look up in a dictionary',
+  dictNote: 'Opens an external site, which receives the word you look up',
+  dictEmpty: 'Enter a word to see dictionary links here',
+  dict_weblio: 'Weblio (Japanese)',
+  dict_larousse: 'Larousse (French)',
+  dict_wiktionary: 'Wiktionary',
+  dict_googleTranslate: 'Google Translate',
   // 目標日とペース(§6 の10)
   paceTitle: 'Target date & pace',
   paceNone: 'Not set',
