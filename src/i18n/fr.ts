@@ -1,7 +1,7 @@
 import type { Messages } from './ja';
 
 export const fr: Messages = {
-  appName: 'Tango SRS',
+  appName: 'Oboé',
   loading: 'Chargement…',
   importing: 'Importation des données initiales…',
   importDone: 'Données initiales importées ({count} mots)',

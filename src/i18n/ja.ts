@@ -1,5 +1,5 @@
 export const ja = {
-  appName: '単語SRS',
+  appName: 'Oboé',
   loading: '読み込み中…',
   importing: '初期データを取り込み中…',
   importDone: '初期データを取り込みました({count}語)',

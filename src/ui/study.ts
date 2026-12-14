@@ -26,11 +26,11 @@ function headword(w: Word): HTMLElement {
   return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
 }
 
-function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string): HTMLElement {
+function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = ''): HTMLElement {
   return h(
     'div',
     { class: 'grade', 'data-testid': testId },
-    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer' }, answer)),
+    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer)),
     h(
       'div',
       { class: 'grade__btns' },
@@ -145,7 +145,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
             needReading
               ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
               : h('div', { class: 'muted small' }, t('studyNoReading')),
-            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning'),
+            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr'),
           )
         : null,
     );
