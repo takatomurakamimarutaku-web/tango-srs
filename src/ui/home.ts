@@ -14,6 +14,7 @@ import { h, mount } from './dom';
 import { tabBar } from './tabbar';
 import { backupNudgeCard } from './backup';
 import { setFlash, takeFlashEntry } from './flash';
+import { answerModeSwitch } from './answerMode';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -168,6 +169,8 @@ export async function renderHome(ctx: AppContext): Promise<void> {
             streakChip(streak),
           ),
         ),
+        // 回答の方法の切り替え(○×/入力)。タップですぐ保存し、設定画面の「回答の方法」と同じ値
+        answerModeSwitch(ctx, 'hero', 'home-answer-mode'),
         h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
         note ? h('p', { class: 'hero__note', 'data-testid': 'home-note' }, note) : null,
       ),
