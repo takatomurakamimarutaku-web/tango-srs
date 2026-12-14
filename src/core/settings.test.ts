@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', studyDirection: 'frJa' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', typedMask: false, studyDirection: 'frJa' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('画面の言語に英語(en)を選べる', () => {
@@ -51,6 +51,11 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ reminderTime: '25:00', badge: 'yes' })).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings({ reminderTime: '7:5' }).reminderTime).toBe('20:00');
     expect(normalizeSettings({ onWrong: 'down', dailyLimit: 30, uiLang: 'ja', levels: [2, 4, 7, 10, 15] })).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down' });
+  });
+  it('typedMask が無い古い設定は true(表示する)', () => {
+    expect(normalizeSettings({}).typedMask).toBe(true);
+    expect(normalizeSettings({ typedMask: 'no' }).typedMask).toBe(true);
+    expect(normalizeSettings({ typedMask: false }).typedMask).toBe(false);
   });
   it('answerMode が無い古い設定は self、未知の値も self', () => {
     expect(normalizeSettings({ onWrong: 'down' }).answerMode).toBe('self');

@@ -204,6 +204,14 @@ rt { font-size: 0.5em; font-weight: 400; color: var(--muted); font-family: inher
 .typed { margin-top: 6px; font-size: 0.9375rem; display: grid; gap: 2px; }
 .typed__input { word-break: break-word; }
 .typed__verdict { font-weight: 600; font-size: 0.875rem; }
+/* 入力中の表示: 答えの文字数ぶんの・と、位置ごとの ○× */
+.mask { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 6px; min-height: 1.5rem; font-size: 1rem; line-height: 1.5rem; letter-spacing: 0; }
+.mask__cell { display: inline-block; width: 1em; text-align: center; color: var(--muted); }
+.mask__cell--ok { color: var(--primary-fg); font-weight: 700; }
+.mask__cell--ng, .mask__cell--over { color: var(--ng); font-weight: 700; }
+.mask__cell--over { opacity: 0.6; }
+.mask__cell--gap { width: 0.6em; }
+.typed-note { margin: 4px 0 0; color: var(--ng); }
 .typed--exact .typed__verdict, .typed--accent .typed__verdict { color: var(--ok); }
 .typed--close .typed__verdict { color: var(--accent); }
 .typed--wrong .typed__verdict { color: var(--muted); }

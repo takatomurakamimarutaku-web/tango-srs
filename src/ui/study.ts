@@ -23,7 +23,8 @@ import { mascotSay } from '../i18n/mascotLines';
 import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
-import { judgeMeaning, judgeReading, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
+import { isRomajiReading, judgeMeaning, judgeReadingFor, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
+import { meaningMask, readingMask, sanitizeRomaji, type MaskCell } from '../core/typedMask';
 import { answerModeSwitch } from './answerMode';
 
 /** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
@@ -78,29 +79,79 @@ function typedLine(typed: Typed): HTMLElement {
   );
 }
 
-function typedField(id: string, label: string, placeholder: string, value: string, lang: string, enterkeyhint: string, onInput: (v: string) => void, onEnter: () => void): HTMLElement {
+const MASK_CHAR: Record<MaskCell, string> = { ok: '○', ng: '×', empty: '・', over: '×', gap: '' };
+
+/** 入力中の表示(答えの文字数ぶんの・と、位置ごとの ○×)を描き直す。入力欄は作り直さない(iPhone でフォーカスが外れないように) */
+function paintMask(el: HTMLElement, cells: readonly MaskCell[]): void {
+  el.replaceChildren(...cells.map((c) => h('span', { class: `mask__cell mask__cell--${c}` }, MASK_CHAR[c])));
+  el.setAttribute('aria-label', `${t('studyMaskLabel')}: ${cells.filter((c) => c === 'ok').length} / ${cells.filter((c) => c !== 'gap' && c !== 'over').length}`);
+}
+
+type TypedFieldOpts = {
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  lang: string;
+  enterkeyhint: string;
+  /** 読み(日本語)の欄: ローマ字だけを受け付ける */
+  romajiOnly: boolean;
+  /** 入力中の表示。null なら出さない */
+  mask: ((input: string) => MaskCell[]) | null;
+  onInput: (v: string) => void;
+  onEnter: () => void;
+};
+
+function typedField(o: TypedFieldOpts): HTMLElement {
   const input = h('input', {
-    id,
+    id: o.id,
     class: 'field__input typed-input',
     type: 'text',
-    lang,
-    placeholder,
+    lang: o.lang,
+    placeholder: o.placeholder,
     autocomplete: 'off',
     autocapitalize: 'off',
     autocorrect: 'off',
     spellcheck: 'false',
-    enterkeyhint,
-    'data-testid': id,
+    enterkeyhint: o.enterkeyhint,
+    // ローマ字の欄: 英字のキーボードを出しやすくする(iPhone ではヒント。日本語キーボードに切り替えて入れた文字は下で取り除く)
+    ...(o.romajiOnly ? { inputmode: 'email' } : {}),
+    'data-testid': o.id,
   });
-  input.value = value;
-  input.addEventListener('input', () => onInput(input.value));
+  input.value = o.value;
+  const maskEl = o.mask ? h('div', { class: 'mask', 'data-testid': `${o.id}-mask`, role: 'img' }) : null;
+  const note = o.romajiOnly ? h('p', { class: 'typed-note small', 'data-testid': `${o.id}-note`, hidden: true }, t('studyRomajiOnly')) : null;
+  let composing = false;
+  const update = () => {
+    if (o.romajiOnly && !composing) {
+      const r = sanitizeRomaji(input.value);
+      if (r.value !== input.value) {
+        // かな・漢字を取り除く。カーソルは末尾へ
+        input.value = r.value;
+      }
+      if (note && r.removed) note.hidden = false;
+    }
+    if (composing) return; // 変換中は表示をそのままにする
+    o.onInput(input.value);
+    if (maskEl && o.mask) paintMask(maskEl, o.mask(input.value));
+  };
+  // 日本語キーボードの変換中(composition)は値を書き換えない。確定したときに取り除く
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+  });
+  input.addEventListener('compositionend', () => {
+    composing = false;
+    update();
+  });
+  input.addEventListener('input', update);
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.isComposing) {
       ev.preventDefault();
-      onEnter();
+      o.onEnter();
     }
   });
-  return h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input);
+  if (maskEl && o.mask) paintMask(maskEl, o.mask(input.value));
+  return h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: o.id }, o.label), input, maskEl, note);
 }
 
 function headword(w: Word, withFurigana: boolean): HTMLElement {
@@ -382,6 +433,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const graded = card.meaningOk != null && (!needReading || card.readingOk != null);
     // 答えを出した後は、出したときの方法のまま(切り替えは次のカードから)。出す前は今の設定に従う
     const typedMode = card.typed ?? ctx.settings.answerMode === 'typed';
+    // 表が日本語の単語帳では、読みはローマ字だけで入力して判定する
+    const romaji = isRomajiReading(ctx.deck.front);
+    const showMask = typedMode && ctx.settings.typedMask;
     const frJa = directions[index] === 'frJa';
 
     const autoSpeakAnswer = () => {
@@ -391,7 +445,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const check = () => {
       if (card.revealed) return;
       if (needReading) {
-        card.readingVerdict = judgeReading(card.readingInput, w.reading ?? '');
+        card.readingVerdict = judgeReadingFor(card.readingInput, w.reading ?? '', ctx.deck.front);
         card.readingOk = verdictToOk(card.readingVerdict);
       }
       if (frJa) {
@@ -441,9 +495,35 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             'div',
             { class: 'typed-form' },
             needReading
-              ? typedField('typed-reading', t('studyTypeReading'), t('studyTypeReadingPh'), card.readingInput, ctx.deck.front, frJa ? 'done' : 'next', (v) => { card.readingInput = v; }, frJa ? check : () => document.getElementById('typed-meaning')?.focus())
+              ? typedField({
+                  id: 'typed-reading',
+                  label: romaji ? t('studyTypeReading') : t('studyTypeReadingFree'),
+                  placeholder: romaji ? t('studyTypeReadingPh') : t('studyTypeReadingFreePh'),
+                  value: card.readingInput,
+                  lang: romaji ? 'ja-Latn' : ctx.deck.front,
+                  enterkeyhint: frJa ? 'done' : 'next',
+                  romajiOnly: romaji,
+                  mask: showMask ? (v) => (romaji ? readingMask(v, w.reading ?? '') : meaningMask(v, w.reading ?? '')) : null,
+                  onInput: (v) => { card.readingInput = v; },
+                  onEnter: frJa ? check : () => document.getElementById('typed-meaning')?.focus(),
+                })
               : null,
-            frJa ? (needReading ? null : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))) : typedField('typed-meaning', t('studyTypeMeaning'), t('studyTypeMeaningPh'), card.meaningInput, ctx.deck.back, 'done', (v) => { card.meaningInput = v; }, check),
+            frJa
+              ? needReading
+                ? null
+                : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))
+              : typedField({
+                  id: 'typed-meaning',
+                  label: t('studyTypeMeaning'),
+                  placeholder: t('studyTypeMeaningPh'),
+                  value: card.meaningInput,
+                  lang: ctx.deck.back,
+                  enterkeyhint: 'done',
+                  romajiOnly: false,
+                  mask: showMask ? (v) => meaningMask(v, w.meaning) : null,
+                  onInput: (v) => { card.meaningInput = v; },
+                  onEnter: check,
+                }),
           )
         : null;
 
