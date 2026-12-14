@@ -116,3 +116,25 @@ describe('sanitizeRomaji', () => {
     expect(sanitizeRomaji('tōkyō')).toEqual({ value: 'tōkyō', removed: false });
   });
 });
+
+describe('meaningMask(単語帳の言語ごと)', () => {
+  const ml = (input: string, answer: string, lang: string) => maskToText(meaningMask(input, answer, lang));
+  it('ドイツ語: ß は ss の2文字、ä は a と打っても ae と打っても合う', () => {
+    expect(ml('', 'Straße', 'de')).toBe('・・・・・・・');
+    expect(ml('Strass', 'Straße', 'de')).toBe('○○○○○○・');
+    expect(ml('Mad', 'Mädchen', 'de')).toBe('○○○・・・・');
+    expect(ml('Maed', 'Mädchen', 'de')).toBe('○○○○・・・・');
+  });
+  it('スペイン語: ¿¡ は数えず、ñ は n と打っても合う', () => {
+    expect(ml('', '¿Cómo estás?', 'es')).toBe('・・・・ ・・・・・');
+    expect(ml('nin', 'niño', 'es')).toBe('○○○・');
+  });
+  it('日中韓: 空白を詰めて1文字ずつ', () => {
+    expect(ml('黒い', '黒い 猫', 'ja')).toBe('○○・');
+    expect(ml('', '검은 고양이', 'ko')).toBe('・・・・・');
+    expect(ml('你', '你好', 'zh')).toBe('○・');
+  });
+  it('既定はフランス語', () => {
+    expect(maskToText(meaningMask('coeur', 'cœur'))).toBe('○○○○○');
+  });
+});
