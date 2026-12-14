@@ -8,6 +8,7 @@ import { fetchSeed, importSeedIfNeeded } from '../db/seed';
 import { reportError } from './debug';
 import { h, mount } from './dom';
 import { renderHome } from './home';
+import { renderChapters } from './chapters';
 import { renderEdit } from './edit';
 import { renderList } from './list';
 import { renderSettings } from './settings';
@@ -53,7 +54,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = location.hash || '#/';
     const view = route.startsWith('#/study')
       ? renderStudy(ctx)
-      : route.startsWith('#/word/')
+      : route.startsWith('#/chapters')
+        ? renderChapters(ctx)
+        : route.startsWith('#/word/')
         ? renderEdit(ctx, wordIdFromRoute(route))
         : route.startsWith('#/list')
         ? renderList(ctx)
