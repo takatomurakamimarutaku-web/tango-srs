@@ -15,6 +15,7 @@ import { tabBar } from './tabbar';
 import { backupNudgeCard } from './backup';
 import { setFlash, takeFlashEntry } from './flash';
 import { answerModeSwitch } from './answerMode';
+import { sessionLengthSwitch } from './sessionLength';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -171,6 +172,8 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         ),
         // 回答の方法の切り替え(○×/入力)。タップですぐ保存し、設定画面の「回答の方法」と同じ値
         answerModeSwitch(ctx, 'hero', 'home-answer-mode'),
+        // 学習の長さ(すべて/10語/20語/5分/10分)。タップですぐ保存し、設定画面の「学習の長さ」と同じ値
+        sessionLengthSwitch(ctx, 'home-session-length'),
         h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
         note ? h('p', { class: 'hero__note', 'data-testid': 'home-note' }, note) : null,
       ),
