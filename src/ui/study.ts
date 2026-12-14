@@ -1,5 +1,6 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
 // mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
+// mode='weak'(#/study/weak)は苦手な単語の練習: 語数を選ぶ → 同じカードで採点(applyWeakPractice。練習のみで単語は変えない)
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
@@ -9,7 +10,9 @@ import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
 import { t } from '../i18n';
-import { countTodayOn, getChapters, getWords, saveReview, undoReview } from '../db/repo';
+import { countTodayOn, getAll, getChapters, getWords, saveReview, undoReview } from '../db/repo';
+import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeWords } from '../core/weak';
+import type { ReviewLog } from '../core/types';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
@@ -127,17 +130,27 @@ function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
   return el;
 }
 
-export type StudyMode = 'due' | 'mastered';
+export type StudyMode = 'due' | 'mastered' | 'weak';
 
 export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Promise<void> {
   const isMastered = mode === 'mastered';
+  const isWeak = mode === 'weak';
   let showHintTip: boolean | null = null;
   const today = ctx.today();
-  const [words, chapters, counts] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countTodayOn(ctx.db, today)]);
+  const [words, chapters, counts, initialLogs] = await Promise.all([
+    getWords(ctx.db),
+    getChapters(ctx.db),
+    countTodayOn(ctx.db, today),
+    isWeak ? getAll<ReviewLog>(ctx.db, 'reviewLogs') : Promise.resolve([] as ReviewLog[]),
+  ]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
-  const masteredCount = words.filter((w) => w.mastered).length;
-  // 復習を優先し、新しい単語は newPerDay まで(どちらも dailyLimit の内数)。見直しは語数を選んでから出題する(選ぶまでは null)
-  let queue: Word[] | null = isMastered ? null : selectDueWords(words, today, dailyQuota(ctx.settings, counts));
+  // 苦手な単語の練習: 結果で「苦手から外れた数」を出すため、この回の採点も履歴に足していく
+  const logs: ReviewLog[] = [...initialLogs];
+  const weakEntries = isWeak ? weakPracticeWords(logs, words) : [];
+  // 語数を選ぶ画面の対象の数(見直し=習得済み、練習=苦手な単語)
+  const poolCount = isWeak ? weakEntries.length : isMastered ? words.filter((w) => w.mastered).length : 0;
+  // 復習を優先し、新しい単語は newPerDay まで(どちらも dailyLimit の内数)。見直し・練習は語数を選んでから出題する(選ぶまでは null)
+  let queue: Word[] | null = isMastered || isWeak ? null : selectDueWords(words, today, dailyQuota(ctx.settings, counts));
   // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)。見直しは語数を選んだときに決める
   let directions: CardDirection[] = queue ? directionsFor(ctx.settings.studyDirection, queue.length) : [];
   const results: Result[] = [];
@@ -159,12 +172,14 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     card.saving = true;
     draw();
     const args = [w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts] as const;
-    const applied = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
+    const applied = isWeak ? applyWeakPractice(w, args[1], args[2], args[4]) : isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
     const after = applied.word;
     const log = { ...applied.log, direction: directions[index] };
     let logId: string;
     try {
-      logId = (await saveReview(ctx.db, after, log)).id;
+      const saved = await saveReview(ctx.db, after, log);
+      logId = saved.id;
+      if (isWeak) logs.push(saved);
     } catch (err) {
       card.saving = false;
       draw();
@@ -189,6 +204,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       undoing = false;
     }
     results.pop();
+    const li = logs.findIndex((l) => l.id === last.logId);
+    if (li >= 0) logs.splice(li, 1);
     stopSpeaking();
     index--;
     card = { ...last.card, saving: false };
@@ -202,6 +219,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const wrong = results.filter((r) => !r.correct);
     // 見直しでは ×=習得済みを外して復習に戻した数
     const backToReview = results.filter((r) => r.before.mastered && !r.after.mastered).length;
+    // 練習では、この回の採点で苦手から外れた(直近の連続正解に達した)単語の数
+    const stillWeak = isWeak ? new Set(weakPracticeWords(logs, words).map((e) => e.word.id)) : null;
+    const graduated = stillWeak ? new Set(results.map((r) => r.before.id).filter((id) => !stillWeak.has(id))).size : 0;
     // 結果発表: 「結果発表〜!」→「ドゥルルル…」→ 正解数とヨコンのしぐさ。タップで飛ばせる
     const tier = resultTier(correct, results.length);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
@@ -209,7 +229,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       'div',
       { class: 'result-reveal', 'data-testid': 'result-reveal' },
       h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`),
-      h('p', { class: 'result-score__sub muted small' }, isMastered ? t('mascotScoreSubMastered', { back: backToReview }) : t('mascotScoreSub', { mastered: newlyMastered })),
+      h('p', { class: 'result-score__sub muted small' }, isWeak ? t('mascotScoreSubWeak', { n: graduated }) : isMastered ? t('mascotScoreSubMastered', { back: backToReview }) : t('mascotScoreSub', { mastered: newlyMastered })),
     );
     const timers: number[] = [];
     let done = false;
@@ -231,7 +251,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
           h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, results.length), h('div', { class: 'stat__label' }, t('resultTotal'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ok' }, correct), h('div', { class: 'stat__label' }, t('resultCorrect'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ng' }, wrong.length), h('div', { class: 'stat__label' }, t('resultWrong'))),
-          isMastered
+          isWeak
+            ? h('div', { class: 'stat', 'data-testid': 'result-graduated' }, h('div', { class: 'stat__value' }, graduated), h('div', { class: 'stat__label' }, t('resultWeakGraduated')))
+            : isMastered
             ? h('div', { class: 'stat', 'data-testid': 'result-back' }, h('div', { class: 'stat__value' }, backToReview), h('div', { class: 'stat__label' }, t('resultBackToReview')))
             : h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
         ),
@@ -278,9 +300,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   };
 
   const drawChooser = () => {
-    const sizes = masteredSessionSizes(masteredCount);
+    const sizes = masteredSessionSizes(poolCount);
     const start = (n: number) => {
-      queue = selectMasteredWords(words, n);
+      queue = isWeak ? selectWeakWords(weakEntries, n) : selectMasteredWords(words, n);
       directions = directionsFor(ctx.settings.studyDirection, queue.length);
       index = 0;
       card = freshCard();
@@ -291,28 +313,28 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       header(null),
       h(
         'main',
-        { class: 'content', 'data-testid': 'mastered-chooser' },
-        h('h1', null, t('masteredTitle')),
-        mascotLine('think', t('masteredIntroFr'), t('masteredIntro'), true),
-        h('h2', null, t('masteredChoose')),
+        { class: 'content', 'data-testid': isWeak ? 'weak-chooser' : 'mastered-chooser' },
+        h('h1', null, t(isWeak ? 'weakTitle' : 'masteredTitle')),
+        isWeak ? mascotLine('think', t('weakIntroFr'), t('weakIntro'), true) : mascotLine('think', t('masteredIntroFr'), t('masteredIntro'), true),
+        h('h2', null, t(isWeak ? 'weakChoose' : 'masteredChoose')),
         h(
           'div',
           { class: 'size-choices' },
           sizes.map((n, i) =>
             h(
               'button',
-              { type: 'button', class: `btn${i === sizes.length - 1 ? ' btn--primary' : ''}`, 'data-testid': `mastered-size-${n}`, onclick: () => start(n) },
+              { type: 'button', class: `btn${i === sizes.length - 1 ? ' btn--primary' : ''}`, 'data-testid': `${isWeak ? 'weak' : 'mastered'}-size-${n}`, onclick: () => start(n) },
               i === sizes.length - 1 ? t('masteredSizeAll', { count: n }) : t('masteredSizeN', { count: n }),
             ),
           ),
         ),
-        h('p', { class: 'muted small' }, t('masteredNote', { level: ctx.settings.levels[0] })),
+        h('p', { class: 'muted small' }, isWeak ? t('weakNote', { n: WEAK_GRADUATE_STREAK }) : t('masteredNote', { level: ctx.settings.levels[0] })),
       ),
     );
   };
 
   const draw = () => {
-    if (queue === null && masteredCount > 0) {
+    if (queue === null && poolCount > 0) {
       drawChooser();
       return;
     }
@@ -320,7 +342,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
+        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), isWeak ? t('weakEmpty') : isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
@@ -445,7 +467,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const undoRow = prev
       ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
       : null;
-    mount(ctx.root, header(t(isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
+    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
   };
 
   draw();

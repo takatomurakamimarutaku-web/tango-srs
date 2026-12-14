@@ -134,7 +134,7 @@ export function applyMasteredReview(
 
 /**
  * 1日の上限に数える「その日に採点した単語の数」(同じ単語は1回)。
- * 習得済みの見直しの採点(mode='mastered')は自主的な追加学習なので数えない。
+ * 習得済みの見直し(mode='mastered')・苦手な単語の練習(mode='weak')の採点は自主的な追加学習なので数えない。
  */
 export function countQuotaReviews(
   logs: readonly Pick<ReviewLog, 'wordId' | 'reviewedAt' | 'mode'>[],
@@ -142,7 +142,7 @@ export function countQuotaReviews(
   dayOf: (iso: string) => YMD = isoToLocalYmd,
 ): number {
   const ids = new Set<string>();
-  for (const l of logs) if (l.mode !== 'mastered' && dayOf(l.reviewedAt) === day) ids.add(l.wordId);
+  for (const l of logs) if (l.mode == null && dayOf(l.reviewedAt) === day) ids.add(l.wordId);
   return ids.size;
 }
 
@@ -187,8 +187,8 @@ export function countToday(
   const reviewed = new Set<string>();
   const introduced = new Set<string>();
   for (const l of logs) {
-    // 習得済みの見直しは1日の上限に数えない(countQuotaReviews と同じ)
-    if (l.mode === 'mastered' || dayOf(l.reviewedAt) !== day) continue;
+    // 習得済みの見直し・苦手な単語の練習(mode あり)は1日の上限に数えない(countQuotaReviews と同じ)
+    if (l.mode != null || dayOf(l.reviewedAt) !== day) continue;
     reviewed.add(l.wordId);
     // 採点前の level が無い = 新しい単語として初めて採点した
     if (l.levelBefore == null) introduced.add(l.wordId);

@@ -170,13 +170,17 @@ describe('applyMasteredReview', () => {
 
 describe('countQuotaReviews(1日の上限に数える採点)', () => {
   const dayOf = (iso: string) => iso.slice(0, 10);
-  const log = (wordId: string, reviewedAt: string, mode?: 'mastered') => ({ wordId, reviewedAt, mode });
+  const log = (wordId: string, reviewedAt: string, mode?: 'mastered' | 'weak') => ({ wordId, reviewedAt, mode });
   it('同じ単語は1回、別の日は数えない', () => {
     const logs = [log('a', '2026-12-14T01:00'), log('a', '2026-12-14T02:00'), log('b', '2026-12-14T03:00'), log('c', '2026-12-13T03:00')];
     expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(2);
   });
   it('習得済みの見直しの採点は数えない', () => {
     const logs = [log('a', '2026-12-14T01:00', 'mastered'), log('b', '2026-12-14T01:00', 'mastered'), log('c', '2026-12-14T01:00')];
+    expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(1);
+  });
+  it('苦手な単語の練習の採点も数えない', () => {
+    const logs = [log('a', '2026-12-14T01:00', 'weak'), log('b', '2026-12-14T01:00', 'weak'), log('c', '2026-12-14T01:00')];
     expect(countQuotaReviews(logs, TODAY, dayOf)).toBe(1);
   });
   it('見直しで×になり、同じ日に通常の復習でも採点した単語は1回数える', () => {
@@ -293,9 +297,10 @@ describe('新しい単語の1日の上限(newPerDay)', () => {
     expect(c).toEqual({ reviewed: 3, newIntroduced: 2 });
   });
 
-  it('countToday: 習得済みの見直しの採点は数えない', () => {
+  it('countToday: 習得済みの見直し・苦手な単語の練習の採点は数えない', () => {
     const logs = [
       { wordId: 'm1', reviewedAt: NOW, levelBefore: null, mode: 'mastered' as const },
+      { wordId: 'w1', reviewedAt: NOW, levelBefore: 2, mode: 'weak' as const },
       { wordId: 'n1', reviewedAt: NOW, levelBefore: null },
     ];
     expect(countToday(logs, TODAY)).toEqual({ reviewed: 1, newIntroduced: 1 });
