@@ -1,0 +1,53 @@
+import type { YMD } from './date';
+
+export type Chapter = { id: string; name: string; order?: number };
+
+export type Word = {
+  id: string;
+  word: string;
+  focus: string | null;
+  reading: string | null;
+  meaning: string;
+  chapterId: string | null;
+  /** LEVELS のいずれか。mastered のときは null */
+  level: number | null;
+  mastered: boolean;
+  lastReviewed: YMD | null;
+  /** mastered のときは null。未学習の新規語も null(当日の出題対象として扱う) */
+  nextDue: YMD | null;
+  createdAt: string;
+  updatedAt: string;
+  needsFix?: boolean;
+  memo?: string;
+  /** Notion から移行したときの元の値(検証用) */
+  notion?: Record<string, string>;
+};
+
+export type ReviewLog = {
+  id: string;
+  wordId: string;
+  reviewedAt: string; // ISO日時
+  readingOk: boolean | null; // 読みが無い単語は null
+  meaningOk: boolean;
+  levelBefore: number | null;
+  levelAfter: number | null;
+  masteredAfter: boolean;
+};
+
+export type OnWrong = 'reset' | 'down';
+
+export type Settings = {
+  levels: number[];
+  onWrong: OnWrong;
+  dailyLimit: number;
+  uiLang: 'ja' | 'fr';
+};
+
+export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
+
+export const DEFAULT_SETTINGS: Settings = {
+  levels: [...DEFAULT_LEVELS],
+  onWrong: 'reset',
+  dailyLimit: 30,
+  uiLang: 'ja',
+};

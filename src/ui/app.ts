@@ -1,0 +1,56 @@
+// アプリの状態と画面の切り替え(ハッシュによるルーティング)。
+import { todayLocal } from '../core/date';
+import type { Settings } from '../core/types';
+import { setLang, t } from '../i18n';
+import { openDb } from '../db/idb';
+import { getSettings } from '../db/repo';
+import { fetchSeed, importSeedIfNeeded } from '../db/seed';
+import { reportError } from './debug';
+import { h, mount } from './dom';
+import { renderHome } from './home';
+import { renderSettings } from './settings';
+import { renderStudy } from './study';
+
+export type AppContext = {
+  db: IDBDatabase;
+  settings: Settings;
+  root: HTMLElement;
+  today: () => string;
+  navigate: (route: string) => void;
+  /** seed を取り込んだ直後の起動なら取り込んだ件数 */
+  importedCount: number | null;
+};
+
+export async function startApp(root: HTMLElement): Promise<void> {
+  mount(root, h('p', { class: 'center muted' }, t('loading')));
+  const db = await openDb();
+  mount(root, h('p', { class: 'center muted' }, t('importing')));
+  const importedCount = await importSeedIfNeeded(db, () => fetchSeed(import.meta.env.BASE_URL));
+  const settings = await getSettings(db);
+  setLang(settings.uiLang);
+
+  const ctx: AppContext = {
+    db,
+    settings,
+    root,
+    today: () => todayLocal(),
+    navigate: (route) => {
+      if (location.hash === route) render();
+      else location.hash = route;
+    },
+    importedCount,
+  };
+
+  const render = () => {
+    const route = location.hash || '#/';
+    const view = route.startsWith('#/study')
+      ? renderStudy(ctx)
+      : route.startsWith('#/settings')
+        ? renderSettings(ctx)
+        : renderHome(ctx);
+    view.catch((err) => reportError(err, `render ${route}`));
+    window.scrollTo(0, 0);
+  };
+  window.addEventListener('hashchange', render);
+  render();
+}
