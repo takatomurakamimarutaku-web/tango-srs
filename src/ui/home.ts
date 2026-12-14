@@ -1,7 +1,7 @@
-import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
+import { chapterProgress, computeStats, countTodayQuestions, dailyQuota } from '../core/srs';
 import { sortChapters } from '../core/wordFilter';
 import { t } from '../i18n';
-import { getAll, getChapters, getWords, countReviewedOn } from '../db/repo';
+import { getAll, getChapters, getWords, countTodayOn } from '../db/repo';
 import { homeMascot, streakStatus, todayGoal, type StreakStatus } from '../core/dailyGoal';
 import type { ReviewLog } from '../core/types';
 import { weakPracticeWords } from '../core/weak';
@@ -63,10 +63,11 @@ function progressRing(done: number, total: number): HTMLElement {
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
-  const [words, chapters, reviewedToday, logs, nudge] = await Promise.all([
-    getWords(ctx.db),
-    getChapters(ctx.db),
-    countReviewedOn(ctx.db, today),
+  const [words, chapters, counts, logs, nudge] = await Promise.all([
+    getWords(ctx.db, ctx.deckId),
+    getChapters(ctx.db, ctx.deckId),
+    countTodayOn(ctx.db, today, ctx.deckId),
+    // 連続学習日数は単語帳をまたいで数える(どの単語帳でも学習した日は続いている)
     getAll<ReviewLog>(ctx.db, 'reviewLogs'),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
@@ -76,8 +77,11 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   ]);
   const stats = computeStats(words, today);
   const weakCount = weakPracticeWords(logs, words).length;
-  const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
-  const todayCount = Math.min(stats.due, remaining);
+  const reviewedToday = counts.reviewed;
+  const quota = dailyQuota(ctx.settings, counts);
+  const todayCount = countTodayQuestions(words, today, quota);
+  // 出題対象はあるのに今日は出せない理由: 全体の上限 / 新しい単語の上限
+  const blocked: 'limit' | 'newLimit' | null = todayCount > 0 || stats.due === 0 ? null : quota.total === 0 ? 'limit' : 'newLimit';
   const goal = todayGoal(reviewedToday, todayCount);
   const streak = streakStatus(logs, today);
 
@@ -88,7 +92,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const progress = chapterProgress(words, today).sort((a, b) => rankOf(a.chapterId) - rankOf(b.chapterId));
 
   let note: string | null = null;
-  if (todayCount === 0) note = stats.due > 0 && remaining === 0 ? t('homeLimitReached', { limit: ctx.settings.dailyLimit }) : t('homeNothing');
+  if (todayCount === 0)
+    note =
+      blocked === 'limit'
+        ? t('homeLimitReached', { limit: ctx.settings.dailyLimit })
+        : blocked === 'newLimit'
+          ? t('homeNewLimitReached', { limit: ctx.settings.newPerDay ?? 0 })
+          : t('homeNothing');
 
   const startLabel = reviewedToday > 0 && todayCount > 0 ? t('homeContinue') : t('homeStart');
   const m = homeMascot(goal, todayCount, stats.due, streak);
@@ -97,12 +107,25 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     : mascotLine(
         m.pose,
         t(m.fr),
-        t(m.key, { count: todayCount, limit: ctx.settings.dailyLimit, n: streak.days, next: streak.days + 1, days: streak.brokenSince ?? 0 }),
+        // 新しい単語の上限で止まっているときは、その上限の案内にする
+        t(blocked === 'newLimit' && m.key === 'mascotHomeLimit' ? 'mascotHomeNewLimit' : m.key, {
+          count: todayCount,
+          limit: blocked === 'newLimit' ? (ctx.settings.newPerDay ?? 0) : ctx.settings.dailyLimit,
+          n: streak.days,
+          next: streak.days + 1,
+          days: streak.brokenSince ?? 0,
+        }),
       );
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar topbar--root' }, brandLogo()),
+    h(
+      'header',
+      { class: 'topbar topbar--root' },
+      brandLogo(),
+      // 開いている単語帳の名前。タップで単語帳の管理(切り替え・追加)へ
+      h('a', { class: 'deck-chip', href: '#/decks', 'aria-label': `${t('deckSwitch')}: ${ctx.deck.name}`, 'data-testid': 'deck-switch' }, h('span', { class: 'deck-chip__name' }, ctx.deck.name), h('span', { 'aria-hidden': 'true' }, '▾')),
+    ),
     h(
       'main',
       { class: 'content home' },

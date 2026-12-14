@@ -1,4 +1,4 @@
-// 単語一覧: 検索、章・レベル・要修正・復習対象での絞り込み。タップで編集、下のボタンで追加。
+// 単語一覧: 検索、1行のチップ(復習対象・要修正・章・レベル)での絞り込み。タップで編集、右上のボタンで追加。
 import { manualLevels } from '../core/srs';
 import { diffDays } from '../core/date';
 import type { Chapter, Word } from '../core/types';
@@ -55,21 +55,26 @@ export function listChapterForNew(existingIds: readonly string[]): string | null
 }
 
 function select(label: string, value: string, options: [string, string][], onChange: (v: string) => void, testId: string): HTMLElement {
-  const el = h('select', { class: 'field__input', 'data-testid': testId, 'aria-label': label });
+  // チップの形。何も絞り込んでいないときは項目名(章 / レベル)を見せる
+  const el = h('select', { class: `chip chip--select${value !== 'all' ? ' is-on' : ''}`, 'data-testid': testId, 'aria-label': label });
   for (const [v, text] of options) {
-    const o = h('option', { value: v }, text);
+    const o = h('option', { value: v }, v === 'all' ? label : text);
     if (v === value) o.selected = true;
     el.appendChild(o);
   }
-  el.addEventListener('change', () => onChange(el.value));
-  return h('label', { class: 'field' }, h('span', { class: 'field__label muted' }, label), el);
+  el.addEventListener('change', () => {
+    el.classList.toggle('is-on', el.value !== 'all');
+    onChange(el.value);
+  });
+  return el;
 }
 
 function checkbox(label: string, checked: boolean, onChange: (v: boolean) => void, testId: string): HTMLElement {
   const el = h('input', { type: 'checkbox', 'data-testid': testId });
   el.checked = checked;
   el.addEventListener('change', () => onChange(el.checked));
-  return h('label', { class: 'check' }, el, h('span', null, label));
+  // チェックボックスは見えなくし、ラベルをチップとして押せるようにする(読み上げとキーボード操作は残る)
+  return h('label', { class: 'chip chip--toggle' }, el, h('span', null, label));
 }
 
 function parseLevel(v: string): LevelFilter {
@@ -80,7 +85,7 @@ function parseLevel(v: string): LevelFilter {
 
 export async function renderList(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
+  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
   const flash = takeFlashEntry();
@@ -89,14 +94,14 @@ export async function renderList(ctx: AppContext): Promise<void> {
   if (query.chapter !== 'all' && query.chapter !== 'none' && !names.has(query.chapter)) query = { ...query, chapter: 'all' };
 
   const countEl = h('p', { class: 'muted small', 'data-testid': 'list-count', 'aria-live': 'polite' });
-  const listEl = h('ul', { class: 'list words' });
+  const listEl = h('ul', { class: 'list words group' });
   const clearBtn = h('button', { type: 'button', class: 'link-btn', 'data-testid': 'list-clear' }, t('listClear'));
 
   const update = () => {
     const shown = filterWords(words, chapters, query, today);
     countEl.textContent = t('listCount', { count: shown.length, total: words.length });
     clearBtn.hidden = !isQueryActive(query);
-    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.settings.furigana !== 'off')));
+    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off')));
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
   };
 
@@ -138,15 +143,11 @@ export async function renderList(ctx: AppContext): Promise<void> {
       search,
       h(
         'div',
-        { class: 'row' },
+        { class: 'chips', role: 'group', 'aria-label': t('listFilters') },
+        checkbox(t('listDueChip'), query.dueOnly, (v) => set({ dueOnly: v }), 'list-due'),
+        checkbox(t('listNeedsFixChip'), query.needsFixOnly, (v) => set({ needsFixOnly: v }), 'list-needsfix'),
         select(t('listChapter'), query.chapter, chapterOptions, (v) => set({ chapter: v }), 'list-chapter'),
         select(t('listLevel'), String(query.level), levelOptions, (v) => set({ level: parseLevel(v) }), 'list-level'),
-      ),
-      h(
-        'div',
-        { class: 'row checks' },
-        checkbox(t('listNeedsFixOnly'), query.needsFixOnly, (v) => set({ needsFixOnly: v }), 'list-needsfix'),
-        checkbox(t('listDueOnly'), query.dueOnly, (v) => set({ dueOnly: v }), 'list-due'),
       ),
       h('div', { class: 'row between' }, countEl, clearBtn),
     );
@@ -163,13 +164,18 @@ export async function renderList(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar topbar--root' }, h('h1', null, t('listTitle')), h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters'))),
-    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('happy', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
     h(
-      'footer',
-      { class: 'bottom' },
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'list-add', onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAdd')}`)),
-      tabBar('list'),
+      'header',
+      { class: 'topbar topbar--root' },
+      h('h1', null, t('listTitle')),
+      h(
+        'div',
+        { class: 'topbar__actions' },
+        h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters')),
+        h('button', { type: 'button', class: 'btn btn--primary btn--add', 'data-testid': 'list-add', 'aria-label': t('listAdd'), onclick: () => ctx.navigate('#/word/new') }, `+ ${t('listAddShort')}`),
+      ),
     ),
+    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('happy', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
+    tabBar('list'),
   );
 }

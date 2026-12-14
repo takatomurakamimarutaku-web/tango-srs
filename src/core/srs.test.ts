@@ -4,6 +4,10 @@ import {
   applyMasteredReview,
   chapterProgress,
   computeStats,
+  countToday,
+  countTodayQuestions,
+  dailyQuota,
+  isNewWord,
   countQuotaReviews,
   isAnswerCorrect,
   isDue,
@@ -320,5 +324,89 @@ describe('表示用ヘルパー', () => {
     expect(splitFocus('若々しい肌', '若々しい')).toEqual({ before: '', focus: '若々しい', after: '肌' });
     expect(splitFocus('若々しい肌', null)).toBeNull();
     expect(splitFocus('若々しい肌', '大柄')).toBeNull();
+  });
+});
+
+describe('新しい単語の1日の上限(newPerDay)', () => {
+  const fresh = (id: string) => w({ id, level: null, nextDue: null });
+  const words = [
+    w({ id: 'r-old', nextDue: '2026-12-01' }),
+    w({ id: 'r-today', nextDue: TODAY }),
+    w({ id: 'r-future', nextDue: '2026-12-20' }),
+    w({ id: 'm', mastered: true, level: null, nextDue: null }),
+    fresh('n1'),
+    fresh('n2'),
+    fresh('n3'),
+  ];
+  const ids = (xs: Word[]) => xs.map((x) => x.id).sort();
+
+  it('isNewWord: 未習得で level が無い単語だけ', () => {
+    expect(words.filter(isNewWord).map((x) => x.id)).toEqual(['n1', 'n2', 'n3']);
+  });
+
+  it('countToday: 今日採点した単語と、初めて採点した新しい単語を数える(同じ単語は1回)', () => {
+    const log = (wordId: string, levelBefore: number | null, reviewedAt = NOW) => ({ wordId, reviewedAt, levelBefore });
+    const c = countToday(
+      [log('a', 2), log('a', 4), log('n1', null), log('n1', 2), log('n2', null), log('old', null, '2026-12-13T09:00:00.000Z')],
+      TODAY,
+    );
+    expect(c).toEqual({ reviewed: 3, newIntroduced: 2 });
+  });
+
+  it('countToday: 習得済みの見直し・苦手な単語の練習の採点は数えない', () => {
+    const logs = [
+      { wordId: 'm1', reviewedAt: NOW, levelBefore: null, mode: 'mastered' as const },
+      { wordId: 'w1', reviewedAt: NOW, levelBefore: 2, mode: 'weak' as const },
+      { wordId: 'n1', reviewedAt: NOW, levelBefore: null },
+    ];
+    expect(countToday(logs, TODAY)).toEqual({ reviewed: 1, newIntroduced: 1 });
+  });
+
+  it('dailyQuota: 新しい単語の枠は newPerDay − 今日の新規、全体の残りを超えない', () => {
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 10 }, { reviewed: 0, newIntroduced: 0 })).toEqual({ total: 30, newWords: 10 });
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 10 }, { reviewed: 12, newIntroduced: 4 })).toEqual({ total: 18, newWords: 6 });
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 10 }, { reviewed: 25, newIntroduced: 3 })).toEqual({ total: 5, newWords: 5 });
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 10 }, { reviewed: 30, newIntroduced: 0 })).toEqual({ total: 0, newWords: 0 });
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 3 }, { reviewed: 5, newIntroduced: 5 })).toEqual({ total: 25, newWords: 0 });
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: 0 }, { reviewed: 0, newIntroduced: 0 })).toEqual({ total: 30, newWords: 0 });
+    // null = 上限なし: 新しい単語も全体の残りまで
+    expect(dailyQuota({ dailyLimit: 30, newPerDay: null }, { reviewed: 12, newIntroduced: 12 })).toEqual({ total: 18, newWords: 18 });
+  });
+
+  it('新しい単語は newWords 件まで', () => {
+    const a = selectDueWords(words, TODAY, { total: 30, newWords: 1 });
+    expect(a.filter(isNewWord)).toHaveLength(1);
+    expect(a.filter((x) => !isNewWord(x)).map((x) => x.id).sort()).toEqual(['r-old', 'r-today']);
+    expect(countTodayQuestions(words, TODAY, { total: 30, newWords: 1 })).toBe(3);
+  });
+
+  it('新しい単語の枠が全体より小さいとき、全体の枠は復習を優先し、余りに新しい単語を入れる', () => {
+    expect(ids(selectDueWords(words, TODAY, { total: 2, newWords: 1 }))).toEqual(['r-old', 'r-today']);
+    expect(countTodayQuestions(words, TODAY, { total: 2, newWords: 1 })).toBe(2);
+    const b = selectDueWords(words, TODAY, { total: 3, newWords: 2 });
+    expect(b.filter(isNewWord)).toHaveLength(1);
+    expect(countTodayQuestions(words, TODAY, { total: 3, newWords: 2 })).toBe(3);
+  });
+
+  it('newWords=0 なら復習だけ。新しい単語しか無ければ0件', () => {
+    expect(ids(selectDueWords(words, TODAY, { total: 30, newWords: 0 }))).toEqual(['r-old', 'r-today']);
+    const onlyNew = [fresh('n1'), fresh('n2')];
+    expect(selectDueWords(onlyNew, TODAY, { total: 30, newWords: 0 })).toEqual([]);
+    expect(countTodayQuestions(onlyNew, TODAY, { total: 30, newWords: 0 })).toBe(0);
+  });
+
+  it('選んだ単語は期限切れの多い順(新しい単語は期限切れ0として並ぶ)', () => {
+    const a = selectDueWords(words, TODAY, { total: 30, newWords: 3 }, seq(0.5));
+    expect(a[0].id).toBe('r-old');
+    expect(a).toHaveLength(5);
+    expect(countTodayQuestions(words, TODAY, { total: 30, newWords: 3 })).toBe(5);
+  });
+
+  it('上限なし(newWords = total)なら従来どおり、新しい単語と復習を区別せず並び順で選ぶ', () => {
+    // 並び: r-old(期限切れ13日)の次は期限切れ0日の4語が乱数順。r-today の乱数を最大にして、新しい単語が先に選ばれることを確かめる
+    const a = selectDueWords(words, TODAY, { total: 3, newWords: 3 }, seq(0.1, 0.9, 0.2, 0.3, 0.4));
+    expect(a.map((x) => x.id)).toEqual(['r-old', 'n1', 'n2']);
+    expect(selectDueWords(words, TODAY, 3, seq(0.1, 0.9, 0.2, 0.3, 0.4)).map((x) => x.id)).toEqual(['r-old', 'n1', 'n2']);
+    expect(countTodayQuestions(words, TODAY, { total: 3, newWords: 3 })).toBe(3);
   });
 });

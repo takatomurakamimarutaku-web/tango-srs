@@ -1,6 +1,9 @@
-// Notion の CSV を取り込む画面(#/import)。ファイルを選ぶ → 内容の確認 → 取り込む。
+// CSV を取り込む画面(#/import)。形式を選ぶ → ファイルを選ぶ → 内容の確認 → 取り込む。
+// 形式は汎用CSV(表・裏・読み・章・メモ)と Notion の CSV。取り込み先は開いている単語帳。
+import { GENERIC_TEMPLATE, decodeCsvBytes, planGenericImport } from '../core/genericCsv';
 import { hasChanges, planNotionImport, type CsvImportError, type CsvWarning, type ImportPlan } from '../core/notionCsv';
 import { t } from '../i18n';
+import { downloadText } from './backup';
 import { getChapters, getWords, newId } from '../db/repo';
 import { applyNotionImport } from '../db/notionImport';
 import type { AppContext } from './app';
@@ -11,14 +14,16 @@ import { setFlash } from './flash';
 const MAX_WARNINGS = 20;
 const MAX_PREVIEW = 10;
 
-function errorText(e: CsvImportError): string {
+type CsvFormat = 'generic' | 'notion';
+
+function errorText(e: CsvImportError, format: CsvFormat): string {
   switch (e.code) {
     case 'empty':
       return t('csvErrEmpty');
     case 'noRows':
       return t('csvErrNoRows');
     case 'columns':
-      return t('csvErrColumns', { columns: e.missing.join(', ') });
+      return format === 'notion' ? t('csvErrColumns', { columns: e.missing.join(', ') }) : t('csvErrColumnsGeneric');
   }
 }
 
@@ -38,6 +43,7 @@ function warningText(w: CsvWarning): string {
 }
 
 export async function renderImportCsv(ctx: AppContext): Promise<void> {
+  let format: CsvFormat = location.hash.includes('notion') ? 'notion' : 'generic';
   let fileName = '';
   let text: string | null = null;
   let busy = false;
@@ -74,10 +80,14 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
   const draw = async () => {
     preview.replaceChildren();
     if (text == null) return;
-    const [words, chapters] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
-    const r = planNotionImport(text, { words, chapters }, { updateExisting: update.checked, nowIso: new Date().toISOString(), newId, deckId: ctx.deckId });
+    const [words, chapters] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
+    const base = { updateExisting: update.checked, nowIso: new Date().toISOString(), newId, deckId: ctx.deckId };
+    const r =
+      format === 'notion'
+        ? planNotionImport(text, { words, chapters }, base)
+        : planGenericImport(text, { words, chapters }, base);
     if (!r.ok) {
-      say(errorText(r.error), true);
+      say(errorText(r.error, format), true);
       return;
     }
     status.hidden = true;
@@ -120,7 +130,8 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
     fileInput.value = ''; // 同じファイルをもう一度選べるようにする
     if (!f) return;
     try {
-      text = await f.text();
+      // Excel の日本語 CSV(Shift_JIS)も読めるようにする
+      text = decodeCsvBytes(new Uint8Array(await f.arrayBuffer()));
       fileName = f.name;
     } catch (err) {
       reportError(err, 'csv read');
@@ -133,6 +144,35 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
   });
   update.addEventListener('change', () => void draw());
 
+  // 形式ごとの説明
+  const help = h('div', { class: 'csv-help' });
+  const drawHelp = () => {
+    if (format === 'notion') {
+      help.replaceChildren(
+        h('p', { class: 'field__help muted' }, t('csvHelp')),
+        h('ol', { class: 'field__help muted csv-steps' }, h('li', null, t('csvStep1')), h('li', null, t('csvStep2')), h('li', null, t('csvStep3'))),
+      );
+      updateHelp.textContent = t('csvUpdateHelp');
+    } else {
+      help.replaceChildren(
+        h('p', { class: 'field__help muted' }, t('csvGenericHelp')),
+        h('ul', { class: 'field__help muted csv-steps' }, h('li', null, t('csvGenericCols')), h('li', null, t('csvGenericNoHeader')), h('li', null, t('csvGenericExcel'))),
+        h('button', { class: 'btn', type: 'button', 'data-testid': 'csv-template', onclick: () => downloadText('oboe-template.csv', `\uFEFF${GENERIC_TEMPLATE}`, 'text/csv') }, t('csvTemplate')),
+      );
+      updateHelp.textContent = t('csvGenericUpdateHelp');
+    }
+  };
+  const updateHelp = h('p', { class: 'field__help muted' });
+  const formatSel = h('select', { id: 'csv-format', class: 'field__input', 'data-testid': 'csv-format' });
+  formatSel.append(h('option', { value: 'generic' }, t('csvFormatGeneric')), h('option', { value: 'notion' }, t('csvFormatNotion')));
+  formatSel.value = format;
+  formatSel.addEventListener('change', () => {
+    format = formatSel.value === 'notion' ? 'notion' : 'generic';
+    drawHelp();
+    void draw();
+  });
+  drawHelp();
+
   mount(
     ctx.root,
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/settings' }, `‹ ${t('settingsTitle')}`), h('h1', null, t('csvTitle'))),
@@ -143,10 +183,11 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
       h(
         'section',
         { class: 'card data-actions' },
-        h('p', { class: 'field__help muted' }, t('csvHelp')),
-        h('ol', { class: 'field__help muted csv-steps' }, h('li', null, t('csvStep1')), h('li', null, t('csvStep2')), h('li', null, t('csvStep3'))),
+        h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, t('csvTarget')), h('span', { class: 'kv__v', 'data-testid': 'csv-target' }, ctx.deck.name)),
+        h('label', { class: 'field', for: 'csv-format' }, h('span', { class: 'field__label muted' }, t('csvFormat')), formatSel),
+        help,
         h('label', { class: 'check', for: 'csv-update' }, update, h('span', null, t('csvUpdateExisting'))),
-        h('p', { class: 'field__help muted' }, t('csvUpdateHelp')),
+        updateHelp,
         h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'csv-pick' }, t('csvPick')),
         fileInput,
       ),

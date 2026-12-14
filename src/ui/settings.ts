@@ -1,8 +1,9 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit, parseNewPerDay } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
-import { setLang, t } from '../i18n';
-import { getWords, saveSettings } from '../db/repo';
+import { langName, setLang, t } from '../i18n';
+import { getDeck, getWords, saveSettings } from '../db/repo';
+import { DEFAULT_DECK_ID, DEFAULT_DECK_NAME } from '../core/deck';
 import { SCHEMA_VERSION } from '../db/idb';
 import type { AppContext } from './app';
 import { clearErrors, debugInfoText, getErrors } from './debug';
@@ -60,6 +61,38 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     if (ev.key === 'Enter') limit.blur();
   });
 
+  // 新しい単語の1日の上限: 1日の上限と同じ入力のしかた
+  const newRange = { min: NEW_PER_DAY_MIN, max: NEW_PER_DAY_MAX };
+  const newPerDay = h('input', {
+    id: 'set-new-per-day',
+    class: 'field__input',
+    type: 'text',
+    inputmode: 'numeric',
+    pattern: '[0-9]*',
+    enterkeyhint: 'done',
+    autocomplete: 'off',
+    'data-testid': 'set-new-per-day',
+  });
+  newPerDay.value = ctx.settings.newPerDay == null ? '' : String(ctx.settings.newPerDay);
+  newPerDay.placeholder = t('settingsNewPerDayNone');
+  const newPerDayError = h('div', { class: 'field__error', role: 'alert' });
+  newPerDay.addEventListener('change', () => {
+    const r = parseNewPerDay(newPerDay.value);
+    if (!r.ok) {
+      newPerDay.setAttribute('aria-invalid', 'true');
+      newPerDayError.textContent = t('settingsDailyLimitError', newRange);
+      return;
+    }
+    newPerDay.removeAttribute('aria-invalid');
+    newPerDayError.textContent = '';
+    newPerDay.value = r.value == null ? '' : String(r.value);
+    if (r.value === ctx.settings.newPerDay) return;
+    void updateSettings(ctx, { newPerDay: r.value }).then(() => onSaved(false));
+  });
+  newPerDay.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') newPerDay.blur();
+  });
+
   const onWrong = h('select', { id: 'set-onwrong', class: 'field__input', 'data-testid': 'set-onwrong' });
   onWrong.append(h('option', { value: 'reset' }, t('onWrongReset')), h('option', { value: 'down' }, t('onWrongDown')));
   onWrong.value = ctx.settings.onWrong;
@@ -76,7 +109,14 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   });
 
   const dir = h('select', { id: 'set-direction', class: 'field__input', 'data-testid': 'set-direction' });
-  dir.append(h('option', { value: 'jaFr' }, t('dirJaFr')), h('option', { value: 'frJa' }, t('dirFrJa')), h('option', { value: 'mixed' }, t('dirMixed')));
+  // 方向の名前は、開いている単語帳の言語で出す(jaFr = 表→裏、frJa = 裏→表)
+  const front = langName(ctx.deck.front);
+  const back = langName(ctx.deck.back);
+  dir.append(
+    h('option', { value: 'jaFr' }, t('dirPair', { from: front, to: back })),
+    h('option', { value: 'frJa' }, t('dirPair', { from: back, to: front })),
+    h('option', { value: 'mixed' }, t('dirMixed')),
+  );
   dir.value = ctx.settings.studyDirection;
   dir.addEventListener('change', () => {
     if (!isStudyDirection(dir.value)) return;
@@ -106,7 +146,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     void updateSettings(ctx, { furigana: furigana.value }).then(() => onSaved(false));
   });
 
-  // 読み上げ: 答えを見たときにフランス語を自動で読む
+  // 読み上げ: 答えを見たときに裏(意味)を単語帳の言語で自動で読む
   const autoSpeak = h('input', { id: 'set-autospeak', type: 'checkbox', 'data-testid': 'set-autospeak', disabled: !canSpeak() });
   autoSpeak.checked = ctx.settings.autoSpeak;
   autoSpeak.addEventListener('change', () => {
@@ -137,8 +177,9 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 
   return h(
     'section',
-    { class: 'card edit-form' },
+    { class: 'card edit-form settings-rows' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
+    field('set-new-per-day', t('settingsNewPerDay'), newPerDay, t('settingsNewPerDayHelp', newRange), newPerDayError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
@@ -150,7 +191,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
 }
 
 export async function renderSettings(ctx: AppContext): Promise<void> {
-  const words = await getWords(ctx.db);
+  const [words, seedDeck] = await Promise.all([getWords(ctx.db, ctx.deckId), getDeck(ctx.db, DEFAULT_DECK_ID)]);
   const flash = takeFlash();
   const saved = h('p', { class: 'notice', role: 'status', 'data-testid': 'settings-saved' }, flash ?? '');
   if (!flash) saved.hidden = true;
@@ -204,6 +245,11 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content' },
       saved,
+      h(
+        'ul',
+        { class: 'card link-list' },
+        h('li', null, h('a', { href: '#/decks', 'data-testid': 'settings-decks' }, `${t('settingsDecks')}: ${ctx.deck.name}`)),
+      ),
       h('h2', null, t('settingsLearning')),
       mascotLine('think', t('mascotConseilFr'), t('mascotLimitTip')),
       learningSection(ctx, onSaved),
@@ -211,7 +257,7 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
       reminderSection(ctx, () => onSaved(false), show),
       h('h2', null, t('settingsData')),
       mascotLine('sad', t('mascotAttentionFr'), t('mascotBackupTip')),
-      dataSection(ctx, afterDataChange, show),
+      dataSection(ctx, afterDataChange, show, seedDeck?.name ?? DEFAULT_DECK_NAME),
       h('h2', null, t('settingsAbout')),
       h(
         'ul',
@@ -228,25 +274,30 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
         row(t('settingsBuild'), formatBuildTime(), 'build-time'),
         row(t('settingsCommit'), COMMIT, 'commit'),
       ),
-      h('h2', null, t('settingsDebug')),
-      getErrors().length === 0 ? h('p', { class: 'muted' }, t('settingsNoErrors')) : null,
-      textarea,
-      status,
+      // デバッグ情報は普段は閉じておく(開発・問い合わせ用)。エラーがあるときは最初から開く
       h(
-        'div',
-        { class: 'row' },
-        h('button', { class: 'btn', type: 'button', onclick: copy }, t('settingsCopy')),
+        'details',
+        { class: 'card debug-details', 'data-testid': 'debug-details', open: getErrors().length > 0 },
+        h('summary', null, t('settingsDebug')),
+        getErrors().length === 0 ? h('p', { class: 'muted' }, t('settingsNoErrors')) : null,
+        textarea,
+        status,
         h(
-          'button',
-          {
-            class: 'btn',
-            type: 'button',
-            onclick: () => {
-              clearErrors();
-              textarea.value = info();
+          'div',
+          { class: 'row' },
+          h('button', { class: 'btn', type: 'button', onclick: copy }, t('settingsCopy')),
+          h(
+            'button',
+            {
+              class: 'btn',
+              type: 'button',
+              onclick: () => {
+                clearErrors();
+                textarea.value = info();
+              },
             },
-          },
-          t('settingsClearErrors'),
+            t('settingsClearErrors'),
+          ),
         ),
       ),
     ),
