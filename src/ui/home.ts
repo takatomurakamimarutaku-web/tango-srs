@@ -8,11 +8,12 @@ import { weakPracticeWords } from '../core/weak';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
-import { isNightHour } from '../core/mascot';
+import { daySeed, homeLine, isNightHour } from '../core/mascot';
+import { mascotSay } from '../i18n/mascotLines';
 import { h, mount } from './dom';
 import { tabBar } from './tabbar';
 import { backupNudgeCard } from './backup';
-import { setFlash, takeFlash } from './flash';
+import { setFlash, takeFlashEntry } from './flash';
 
 function stat(label: string, value: number, testId: string) {
   return h('div', { class: 'stat', 'data-testid': testId }, h('div', { class: 'stat__value' }, value), h('div', { class: 'stat__label' }, label));
@@ -63,7 +64,7 @@ function progressRing(done: number, total: number): HTMLElement {
 
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const flash = takeFlash();
+  const flash = takeFlashEntry();
   const [words, chapters, counts, logs, nudge] = await Promise.all([
     getWords(ctx.db, ctx.deckId),
     getChapters(ctx.db, ctx.deckId),
@@ -72,7 +73,11 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     getAll<ReviewLog>(ctx.db, 'reviewLogs'),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
-      if (message) setFlash(message);
+      // 書き出したら、ヨコンがおじぎでお礼を言う
+      if (message) {
+        const [fr, text] = mascotSay('backupDone', Math.floor(Math.random() * 1000));
+        setFlash(text, fr);
+      }
       void renderHome(ctx);
     }),
   ]);
@@ -104,10 +109,23 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const startLabel = reviewedToday > 0 && todayCount > 0 ? t('homeContinue') : t('homeStart');
   const m = homeMascot(goal, todayCount, stats.due, streak);
   // 夜(18時〜翌5時前)のあいさつは Bonsoir と提灯のヨコン
-  const night = isNightHour(new Date().getHours());
+  const hour = new Date().getHours();
+  const night = isNightHour(hour);
+  // セリフは場面ごとに日替わり。新しい単語の上限で止まっているときは、その上限の案内(下の t)を使う
+  const seed = daySeed(today);
+  const line = blocked === 'newLimit' ? null : homeLine(m.key, m.pose, stats.overdue, hour, seed);
   const mascot = firstTime('welcome')
     ? mascotLine(night ? 'night' : 'greet', t(night ? 'mascotBonsoirFr' : 'mascotHelloFr'), t('mascotWelcome'))
-    : mascotLine(
+    : line
+      ? mascotLine(
+          line.pose,
+          ...mascotSay(line.scene, seed, {
+            count: line.scene === 'dueMany' ? stats.overdue : todayCount,
+            limit: ctx.settings.dailyLimit,
+            days: line.scene === 'streak' ? streak.days : (streak.brokenSince ?? 0),
+          }),
+        )
+      : mascotLine(
         night && m.pose === 'greet' ? 'night' : m.pose,
         t(night && m.fr === 'mascotHelloFr' ? 'mascotBonsoirFr' : m.fr),
         // 新しい単語の上限で止まっているときは、その上限の案内にする
@@ -133,7 +151,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       'main',
       { class: 'content home' },
       ctx.importedCount != null ? h('p', { class: 'notice' }, t('importDone', { count: ctx.importedCount })) : null,
-      flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash) : null,
+      flash ? (flash.fr ? mascotLine('bow', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'home-flash' }, flash.message)) : null,
       h(
         'section',
         { class: `hero${goal.achieved ? ' hero--done' : ''}`, 'aria-label': t('homeGoal') },

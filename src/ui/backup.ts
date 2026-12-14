@@ -1,4 +1,7 @@
 // 設定画面の「データ」: バックアップの書き出し・復元、初期データへのリセット。
+import { mascotLine } from './mascot';
+import { mascotSay } from '../i18n/mascotLines';
+import { daySeed } from '../core/mascot';
 import { backupFileName, buildBackup, parseBackup, type BackupError } from '../core/backup';
 import { backupNudge, snoozeUntil } from '../core/backupReminder';
 import { isYmd } from '../core/date';
@@ -98,6 +101,7 @@ export async function backupNudgeCard(ctx: AppContext, onDone: (message: string 
   return h(
     'section',
     { class: 'card backup-nudge', 'data-testid': 'backup-nudge' },
+    mascotLine('alert', ...mascotSay('backupRemind', daySeed(today))),
     h('p', { class: 'backup-nudge__title' }, nudge.days == null ? t('backupNudgeNever') : t('backupNudgeDays', { days: nudge.days })),
     h('p', { class: 'field__help muted' }, t('backupNudgeHelp')),
     h(

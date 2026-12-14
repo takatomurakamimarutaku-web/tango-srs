@@ -37,3 +37,77 @@ export function resultPose(tier: ResultTier, newlyMastered: number): MascotPose 
 export function isNightHour(hour: number): boolean {
   return hour >= 18 || hour < 5;
 }
+
+/** セリフの場面(文は src/i18n/mascotLines.ts)。 */
+export type MascotScene =
+  | 'greetMorning' | 'greetDay' | 'greetNight' | 'due' | 'dueMany' | 'done' | 'limit' | 'comeback' | 'streak'
+  | 'drum' | 'resultPerfect' | 'resultGood' | 'resultOk' | 'resultLow' | 'mastered' | 'milestone'
+  | 'hint' | 'wordAdded' | 'backupDone' | 'backupRemind';
+
+/** n 個の案から seed で1つ選ぶ(0〜n-1)。seed が同じなら同じ案。 */
+export function pickIndex(n: number, seed: number): number {
+  if (n <= 1) return 0;
+  const s = Math.abs(Math.trunc(seed));
+  return s % n;
+}
+
+/** 日付(YYYY-MM-DD)から日替わりの seed を作る。 */
+export function daySeed(date: string): number {
+  let hash = 0;
+  for (const ch of date) hash = (hash * 31 + ch.charCodeAt(0)) % 1000003;
+  return hash;
+}
+
+/** 期限切れが「たまっている」とみなす数。 */
+export const DUE_MANY = 50;
+
+export type HomeLine = { scene: MascotScene; pose: MascotPose } | null;
+
+/**
+ * ホームのセリフの場面。homeMascot の結果(key)を、セリフ集の場面としぐさに読み替える。
+ * - 今日の復習がある: 期限切れ(期限を過ぎた語。新しい単語は数えない)が DUE_MANY 以上なら dueMany(びっくり)。それ以外は日替わりで、時刻のあいさつ(朝5〜11時 / 昼 / 夜18〜5時)か、今日の語数のセリフ。
+ * - null のとき(連続が切れそう、など)は、homeMascot の文言をそのまま使う。
+ */
+export function homeLine(key: string, pose: MascotPose, overdue: number, hour: number, seed: number): HomeLine {
+  switch (key) {
+    case 'mascotHomeDue': {
+      if (overdue >= DUE_MANY) return { scene: 'dueMany', pose: 'surprise' };
+      if (Math.trunc(seed / 3) % 2 === 1) return { scene: 'due', pose: 'cheer' };
+      if (isNightHour(hour)) return { scene: 'greetNight', pose: 'night' };
+      return { scene: hour < 11 ? 'greetMorning' : 'greetDay', pose: 'greet' };
+    }
+    case 'mascotHomeComeback':
+      return { scene: 'comeback', pose };
+    case 'mascotHomeGoalStreak':
+      return { scene: 'streak', pose };
+    case 'mascotHomeDone':
+      // 「お茶にしよう」などのセリフなので、目標達成のときもお茶のしぐさにそろえる
+      return { scene: 'done', pose: 'relax' };
+    case 'mascotHomeLimit':
+      return { scene: 'limit', pose };
+    default:
+      return null;
+  }
+}
+
+/** 習得した単語の合計の節目。 */
+export const MILESTONES = [10, 25, 50, 100, 150, 200, 300, 500, 1000] as const;
+
+/** before → after で越えた節目のうち一番大きいもの。越えていなければ null。 */
+export function milestoneReached(before: number, after: number): number | null {
+  let hit: number | null = null;
+  for (const m of MILESTONES) if (before < m && m <= after) hit = m;
+  return hit;
+}
+
+const TIER_SCENE: Record<ResultTier, MascotScene> = { perfect: 'resultPerfect', good: 'resultGood', ok: 'resultOk', low: 'resultLow' };
+
+/**
+ * 結果発表の場面としぐさ。節目を越えた → milestone(桜吹雪)、よくできた回で新しく習得 → mastered(桜吹雪)、それ以外は段階どおり。
+ * 全問正解は節目がなければ perfect のまま。
+ */
+export function resultLineFor(tier: ResultTier, newlyMastered: number, milestone: number | null): { scene: MascotScene; pose: MascotPose } {
+  if (milestone != null) return { scene: 'milestone', pose: 'celebrate' };
+  if (tier === 'good' && newlyMastered > 0) return { scene: 'mastered', pose: 'celebrate' };
+  return { scene: TIER_SCENE[tier], pose: POSE[tier] };
+}

@@ -17,7 +17,8 @@ import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeW
 import type { ReviewLog } from '../core/types';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
-import { resultPose, resultTier, type ResultTier } from '../core/mascot';
+import { milestoneReached, resultLineFor, resultTier } from '../core/mascot';
+import { mascotSay } from '../i18n/mascotLines';
 import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
@@ -121,13 +122,6 @@ function gradeRow(label: string, answer: string | (Node | string | null)[], valu
 }
 
 const speakRow = (btn: HTMLElement | null) => (btn ? h('div', { class: 'card__speak' }, btn) : null);
-
-function resultLine(tier: ResultTier): [string, string] {
-  if (tier === 'perfect') return [t('mascotPerfectFr'), t('mascotPerfect')];
-  if (tier === 'good') return [t('mascotGoodFr'), t('mascotGood')];
-  if (tier === 'ok') return [t('mascotOkTierFr'), t('mascotOkTier')];
-  return [t('mascotOkFr'), t('mascotLow')];
-}
 
 function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
   const el = mascotLine(...args);
@@ -245,6 +239,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const graduated = stillWeak ? new Set(results.map((r) => r.before.id).filter((id) => !stillWeak.has(id))).size : 0;
     // 結果発表: 「結果発表〜!」→「ドゥルルル…」→ 正解数とヨコンのしぐさ。タップで飛ばせる
     const tier = resultTier(correct, results.length);
+    // セリフは回ごとにランダム。練習・見直しの回は習得や節目を祝わない
+    const lineSeed = Math.floor(Math.random() * 1000);
+    const gained = isWeak || isMastered ? 0 : newlyMastered;
+    const masteredBefore = words.filter((w) => w.mastered).length;
+    const milestone = gained > 0 ? milestoneReached(masteredBefore, masteredBefore + gained) : null;
+    const result = resultLineFor(tier, gained, milestone);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
     const reveal = h(
       'div',
@@ -258,7 +258,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       if (done) return;
       done = true;
       timers.forEach((id) => clearTimeout(id));
-      updateMascot(mascot, resultPose(tier, isWeak || isMastered ? 0 : newlyMastered), ...resultLine(tier));
+      updateMascot(mascot, result.pose, ...mascotSay(result.scene, lineSeed, { count: newlyMastered, total: milestone ?? 0 }));
       reveal.classList.add('is-on');
       rest.classList.add('is-on');
       main.classList.remove('result-skip');
@@ -315,7 +315,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       finish();
     } else {
-      timers.push(window.setTimeout(() => { if (!done) updateMascot(mascot, 'drum', '', t('mascotDrum')); }, 600));
+      timers.push(window.setTimeout(() => { if (!done) updateMascot(mascot, 'drum', ...mascotSay('drum', lineSeed)); }, 600));
       timers.push(window.setTimeout(finish, 1500));
     }
   };
@@ -509,7 +509,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
 
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
     if (showHintTip === null) showHintTip = firstTime('hint');
-    const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('teach', t('mascotHintFr'), t('mascotHintTip')) : null;
+    const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('teach', ...mascotSay('hint', 0)) : null;
     // 1つ前のカードがあれば、カードの上に取り消しボタンを出す(取り消した直後は同じカードに戻っているので、さらに前へ戻れる)
     const prev = results[results.length - 1];
     const undoRow = prev
