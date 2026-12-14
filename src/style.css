@@ -213,3 +213,28 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .data-actions .field__help { margin: 0; }
 .data-actions .btn--danger { margin-top: 12px; }
 .notice--error { background: #ffebe9; color: var(--ng); }
+
+/* 学習履歴と統計 */
+.stat__sub { font-size: 0.75rem; margin-top: 2px; }
+.stats-totals { font-size: 0.8125rem; margin: 10px 0 0; }
+.daily__bars { display: flex; align-items: stretch; gap: 4px; height: 140px; }
+.daily__col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.daily__num { font-size: 0.6875rem; color: var(--muted); min-height: 1em; }
+.daily__stack { width: 100%; max-width: 18px; display: flex; flex-direction: column; border-radius: 4px 4px 0 0; overflow: hidden; min-height: 0; }
+.daily__ok { background: var(--primary); }
+.daily__ng { background: var(--accent); }
+.daily__day { font-size: 0.6875rem; white-space: nowrap; }
+.daily__legend { font-size: 0.75rem; margin: 8px 0 0; }
+.daily__key--ok { color: var(--primary); }
+.daily__key--ng { color: var(--accent); }
+.level-dist { list-style: none; margin: 0; display: grid; gap: 8px; }
+.level-dist__row { display: grid; grid-template-columns: 5.5em 1fr 2.5em; align-items: center; gap: 8px; font-size: 0.875rem; }
+.level-dist__track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.level-dist__fill { display: block; height: 100%; background: var(--accent); }
+.level-dist__count { text-align: right; font-variant-numeric: tabular-nums; }
+.recent__row { display: grid; grid-template-columns: 1.5em 1fr; column-gap: 8px; align-items: baseline; padding: 8px 12px !important; }
+.recent__mark { font-weight: 700; }
+.recent__mark.is-ok { color: var(--primary); }
+.recent__mark.is-ng { color: var(--fg); }
+.recent__word { font-family: var(--mincho); word-break: break-word; }
+.recent__meta { grid-column: 2; font-size: 0.75rem; }

@@ -12,6 +12,7 @@ import { renderChapters } from './chapters';
 import { renderEdit } from './edit';
 import { renderList } from './list';
 import { renderSettings } from './settings';
+import { renderStats } from './stats';
 import { renderStudy } from './study';
 
 export type AppContext = {
@@ -54,6 +55,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = location.hash || '#/';
     const view = route.startsWith('#/study')
       ? renderStudy(ctx)
+      : route.startsWith('#/stats')
+        ? renderStats(ctx)
       : route.startsWith('#/chapters')
         ? renderChapters(ctx)
         : route.startsWith('#/word/')
