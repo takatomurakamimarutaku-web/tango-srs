@@ -19,6 +19,7 @@ import { h } from './dom';
 import { reloadActiveDeck } from './decks';
 import { isStandalone, persistState, type PersistState } from './storage';
 import { applyTheme } from './theme';
+import { applyTextSize } from './textSize';
 import { APP_VERSION, formatBuildTime } from './version';
 
 function errorMessage(e: BackupError): string {
@@ -188,6 +189,7 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
       await reloadActiveDeck(ctx);
       setLang(ctx.settings.uiLang);
       applyTheme(ctx.settings.theme);
+      applyTextSize(ctx.settings.textSize);
       done(t('backupRestored', { words: r.data.words.length }));
     }),
   );
