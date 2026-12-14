@@ -12,6 +12,10 @@ import { renderChapters } from './chapters';
 import { renderEdit } from './edit';
 import { renderImportCsv } from './importCsv';
 import { renderList } from './list';
+import { GUIDE_TIP_KEY, renderGuide } from './guide';
+import { renderLegal } from './legal';
+import { tipSeen } from './mascot';
+import { shouldAutoOpenGuide } from '../core/guide';
 import { applyTheme } from './theme';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
@@ -60,8 +64,17 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   const render = () => {
     const route = location.hash || '#/';
-    const view = route.startsWith('#/study/mastered')
-      ? renderStudy(ctx, 'mastered')
+    // 本当に初めての起動では、ホームの前に使い方ガイドを開く
+    if ((route === '#/' || route === '#') && shouldAutoOpenGuide({ guide: tipSeen(GUIDE_TIP_KEY), welcome: tipSeen('welcome') })) {
+      location.replace('#/guide');
+      return;
+    }
+    const view = route.startsWith('#/guide')
+      ? renderGuide(ctx)
+      : route.startsWith('#/legal/')
+        ? renderLegal(ctx, route)
+      : route.startsWith('#/study/mastered')
+        ? renderStudy(ctx, 'mastered')
       : route.startsWith('#/study')
       ? renderStudy(ctx)
       : route.startsWith('#/stats')
