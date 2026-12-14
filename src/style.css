@@ -786,3 +786,16 @@ select.btn.btn--select { -webkit-appearance: none; appearance: none; text-align:
 .sheet__actions .btn { margin: 0; min-height: 48px; }
 .btn.btn--danger-fill { background: var(--ng-fill); border-color: var(--ng-fill); color: var(--on-primary); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .toast, .sheet, .sheet-overlay { animation: none; } }
+
+/* ===== ブラッシュアップその2・残りの画面を1つの箱の行にそろえる(docs/01 §10「画面の骨組み」) ===== */
+.recent.group, .chapter-admin.group { padding: 0; }
+.recent.group > .recent__row { padding: 10px 14px !important; }
+.chapter-admin.group > .chapter-admin__row { padding: 4px 6px 4px 2px; }
+/* 長い説明は「くわしく」にたたむ */
+.more { margin: 0; }
+.more__summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; list-style: none; color: var(--muted); font-size: 0.8125rem; -webkit-tap-highlight-color: transparent; }
+.more__summary::-webkit-details-marker { display: none; }
+.more__summary::after { content: '›'; font-size: 1rem; transition: transform 0.15s; }
+.more[open] > .more__summary::after { transform: rotate(90deg); }
+.more > .field__help { margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { .more__summary::after { transition: none; } }

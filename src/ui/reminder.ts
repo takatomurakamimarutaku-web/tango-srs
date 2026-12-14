@@ -10,6 +10,7 @@ import type { AppContext } from './app';
 import { downloadText } from './backup';
 import { reportError } from './debug';
 import { h } from './dom';
+import { moreHelp } from './more';
 
 type BadgeNavigator = Navigator & {
   setAppBadge?: (n?: number) => Promise<void>;
@@ -130,8 +131,8 @@ export function reminderSection(ctx: AppContext, onSaved: () => void, show: (mes
       timeError,
     ),
     h('button', { class: 'btn btn--primary', type: 'button', onclick: exportIcs, 'data-testid': 'reminder-calendar' }, t('reminderCalendar')),
-    h('div', { class: 'field__help muted' }, t('reminderCalendarHelp')),
+    moreHelp(t('reminderCalendarHelp')),
     h('label', { class: 'check' }, badge, h('span', null, t('reminderBadge'))),
-    h('div', { class: 'field__help muted' }, t('reminderBadgeHelp')),
+    moreHelp(t('reminderBadgeHelp')),
   );
 }

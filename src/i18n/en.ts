@@ -32,6 +32,7 @@ export const en: Messages = {
   homeLimitReached: 'Daily limit reached ({limit} words)',
   homeNewLimitReached: 'New words today: up to {limit}. More tomorrow',
   homeChapters: 'Progress by chapter',
+  moreDetails: 'More details',
   confirmCancel: 'Cancel',
   confirmDelete: 'Delete',
   confirmDiscard: 'Discard changes',
