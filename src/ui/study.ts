@@ -2,13 +2,14 @@
 // mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
+// 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
 import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
 import { t } from '../i18n';
-import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
+import { countReviewedOn, getChapters, getWords, saveReview, undoReview } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
@@ -17,7 +18,8 @@ import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
 import { judgeMeaning, judgeReading, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
 
-type Result = { before: Word; after: Word; correct: boolean };
+/** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
+type Result = { before: Word; after: Word; correct: boolean; logId: string; card: CardState };
 
 type CardState = {
   revealed: boolean;
@@ -142,6 +144,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
   let index = 0;
   let card = freshCard();
   const opts = { levels: ctx.settings.levels, onWrong: ctx.settings.onWrong };
+  let undoing = false;
+  /** 取り消した直後のカードに案内を出す */
+  let justUndone = false;
 
   const header = (right: string | null) =>
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
@@ -157,17 +162,37 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const applied = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
     const after = applied.word;
     const log = { ...applied.log, direction: directions[index] };
+    let logId: string;
     try {
-      await saveReview(ctx.db, after, log);
+      logId = (await saveReview(ctx.db, after, log)).id;
     } catch (err) {
       card.saving = false;
       draw();
       throw err;
     }
-    results.push({ before: w, after, correct: isAnswerCorrect(log.readingOk, log.meaningOk) });
+    results.push({ before: w, after, correct: isAnswerCorrect(log.readingOk, log.meaningOk), logId, card: { ...card, saving: false } });
     stopSpeaking();
     index++;
     card = freshCard();
+    justUndone = false;
+    draw();
+  };
+
+  /** 直前の採点を取り消す: 単語を採点前に戻して履歴を消し、そのカードを採点したときの状態で開き直す。 */
+  const undo = async () => {
+    const last = results[results.length - 1];
+    if (!last || undoing || card.saving) return;
+    undoing = true;
+    try {
+      await undoReview(ctx.db, last.before, last.logId);
+    } finally {
+      undoing = false;
+    }
+    results.pop();
+    stopSpeaking();
+    index--;
+    card = { ...last.card, saving: false };
+    justUndone = true;
     draw();
   };
 
@@ -229,7 +254,21 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       reveal,
       rest,
     );
-    mount(ctx.root, header(null), main, h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))));
+    const undoLast = () => {
+      timers.forEach((id) => clearTimeout(id));
+      void undo();
+    };
+    mount(
+      ctx.root,
+      header(null),
+      main,
+      h(
+        'footer',
+        { class: 'actions row' },
+        h('button', { class: 'btn', type: 'button', onclick: undoLast, 'data-testid': 'undo' }, t('studyUndoLast')),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome')),
+      ),
+    );
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       finish();
     } else {
@@ -381,7 +420,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       ? h(
           'footer',
           { class: 'actions' },
-          !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
+          justUndone ? h('p', { class: 'center muted small', 'data-testid': 'undone' }, t('studyUndone')) : !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
           h('button', { class: 'btn btn--primary', type: 'button', disabled: !graded || card.saving, onclick: () => void next(), 'data-testid': 'next' }, t('studyNext')),
         )
       : h(
@@ -401,8 +440,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
     if (showHintTip === null) showHintTip = firstTime('hint');
     const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('think', t('mascotHintFr'), t('mascotHintTip')) : null;
-    const progress = t(isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length });
-    mount(ctx.root, header(progress), h('main', { class: 'content' }, tip, body), footer);
+    // 1つ前のカードがあれば、カードの上に取り消しボタンを出す(取り消した直後は同じカードに戻っているので、さらに前へ戻れる)
+    const prev = results[results.length - 1];
+    const undoRow = prev
+      ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
+      : null;
+    mount(ctx.root, header(t(isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, undoRow, body), footer);
   };
 
   draw();
