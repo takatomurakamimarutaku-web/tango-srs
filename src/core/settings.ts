@@ -1,7 +1,7 @@
 // 設定値の検証と正規化。DOMに依存しない。
 import { isThemePref } from './theme';
 import { parseReminderTime } from './reminder';
-import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings } from './types';
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
@@ -26,6 +26,10 @@ function isOnWrong(v: unknown): v is OnWrong {
 
 export function isFuriganaMode(v: unknown): v is FuriganaMode {
   return v === 'answer' || v === 'always' || v === 'off';
+}
+
+export function isStudyDirection(v: unknown): v is StudyDirection {
+  return v === 'jaFr' || v === 'frJa' || v === 'mixed';
 }
 
 function isLevels(v: unknown): v is number[] {
@@ -57,5 +61,6 @@ export function normalizeSettings(raw: unknown): Settings {
     reminderTime: typeof r.reminderTime === 'string' && parseReminderTime(r.reminderTime) ? r.reminderTime : DEFAULT_SETTINGS.reminderTime,
     badge: typeof r.badge === 'boolean' ? r.badge : DEFAULT_SETTINGS.badge,
     answerMode: r.answerMode === 'self' || r.answerMode === 'typed' ? r.answerMode : DEFAULT_SETTINGS.answerMode,
+    studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
   };
 }

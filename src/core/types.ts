@@ -32,6 +32,8 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
+  /** 出題方向。v0.15.0 より前の履歴には無い(= 'jaFr') */
+  direction?: CardDirection;
   /** 'mastered' = 習得済みの見直しでの採点(1日の上限に数えない)。通常の復習は項目なし */
   mode?: 'mastered';
 };
@@ -42,6 +44,10 @@ export type OnWrong = 'reset' | 'down';
 export type FuriganaMode = 'answer' | 'always' | 'off';
 /** 画面の色。system は端末のダークモード設定に従う。 */
 export type ThemePref = 'system' | 'light' | 'dark';
+/** 1枚のカードの出題方向。jaFr = 日本語を見てフランス語を答える、frJa = フランス語を見て日本語(と読み)を答える */
+export type CardDirection = 'jaFr' | 'frJa';
+/** 設定の出題方向。mixed はカードごとにランダム */
+export type StudyDirection = CardDirection | 'mixed';
 
 /** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
 export type AnswerMode = 'self' | 'typed';
@@ -60,6 +66,7 @@ export type Settings = {
   /** ホーム画面のアイコンに今日の復習件数を表示する(Badging API) */
   badge: boolean;
   answerMode: AnswerMode;
+  studyDirection: StudyDirection;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -75,4 +82,5 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '20:00',
   badge: false,
   answerMode: 'self',
+  studyDirection: 'jaFr',
 };
