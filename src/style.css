@@ -43,7 +43,8 @@ body { min-height: 100vh; min-height: 100dvh; }
   padding-right: env(safe-area-inset-right);
 }
 h1 { font-size: 1.25rem; margin: 0; }
-.brand { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1; letter-spacing: -0.01em; }
+.brand__mark { width: 36px; height: 36px; flex: none; display: block; }
 .brand__accent { color: var(--accent); }
 h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .muted { color: var(--muted); }
