@@ -7,6 +7,7 @@ import { SCHEMA_VERSION } from '../db/idb';
 import type { AppContext } from './app';
 import { clearErrors, debugInfoText, getErrors } from './debug';
 import { h, mount } from './dom';
+import { tabBar } from './tabbar';
 import { setFlash, takeFlash } from './flash';
 import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
@@ -198,7 +199,7 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('settingsTitle'))),
+    h('header', { class: 'topbar topbar--root' }, h('h1', null, t('settingsTitle'))),
     h(
       'main',
       { class: 'content' },
@@ -249,5 +250,6 @@ export async function renderSettings(ctx: AppContext): Promise<void> {
         ),
       ),
     ),
+    tabBar('settings'),
   );
 }
