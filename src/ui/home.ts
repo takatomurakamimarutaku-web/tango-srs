@@ -41,6 +41,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         'nav',
         { class: 'topbar__nav' },
         h('a', { class: 'topbar__link', href: '#/list', 'data-testid': 'nav-list' }, t('navList')),
+        h('a', { class: 'topbar__link', href: '#/stats', 'data-testid': 'nav-stats' }, t('navStats')),
         h('a', { class: 'topbar__link', href: '#/settings' }, t('navSettings')),
       ),
     ),
