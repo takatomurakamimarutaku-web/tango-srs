@@ -1,20 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { moodForResult } from './mascot';
+import { poseForTier, resultTier } from './mascot';
 
-describe('moodForResult', () => {
-  it('0件は normal', () => {
-    expect(moodForResult(0, 0)).toBe('normal');
+describe('resultTier', () => {
+  it('0件は ok', () => {
+    expect(resultTier(0, 0)).toBe('ok');
   });
-  it('80%以上は happy(境界を含む)', () => {
-    expect(moodForResult(8, 10)).toBe('happy');
-    expect(moodForResult(10, 10)).toBe('happy');
+  it('全問正解は perfect', () => {
+    expect(resultTier(10, 10)).toBe('perfect');
+    expect(resultTier(1, 1)).toBe('perfect');
   });
-  it('50%以上80%未満は normal', () => {
-    expect(moodForResult(5, 10)).toBe('normal');
-    expect(moodForResult(7, 10)).toBe('normal');
+  it('80%以上(全問正解以外)は good', () => {
+    expect(resultTier(8, 10)).toBe('good');
+    expect(resultTier(9, 10)).toBe('good');
   });
-  it('50%未満は sad', () => {
-    expect(moodForResult(4, 10)).toBe('sad');
-    expect(moodForResult(0, 3)).toBe('sad');
+  it('50%以上80%未満は ok', () => {
+    expect(resultTier(5, 10)).toBe('ok');
+    expect(resultTier(7, 10)).toBe('ok');
+  });
+  it('50%未満は low', () => {
+    expect(resultTier(4, 10)).toBe('low');
+    expect(resultTier(0, 3)).toBe('low');
+  });
+});
+
+describe('poseForTier', () => {
+  it('段階ごとのしぐさ', () => {
+    expect(poseForTier('perfect')).toBe('perfect');
+    expect(poseForTier('good')).toBe('happy');
+    expect(poseForTier('ok')).toBe('think');
+    expect(poseForTier('low')).toBe('sad');
   });
 });

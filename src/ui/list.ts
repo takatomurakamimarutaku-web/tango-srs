@@ -6,7 +6,8 @@ import { t } from '../i18n';
 import { getChapters, getWords } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
-import { takeFlash } from './flash';
+import { takeFlashEntry } from './flash';
+import { mascotLine } from './mascot';
 
 // 画面を離れて戻ってきても条件を保つ(アプリを開いている間だけ)
 let query: WordQuery = { ...EMPTY_QUERY };
@@ -79,7 +80,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
   const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
-  const flash = takeFlash();
+  const flash = takeFlashEntry();
 
   // 存在しない章が条件に残っていたら外す
   if (query.chapter !== 'all' && query.chapter !== 'none' && !names.has(query.chapter)) query = { ...query, chapter: 'all' };
@@ -161,7 +162,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
   mount(
     ctx.root,
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters'))),
-    h('main', { class: 'content' }, flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash) : null, filters, listEl),
+    h('main', { class: 'content' }, flash ? (flash.fr ? mascotLine('happy', flash.fr, flash.message) : h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash.message)) : null, filters, listEl),
     h(
       'footer',
       { class: 'actions' },

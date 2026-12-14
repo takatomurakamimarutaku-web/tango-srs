@@ -1,12 +1,22 @@
-// マスコット「ヨコン」の表情を決める純粋関数(DOMに依存しない)
+// マスコット「ヨコン」の表情・しぐさを決める純粋関数(DOMに依存しない)
 
-export type MascotMood = 'normal' | 'happy' | 'sad';
+/** 表情としぐさ。perfect=ジャンプ+星、happy=しっぽを振る、think=首をかしげる、sad=耳が下がって汗 */
+export type MascotPose = 'normal' | 'happy' | 'perfect' | 'think' | 'sad';
 
-/** 結果画面の表情。正解率 80% 以上は happy、50% 未満は sad、それ以外と 0 件は normal。 */
-export function moodForResult(correct: number, total: number): MascotMood {
-  if (total <= 0) return 'normal';
+export type ResultTier = 'perfect' | 'good' | 'ok' | 'low';
+
+/** 結果の段階。全問正解は perfect、80% 以上は good、50% 未満は low、それ以外と 0 件は ok。 */
+export function resultTier(correct: number, total: number): ResultTier {
+  if (total <= 0) return 'ok';
+  if (correct >= total) return 'perfect';
   const rate = correct / total;
-  if (rate >= 0.8) return 'happy';
-  if (rate < 0.5) return 'sad';
-  return 'normal';
+  if (rate >= 0.8) return 'good';
+  if (rate < 0.5) return 'low';
+  return 'ok';
+}
+
+const POSE: Record<ResultTier, MascotPose> = { perfect: 'perfect', good: 'happy', ok: 'think', low: 'sad' };
+
+export function poseForTier(tier: ResultTier): MascotPose {
+  return POSE[tier];
 }
