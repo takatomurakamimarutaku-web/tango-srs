@@ -1,4 +1,5 @@
 // 設定値の検証と正規化。DOMに依存しない。
+import { isThemePref } from './theme';
 import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
@@ -45,5 +46,6 @@ export function normalizeSettings(raw: unknown): Settings {
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    theme: isThemePref(r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
   };
 }

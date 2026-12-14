@@ -1,4 +1,5 @@
 import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, parseDailyLimit } from '../core/settings';
+import { isThemePref } from '../core/theme';
 import type { OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
 import { getWords, saveSettings } from '../db/repo';
@@ -10,6 +11,7 @@ import { setFlash, takeFlash } from './flash';
 import { dataSection } from './backup';
 import { APP_VERSION, COMMIT, formatBuildTime } from './version';
 import { mascotLine } from './mascot';
+import { applyTheme } from './theme';
 
 function row(label: string, value: string, testId?: string) {
   return h('div', { class: 'kv' }, h('span', { class: 'kv__k' }, label), h('span', { class: 'kv__v', 'data-testid': testId }, value));
@@ -73,6 +75,20 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     });
   });
 
+  const theme = h('select', { id: 'set-theme', class: 'field__input', 'data-testid': 'set-theme' });
+  theme.append(
+    h('option', { value: 'system' }, t('themeSystem')),
+    h('option', { value: 'light' }, t('themeLight')),
+    h('option', { value: 'dark' }, t('themeDark')),
+  );
+  theme.value = ctx.settings.theme;
+  theme.addEventListener('change', () => {
+    const v = isThemePref(theme.value) ? theme.value : 'system';
+    // 色はすぐ変える(保存は後から)
+    applyTheme(v);
+    void updateSettings(ctx, { theme: v }).then(() => onSaved(false));
+  });
+
   const field = (id: string, label: string, input: HTMLElement, help: string | null, extra?: HTMLElement) =>
     h('div', { class: 'field' }, h('label', { class: 'field__label muted', for: id }, label), input, extra, help ? h('div', { class: 'field__help muted' }, help) : null);
 
@@ -82,6 +98,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-lang', t('settingsLang'), lang, null),
+    field('set-theme', t('settingsTheme'), theme, t('settingsThemeHelp')),
   );
 }
 
