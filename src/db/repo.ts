@@ -1,6 +1,7 @@
 // アプリのデータの読み書き。
 import { isoToLocalYmd, type YMD } from '../core/date';
-import { DEFAULT_SETTINGS, type Chapter, type ReviewLog, type Settings, type Word } from '../core/types';
+import { normalizeSettings } from '../core/settings';
+import { type Chapter, type ReviewLog, type Settings, type Word } from '../core/types';
 import { reqToPromise, txDone } from './idb';
 
 export function newId(): string {
@@ -18,10 +19,9 @@ export const getChapters = (db: IDBDatabase) => getAll<Chapter>(db, 'chapters');
 
 export async function getSettings(db: IDBDatabase): Promise<Settings> {
   const tx = db.transaction('settings', 'readonly');
-  const rec = (await reqToPromise(tx.objectStore('settings').get('app'))) as
-    | { key: string; value: Partial<Settings> }
-    | undefined;
-  return { ...DEFAULT_SETTINGS, ...(rec?.value ?? {}) };
+  const rec = (await reqToPromise(tx.objectStore('settings').get('app'))) as { key: string; value: unknown } | undefined;
+  // 古い版の値や壊れた値でも動くよう、不正な項目は既定値にする
+  return normalizeSettings(rec?.value);
 }
 
 export async function saveSettings(db: IDBDatabase, settings: Settings): Promise<void> {

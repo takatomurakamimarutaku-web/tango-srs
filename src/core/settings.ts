@@ -1,0 +1,49 @@
+// 設定値の検証と正規化。DOMに依存しない。
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings } from './types';
+
+export const DAILY_LIMIT_MIN = 1;
+export const DAILY_LIMIT_MAX = 200;
+
+/** 全角数字を半角にする。 */
+function toHalfWidthDigits(s: string): string {
+  return s.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+}
+
+/** 1日の上限の入力値を検証する。整数で DAILY_LIMIT_MIN〜DAILY_LIMIT_MAX のときだけ ok。 */
+export function parseDailyLimit(raw: string): { ok: true; value: number } | { ok: false } {
+  const s = toHalfWidthDigits(raw.trim());
+  if (!/^\d+$/.test(s)) return { ok: false };
+  const n = Number(s);
+  if (!Number.isSafeInteger(n) || n < DAILY_LIMIT_MIN || n > DAILY_LIMIT_MAX) return { ok: false };
+  return { ok: true, value: n };
+}
+
+function isOnWrong(v: unknown): v is OnWrong {
+  return v === 'reset' || v === 'down';
+}
+
+function isLevels(v: unknown): v is number[] {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((n, i) => Number.isSafeInteger(n) && n > 0 && (i === 0 || n > (v[i - 1] as number)))
+  );
+}
+
+/**
+ * 保存されている値(古い版や壊れた値を含む)を正しい Settings にする。
+ * 不正な項目だけ既定値に置き換え、他の項目は残す。
+ */
+export function normalizeSettings(raw: unknown): Settings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const limit = r.dailyLimit;
+  return {
+    levels: isLevels(r.levels) ? [...r.levels] : [...DEFAULT_LEVELS],
+    onWrong: isOnWrong(r.onWrong) ? r.onWrong : DEFAULT_SETTINGS.onWrong,
+    dailyLimit:
+      typeof limit === 'number' && Number.isSafeInteger(limit) && limit >= DAILY_LIMIT_MIN && limit <= DAILY_LIMIT_MAX
+        ? limit
+        : DEFAULT_SETTINGS.dailyLimit,
+    uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+  };
+}

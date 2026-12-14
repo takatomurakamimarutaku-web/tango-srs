@@ -1,8 +1,8 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import type { Word } from '../core/types';
+import { DEFAULT_SETTINGS, type Word } from '../core/types';
 import { openDb } from './idb';
-import { countReviewedOn, deleteWord, getWord, getWords, putWord, saveReview } from './repo';
+import { countReviewedOn, deleteWord, getSettings, getWord, getWords, putWord, saveReview, saveSettings } from './repo';
 
 const word: Word = {
   id: 'w1',
@@ -58,5 +58,22 @@ describe('章の保存・削除', () => {
     expect((await getChapters(db)).map((c) => c.id)).toEqual(['b']);
     const byId = new Map((await getWords(db)).map((w) => [w.id, w.chapterId]));
     expect([byId.get('x'), byId.get('y')]).toEqual([null, 'b']);
+  });
+});
+
+describe('設定の保存と読み込み', () => {
+  it('未保存なら既定値、保存した値はそのまま読める', async () => {
+    const db = await openDb('repo-test-settings', new IDBFactory());
+    expect(await getSettings(db)).toEqual(DEFAULT_SETTINGS);
+    const s = { ...DEFAULT_SETTINGS, dailyLimit: 50, onWrong: 'down' as const, uiLang: 'fr' as const };
+    await saveSettings(db, s);
+    expect(await getSettings(db)).toEqual(s);
+  });
+  it('壊れた値が保存されていても、その項目だけ既定値で読める', async () => {
+    const db = await openDb('repo-test-settings-2', new IDBFactory());
+    const tx = db.transaction('settings', 'readwrite');
+    tx.objectStore('settings').put({ key: 'app', value: { dailyLimit: -1, onWrong: 'down' } });
+    await new Promise((r) => (tx.oncomplete = r));
+    expect(await getSettings(db)).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down' });
   });
 });

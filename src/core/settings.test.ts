@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { DAILY_LIMIT_MAX, normalizeSettings, parseDailyLimit } from './settings';
+import { DEFAULT_SETTINGS } from './types';
+
+describe('parseDailyLimit', () => {
+  it('1〜200 の整数を受け付ける(前後の空白・全角数字も可)', () => {
+    expect(parseDailyLimit('1')).toEqual({ ok: true, value: 1 });
+    expect(parseDailyLimit(' 30 ')).toEqual({ ok: true, value: 30 });
+    expect(parseDailyLimit('５０')).toEqual({ ok: true, value: 50 });
+    expect(parseDailyLimit(String(DAILY_LIMIT_MAX))).toEqual({ ok: true, value: 200 });
+  });
+  it('範囲外・小数・空・文字は受け付けない', () => {
+    for (const s of ['0', '201', '-5', '1.5', '', '  ', 'abc', '1e2', '10語']) expect(parseDailyLimit(s), s).toEqual({ ok: false });
+  });
+});
+
+describe('normalizeSettings', () => {
+  it('空や不正な値は既定値になる', () => {
+    expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
+    expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(normalizeSettings('x')).toEqual(DEFAULT_SETTINGS);
+  });
+  it('正しい項目は残し、不正な項目だけ既定値に置き換える', () => {
+    const s = normalizeSettings({ onWrong: 'down', dailyLimit: 0, uiLang: 'fr', levels: [3, 2] });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
+  });
+  it('すべて正しければそのまま', () => {
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr' };
+    expect(normalizeSettings(v)).toEqual(v);
+  });
+  it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
+    const s = normalizeSettings({ onWrong: 'keep', dailyLimit: 12.5, uiLang: 'en' });
+    expect(s).toEqual(DEFAULT_SETTINGS);
+  });
+  it('既定値の levels 配列を共有しない', () => {
+    const s = normalizeSettings({});
+    s.levels.push(99);
+    expect(normalizeSettings({}).levels).toEqual([2, 4, 7, 10, 15]);
+  });
+});
