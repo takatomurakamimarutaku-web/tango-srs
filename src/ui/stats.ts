@@ -148,7 +148,7 @@ export async function renderStats(ctx: AppContext): Promise<void> {
             h(
               'span',
               { class: 'recent__meta muted' },
-              `${formatBuildTime(l.reviewedAt).slice(5)} · ${t('statsLevelUp', { from: progressLabel(l.levelBefore, false), to: progressLabel(l.levelAfter, l.masteredAfter) })}`,
+              `${formatBuildTime(l.reviewedAt).slice(5)} · ${t('statsLevelUp', { from: progressLabel(l.levelBefore, false), to: progressLabel(l.levelAfter, l.masteredAfter) })}${l.manualLevel ? ` ${t('statsManualLevel')}` : ''}`,
             ),
           );
         }),

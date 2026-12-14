@@ -77,14 +77,21 @@ export function summarize(logs: readonly ReviewLog[], today: YMD, dayOf: DayOf =
 
 export type LevelBucket = { key: 'new' | 'mastered' | number; count: number };
 
-/** 学習状況の内訳: 未学習、各レベル、習得済み(levels にないレベルは近い上のレベルに入れず、そのまま追加する)。 */
+/**
+ * 学習状況の内訳: 未学習 → レベルの小さい順 → 習得済み。
+ * 自動の段階(levels)は0語でも行を出し、手動で指定したそれ以外のレベル(例: 5)は単語があるときだけ出す。
+ */
 export function levelDistribution(words: readonly Word[], levels: readonly number[]): LevelBucket[] {
-  const counts = new Map<LevelBucket['key'], number>([['new', 0], ...levels.map((l): [number, number] => [l, 0]), ['mastered', 0]]);
+  const byLevel = new Map<number, number>(levels.map((l): [number, number] => [l, 0]));
+  let fresh = 0;
+  let mastered = 0;
   for (const w of words) {
-    const k: LevelBucket['key'] = w.mastered ? 'mastered' : w.level == null ? 'new' : w.level;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
+    if (w.mastered) mastered++;
+    else if (w.level == null) fresh++;
+    else byLevel.set(w.level, (byLevel.get(w.level) ?? 0) + 1);
   }
-  return [...counts].map(([key, count]) => ({ key, count }));
+  const mid = [...byLevel].sort((a, b) => a[0] - b[0]).map(([key, count]) => ({ key, count }));
+  return [{ key: 'new', count: fresh }, ...mid, { key: 'mastered', count: mastered }];
 }
 
 export type WeakWord = { word: Word; wrong: number; reviews: number };

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { chapterNameFromCell, hasChanges, parseNotionDate, planNotionImport, type ImportOptions } from './notionCsv';
-import { DEFAULT_LEVELS, type Chapter, type Word } from './types';
+import type { Chapter, Word } from './types';
 
 const NOW = '2026-12-14T09:00:00.000Z';
 const opts = (over: Partial<ImportOptions> = {}): ImportOptions => {
   let n = 0;
-  return { updateExisting: false, levels: DEFAULT_LEVELS, nowIso: NOW, newId: () => `id${++n}`, deckId: 'd1', ...over };
+  return { updateExisting: false, nowIso: NOW, newId: () => `id${++n}`, deckId: 'd1', ...over };
 };
 
 // Notion の「Markdown & CSV」書き出し(_all.csv)と同じ列・値の形
 const HEADER = 'Vocabulaire,10min,1min,First,ID(1),Last,Lecture,MàJ,Mot Focus,Next,Niveau,Sens,ok,vocab chapter';
 const csv = (...rows: string[]) => '﻿' + [HEADER, ...rows].join('\r\n') + '\r\n';
 const R = {
-  hada: '若々しい肌,3,1,"April 10, 2026 1:52 PM",5,22/07/2026,wakawakashii hada,No,若々しい,"August 5, 2026",14,peau jeune,No,Apparence (https://app.notion.com/p/33ed5c36b70c807eada0e43c72183055)',
+  hada: '若々しい肌,3,1,"April 10, 2026 1:52 PM",5,22/07/2026,wakawakashii hada,No,若々しい,"August 5, 2026",16,peau jeune,No,Apparence (https://app.notion.com/p/33ed5c36b70c807eada0e43c72183055)',
   fix: '小声でつぶらく,,,"April 12, 2026 9:05 AM",,20/07/2026,,Yes,,"July 27, 2026",7,chuchoter,No,Bouche (https://app.notion.com/p/39fd5c36b70c80378209e89ae0b03514)',
   mastered: '服のセンスがいい,,,"April 10, 2026 1:52 PM",,10/04/2026,,No,,,x,avoir le sens de la mode,Yes,Apparence (https://app.notion.com/p/33ed5c36b70c807eada0e43c72183055)',
   fresh: '新しい単語,,,,,,atarashii,No,,,,nouveau mot,No,',
@@ -72,8 +72,8 @@ describe('planNotionImport', () => {
       focus: '若々しい', reading: 'wakawakashii hada', meaning: 'peau jeune', chapterId: 'c-app',
       level: null, mastered: false, lastReviewed: null, nextDue: null, updatedAt: NOW,
     });
-    // Niveau=14 は LEVELS に無いので未学習として取り込み、警告を出す
-    expect(plan.warnings).toContainEqual({ row: 2, code: 'level', word: '若々しい肌', value: '14' });
+    // Niveau=16 は 1〜15 の外なので未学習として取り込み、警告を出す
+    expect(plan.warnings).toContainEqual({ row: 2, code: 'level', word: '若々しい肌', value: '16' });
     expect(fix).toMatchObject({ level: 7, lastReviewed: '2026-07-20', nextDue: '2026-07-27', needsFix: true, reading: null, focus: null });
     expect(fix.notion).toMatchObject({ 'MàJ': 'Yes', Niveau: '7', Last: '20/07/2026', Next: 'July 27, 2026', ok: 'No' });
     expect(fix.createdAt).toBe(new Date(2026, 3, 12, 9, 5).toISOString());
@@ -90,6 +90,15 @@ describe('planNotionImport', () => {
     const row = '顔,,,,,01/12/2026,kao,No,,,4,visage,No,';
     const r = planNotionImport(csv(row), { words: [], chapters: [] }, opts());
     expect(r.ok && r.plan.added[0]).toMatchObject({ level: 4, lastReviewed: '2026-12-01', nextDue: '2026-12-05' });
+  });
+
+  it('Niveau は 1〜15 のどの値も受け付ける(自動の段階 2・4・7・10・15 以外も)', () => {
+    const rows = ['一,,,,,01/12/2026,ichi,No,,,1,un,No,', '五,,,,,01/12/2026,go,No,,,5,cinq,No,', '十四,,,,,01/12/2026,,No,,,14,quatorze,No,', '零,,,,,01/12/2026,,No,,,0,zéro,No,'];
+    const r = planNotionImport(csv(...rows), { words: [], chapters: [] }, opts());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.added.map((w) => [w.level, w.nextDue])).toEqual([[1, '2026-12-02'], [5, '2026-12-06'], [14, '2026-12-15'], [null, null]]);
+    expect(r.plan.warnings).toEqual([{ row: 5, code: 'level', word: '零', value: '0' }]);
   });
 
   it('既存の単語と同じ見出し語は、既定では変更しない', () => {

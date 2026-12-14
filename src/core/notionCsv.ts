@@ -7,6 +7,7 @@
 // - 新しい単語の学習状況は Niveau / Last / Next から作る(tools/convert_notion_export.py と同じ考え方)。
 import { addDays, isYmd, type YMD } from './date';
 import { parseCsv } from './csv';
+import { isManualLevel } from './srs';
 import type { Chapter, Word } from './types';
 
 /** Notion の列名(小文字)。左が正式名、右が別名。 */
@@ -59,7 +60,6 @@ export type ImportPlan = {
 export type ImportOptions = {
   /** true なら、同じ見出し語の既存の単語の内容(意味・読み・フォーカス・章・要修正)を CSV の値にする。学習状況は変えない */
   updateExisting: boolean;
-  levels: readonly number[];
   nowIso: string;
   newId: () => string;
   /** 取り込み先の単語帳。新しい単語と章はこの単語帳に入れる */
@@ -239,7 +239,7 @@ export function planNotionImport(
     let level: number | null = null;
     let mastered = false;
     if (niveau.toLowerCase() === 'x') mastered = true;
-    else if (/^\d+$/.test(niveau) && opts.levels.includes(Number(niveau))) level = Number(niveau);
+    else if (/^\d+$/.test(niveau) && isManualLevel(Number(niveau))) level = Number(niveau);
     else if (niveau !== '') plan.warnings.push({ row, code: 'level', word, value: niveau });
 
     const last = dateOf('last');

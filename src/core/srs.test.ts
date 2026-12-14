@@ -10,6 +10,9 @@ import {
   maskHint,
   masteredSessionSizes,
   nextLevel,
+  isManualLevel,
+  manualLevels,
+  overrideLevel,
   remainingQuota,
   selectDueWords,
   selectMasteredWords,
@@ -75,10 +78,30 @@ describe('nextLevel', () => {
     expect(nextLevel(2, false, down)).toEqual({ level: 2, mastered: false });
   });
 
-  it('LEVELS に無い値やnullも安全に扱う', () => {
+  it('nullは正解で2', () => {
     expect(nextLevel(null, true, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(null, false, down)).toEqual({ level: 2, mastered: false });
+  });
+
+  it('手動で指定した段階外のレベル: 正解はそれより大きい次の段階へ', () => {
+    expect(nextLevel(1, true, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(3, true, reset)).toEqual({ level: 4, mastered: false });
     expect(nextLevel(5, true, reset)).toEqual({ level: 7, mastered: false });
-    expect(nextLevel(1, false, down)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(8, true, reset)).toEqual({ level: 10, mastered: false });
+    expect(nextLevel(14, true, reset)).toEqual({ level: 15, mastered: false });
+  });
+
+  it("手動で指定した段階外のレベル: 不正解 'reset' は2、'down' はそれより小さい段階へ", () => {
+    expect(nextLevel(5, false, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(14, false, reset)).toEqual({ level: 2, mastered: false });
+    expect(nextLevel(5, false, down)).toEqual({ level: 4, mastered: false });
+    expect(nextLevel(14, false, down)).toEqual({ level: 10, mastered: false });
+    expect(nextLevel(3, false, down)).toEqual({ level: 2, mastered: false });
+  });
+
+  it('不正解で今より長い間隔にはしない(レベル1で×なら1のまま)', () => {
+    expect(nextLevel(1, false, reset)).toEqual({ level: 1, mastered: false });
+    expect(nextLevel(1, false, down)).toEqual({ level: 1, mastered: false });
   });
 });
 
@@ -125,6 +148,39 @@ describe('applyAnswer', () => {
     const copy = { ...orig };
     applyAnswer(orig, true, true, TODAY, NOW, reset);
     expect(orig).toEqual(copy);
+  });
+});
+
+describe('手動のレベル指定', () => {
+  it('isManualLevel は 1〜15 の整数だけ', () => {
+    expect(manualLevels()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    for (const v of manualLevels()) expect(isManualLevel(v)).toBe(true);
+    for (const v of [0, 16, 2.5, NaN, '4', null]) expect(isManualLevel(v)).toBe(false);
+  });
+
+  it('overrideLevel: ○×はそのまま、レベルと次回(今日+指定)と履歴の levelAfter を上書きし manualLevel を付ける', () => {
+    const r = overrideLevel(applyAnswer(w({ id: 'a', level: 7 }), false, true, TODAY, NOW, reset), 5, TODAY);
+    expect(r.word).toMatchObject({ level: 5, mastered: false, lastReviewed: TODAY, nextDue: '2026-12-19', updatedAt: NOW });
+    expect(r.log).toEqual({ wordId: 'a', deckId: 'd1', reviewedAt: NOW, readingOk: false, meaningOk: true, levelBefore: 7, levelAfter: 5, masteredAfter: false, manualLevel: true });
+  });
+
+  it('overrideLevel: 習得済みを指定すると level と nextDue を null', () => {
+    const r = overrideLevel(applyAnswer(w({ id: 'a', level: 2 }), true, true, TODAY, NOW, reset), 'mastered', TODAY);
+    expect(r.word).toMatchObject({ level: null, mastered: true, nextDue: null });
+    expect(r.log).toMatchObject({ levelBefore: 2, levelAfter: null, masteredAfter: true, manualLevel: true });
+  });
+
+  it('overrideLevel: 習得済みの見直しで×でも、指定したレベルにする(mode はそのまま)', () => {
+    const m = w({ id: 'm', mastered: true, level: null, nextDue: null });
+    const r = overrideLevel(applyMasteredReview(m, true, false, TODAY, NOW, reset), 1, TODAY);
+    expect(r.word).toMatchObject({ level: 1, mastered: false, nextDue: '2026-12-15' });
+    expect(r.log).toMatchObject({ mode: 'mastered', levelAfter: 1, manualLevel: true });
+  });
+
+  it('overrideLevel: 範囲外のレベルはエラー', () => {
+    const base = applyAnswer(w({ id: 'a', level: 2 }), true, true, TODAY, NOW, reset);
+    expect(() => overrideLevel(base, 0, TODAY)).toThrow();
+    expect(() => overrideLevel(base, 16, TODAY)).toThrow();
   });
 });
 

@@ -3,7 +3,8 @@
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
-import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords } from '../core/srs';
+// 答えを見た後の「次のレベル」で、自動のレベル変化の代わりに 1〜15 または習得済みを指定できる(採点と同じ1件の履歴に manualLevel=true で残す)
+import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, manualLevels, maskHint, masteredSessionSizes, overrideLevel, remainingQuota, selectDueWords, selectMasteredWords, type ManualTarget } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
@@ -32,6 +33,8 @@ type CardState = {
   meaningInput: string;
   readingVerdict: TypedVerdict | null;
   meaningVerdict: TypedVerdict | null;
+  /** 「次のレベル」で指定した値。null = 自動(○×の結果どおり) */
+  manualLevel: ManualTarget | null;
 };
 
 const freshCard = (): CardState => ({
@@ -44,6 +47,7 @@ const freshCard = (): CardState => ({
   meaningInput: '',
   readingVerdict: null,
   meaningVerdict: null,
+  manualLevel: null,
 });
 
 type Typed = { input: string; verdict: TypedVerdict };
@@ -158,8 +162,10 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     if (card.meaningOk == null || (needReading && card.readingOk == null) || card.saving) return;
     card.saving = true;
     draw();
-    const args = [w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts] as const;
-    const applied = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
+    const today = ctx.today();
+    const args = [w, needReading ? card.readingOk : null, card.meaningOk, today, new Date().toISOString(), opts] as const;
+    const auto = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
+    const applied = card.manualLevel == null ? auto : overrideLevel(auto, card.manualLevel, today);
     const after = applied.word;
     const log = { ...applied.log, direction: directions[index] };
     let logId: string;
@@ -357,6 +363,32 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
       draw();
       autoSpeakAnswer();
     };
+    /** 「次のレベル」: 既定は自動(○×の結果。採点済みなら行き先を添える)。1〜15 か習得済みを選ぶと、その値で保存する */
+    const levelPicker = () => {
+      const label = (lv: number | null, mastered: boolean) => (mastered ? t('listMastered') : t('listLevelN', { level: lv ?? '' }));
+      let autoText = t('studyLevelAuto');
+      if (graded) {
+        const a = (isMastered ? applyMasteredReview : applyAnswer)(w, needReading ? card.readingOk : null, card.meaningOk ?? false, ctx.today(), '', opts).word;
+        autoText = t('studyLevelAutoTo', { to: label(a.level, a.mastered) });
+      }
+      const sel = h('select', { class: 'field__input', id: 'study-level', 'data-testid': 'level-pick', disabled: card.saving });
+      const options: [string, string][] = [['auto', autoText], ...manualLevels().map((l): [string, string] => [String(l), label(l, false)]), ['mastered', label(null, true)]];
+      for (const [v, text] of options) sel.appendChild(h('option', { value: v }, text));
+      sel.value = card.manualLevel == null ? 'auto' : String(card.manualLevel);
+      sel.addEventListener('change', () => {
+        const v = sel.value;
+        card.manualLevel = v === 'auto' ? null : v === 'mastered' ? 'mastered' : Number(v);
+        draw();
+      });
+      const now = w.mastered ? label(null, true) : w.level == null ? t('listLevelNew') : label(w.level, false);
+      return h(
+        'div',
+        { class: 'level-pick' },
+        h('label', { class: 'level-pick__label small', for: 'study-level' }, t('studyLevelPick'), h('span', { class: 'muted' }, ` ${t('studyLevelNow', { now })}`)),
+        sel,
+        card.manualLevel != null ? h('p', { class: 'muted small', 'data-testid': 'level-pick-note' }, t('studyLevelManualNote')) : null,
+      );
+    };
     const typedOf = (input: string, verdict: TypedVerdict | null): Typed | null => (typedMode && verdict ? { input, verdict } : null);
 
     const inputs =
@@ -421,6 +453,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
           'footer',
           { class: 'actions' },
           justUndone ? h('p', { class: 'center muted small', 'data-testid': 'undone' }, t('studyUndone')) : !graded ? h('p', { class: 'center muted small' }, t('studyGradeFirst')) : null,
+          levelPicker(),
           h('button', { class: 'btn btn--primary', type: 'button', disabled: !graded || card.saving, onclick: () => void next(), 'data-testid': 'next' }, t('studyNext')),
         )
       : h(

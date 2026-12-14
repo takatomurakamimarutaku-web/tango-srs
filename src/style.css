@@ -476,3 +476,9 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .legal p { margin: 0 0 8px; }
 .legal ul { margin: 0 0 8px; padding-left: 1.25em; }
 .notice--warn { background: var(--warn-soft); color: var(--warn-fg); }
+
+/* 学習画面: 答えを見た後の「次のレベル」(手動でレベルを指定する) */
+.level-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 10px; }
+.level-pick__label { flex: 0 0 auto; color: var(--fg); }
+.level-pick .field__input { flex: 1; min-width: 0; min-height: 44px; }
+.level-pick p { flex-basis: 100%; margin: 0; }

@@ -1,4 +1,5 @@
 // 単語の追加・編集・削除(#/word/new、#/word/<id>)。
+import { manualLevels } from '../core/srs';
 import { sortChapters } from '../core/wordFilter';
 import {
   applyForm,
@@ -112,7 +113,7 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const progressSel = h('select');
   const progressOptions: [string, string][] = [
     ['new', t('listLevelNew')],
-    ...ctx.settings.levels.map((l): [string, string] => [String(l), t('listLevelN', { level: l })]),
+    ...manualLevels().map((l): [string, string] => [String(l), t('listLevelN', { level: l })]),
     ['mastered', t('listMastered')],
   ];
   for (const [v, text] of progressOptions) progressSel.appendChild(h('option', { value: v }, text));
@@ -188,7 +189,7 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const saveBtn = h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'edit-save' }, t('editSave'));
   saveBtn.addEventListener('click', async () => {
     read();
-    const errors = validateForm(form, ctx.settings.levels);
+    const errors = validateForm(form);
     showErrors(errors);
     if (errors.length) return;
     saveBtn.disabled = true;

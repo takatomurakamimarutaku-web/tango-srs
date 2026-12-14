@@ -77,6 +77,10 @@ describe('levelDistribution', () => {
       { key: 'mastered', count: 1 },
     ]);
   });
+  it('手動で指定した段階外のレベル(1・5)は、単語があるときだけ大きさの順に入れる', () => {
+    const r = levelDistribution([word('1', 5), word('2', 1), word('3', 5), word('4', 7)], [2, 4, 7, 10, 15]);
+    expect(r.map((b) => [b.key, b.count])).toEqual([['new', 0], [1, 1], [2, 0], [4, 0], [5, 2], [7, 1], [10, 0], [15, 0], ['mastered', 0]]);
+  });
 });
 
 describe('weakWords / recentLogs', () => {

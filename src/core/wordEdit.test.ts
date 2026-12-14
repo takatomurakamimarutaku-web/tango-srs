@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LEVELS, type Word } from './types';
+import type { Word } from './types';
 import { applyForm, emptyForm, findDuplicates, formFromWord, isFormDirty, progressOf, validateForm, type WordForm } from './wordEdit';
 
 const TODAY = '2026-12-14';
@@ -36,15 +36,17 @@ describe('progressOf', () => {
 
 describe('validateForm', () => {
   it('見出し語と意味は必須(空白だけも不可)', () => {
-    expect(validateForm(form({ word: ' ', meaning: '' }), DEFAULT_LEVELS)).toEqual(['wordRequired', 'meaningRequired']);
-    expect(validateForm(form({}), DEFAULT_LEVELS)).toEqual([]);
+    expect(validateForm(form({ word: ' ', meaning: '' }))).toEqual(['wordRequired', 'meaningRequired']);
+    expect(validateForm(form({}))).toEqual([]);
   });
   it('レベルと次回予定の形式を確認する', () => {
-    expect(validateForm(form({ progress: 3 }), DEFAULT_LEVELS)).toEqual(['levelInvalid']);
-    expect(validateForm(form({ progress: 4, nextDue: '2026-02-30' }), DEFAULT_LEVELS)).toEqual(['nextDueInvalid']);
-    expect(validateForm(form({ progress: 4, nextDue: '' }), DEFAULT_LEVELS)).toEqual([]);
+    // 1〜15 の整数ならどれでもよい(自動の段階 2・4・7・10・15 以外も手動で選べる)
+    for (const lv of [1, 3, 5, 14, 15]) expect(validateForm(form({ progress: lv }))).toEqual([]);
+    for (const lv of [0, 16, 2.5, NaN]) expect(validateForm(form({ progress: lv }))).toEqual(['levelInvalid']);
+    expect(validateForm(form({ progress: 4, nextDue: '2026-02-30' }))).toEqual(['nextDueInvalid']);
+    expect(validateForm(form({ progress: 4, nextDue: '' }))).toEqual([]);
     // 習得済み・未学習では次回予定を見ない
-    expect(validateForm(form({ progress: 'mastered', nextDue: 'xx' }), DEFAULT_LEVELS)).toEqual([]);
+    expect(validateForm(form({ progress: 'mastered', nextDue: 'xx' }))).toEqual([]);
   });
 });
 
@@ -72,9 +74,9 @@ describe('applyForm(新規)', () => {
     expect(r.memo).toBe('例文');
     expect(r.needsFix).toBe(true);
   });
-  it('レベルを指定して作ると、次回予定は空なら今日', () => {
+  it('レベルを指定して作ると、次回予定は空なら今日+レベルの日数', () => {
     const r = applyForm(null, form({ progress: 4 }), ctx);
-    expect(r).toMatchObject({ level: 4, mastered: false, nextDue: TODAY, lastReviewed: null });
+    expect(r).toMatchObject({ level: 4, mastered: false, nextDue: '2026-12-18', lastReviewed: null });
   });
 });
 
@@ -94,14 +96,15 @@ describe('applyForm(編集)', () => {
     const r = applyForm(w(), { ...formFromWord(w()), progress: 'mastered' }, ctx);
     expect(r).toMatchObject({ mastered: true, level: null, nextDue: null, lastReviewed: '2026-07-20' });
   });
-  it('習得済みをレベルに戻すと、次回予定は今日(入力があればその日)', () => {
+  it('習得済みをレベルに戻すと、次回予定は今日+レベルの日数(入力があればその日)', () => {
     const m = w({ mastered: true, level: null, nextDue: null });
-    expect(applyForm(m, { ...formFromWord(m), progress: 2 }, ctx)).toMatchObject({ mastered: false, level: 2, nextDue: TODAY });
+    expect(applyForm(m, { ...formFromWord(m), progress: 2 }, ctx)).toMatchObject({ mastered: false, level: 2, nextDue: '2026-12-16' });
     expect(applyForm(m, { ...formFromWord(m), progress: 2, nextDue: '2026-12-20' }, ctx)).toMatchObject({ level: 2, nextDue: '2026-12-20' });
   });
-  it('レベルを変えて次回予定を空にすると今日、同じレベルで空にすると元の値', () => {
+  it('レベルを変えて次回予定を空にすると今日+レベルの日数、同じレベルで空にすると元の値', () => {
     const base = w();
-    expect(applyForm(base, { ...formFromWord(base), progress: 10, nextDue: '' }, ctx).nextDue).toBe(TODAY);
+    expect(applyForm(base, { ...formFromWord(base), progress: 10, nextDue: '' }, ctx).nextDue).toBe('2026-12-24');
+    expect(applyForm(base, { ...formFromWord(base), progress: 1, nextDue: '' }, ctx)).toMatchObject({ level: 1, nextDue: '2026-12-15', lastReviewed: '2026-07-20' });
     expect(applyForm(base, { ...formFromWord(base), nextDue: '' }, ctx).nextDue).toBe('2026-07-27');
   });
   it('次回予定だけ変えられる', () => {

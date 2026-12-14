@@ -1,5 +1,6 @@
 // 単語の追加・編集フォームの値と Word の相互変換、入力チェック。DOM に依存しない純粋関数のみ。
-import { isYmd, type YMD } from './date';
+import { addDays, isYmd, type YMD } from './date';
+import { isManualLevel } from './srs';
 import { normalizeForSearch } from './wordFilter';
 import type { Word } from './types';
 
@@ -46,12 +47,13 @@ export function formFromWord(w: Word): WordForm {
   };
 }
 
-export function validateForm(f: WordForm, levels: readonly number[]): FormError[] {
+/** 入力チェック。レベルは 1〜15 の整数(手動の指定は自動の段階 2・4・7・10・15 以外も選べる)。 */
+export function validateForm(f: WordForm): FormError[] {
   const errors: FormError[] = [];
   if (f.word.trim() === '') errors.push('wordRequired');
   if (f.meaning.trim() === '') errors.push('meaningRequired');
   if (typeof f.progress === 'number') {
-    if (!levels.includes(f.progress)) errors.push('levelInvalid');
+    if (!isManualLevel(f.progress)) errors.push('levelInvalid');
     if (f.nextDue.trim() !== '' && !isYmd(f.nextDue.trim())) errors.push('nextDueInvalid');
   }
   return errors;
@@ -63,7 +65,7 @@ const blankToNull = (s: string): string | null => (s.trim() === '' ? null : s.tr
  * フォームの値を単語に反映する。base が null なら新規作成。
  * 学習状況の扱い:
  * - 未学習: level=null, lastReviewed=null, nextDue=null(当日の出題対象になる)
- * - レベル: nextDue はフォームの値(空なら、同じレベルのままなら元の値、変えたなら今日)。lastReviewed は変えない
+ * - レベル: nextDue はフォームの値(空なら、同じレベルのままなら元の値、変えたなら今日+レベルの日数)。lastReviewed は変えない
  * - 習得済み: level=null, nextDue=null
  * 入力チェックは validateForm で先に行うこと。
  */
@@ -107,7 +109,7 @@ export function applyForm(
   } else if (f.progress === 'new') {
     if (before !== 'new') Object.assign(next, { mastered: false, level: null, lastReviewed: null, nextDue: null });
   } else {
-    const nextDue = dueInput !== '' ? dueInput : before === f.progress && prev.nextDue ? prev.nextDue : ctx.today;
+    const nextDue = dueInput !== '' ? dueInput : before === f.progress && prev.nextDue ? prev.nextDue : addDays(ctx.today, f.progress);
     Object.assign(next, { mastered: false, level: f.progress, nextDue });
   }
   return next;
