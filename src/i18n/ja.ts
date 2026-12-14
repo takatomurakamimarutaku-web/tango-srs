@@ -53,6 +53,8 @@ export const ja = {
   mascotLimitTip: '多すぎると続かないよ。最初は30語くらいがおすすめ',
   mascotAttentionFr: 'Attention !',
   mascotBackupTip: 'ブラウザのデータを消すと単語も消えるよ。ときどき書き出しておこう',
+  /** 名前を並べるときの区切り */
+  joinSep: '、',
   noChapter: '章なし',
   unit: '語',
   // 学習
@@ -280,6 +282,7 @@ export const ja = {
   settingsSpeechUnsupported: 'この端末・ブラウザは読み上げに対応していません',
   langJa: '日本語',
   langFr: 'Français',
+  langEn: 'English',
   settingsTheme: '画面の色',
   settingsThemeHelp: '「端末に合わせる」は、iPhoneの「画面表示と明るさ」でダークにしているときに夜の藍(ダーク)で表示します',
   themeSystem: '端末に合わせる',

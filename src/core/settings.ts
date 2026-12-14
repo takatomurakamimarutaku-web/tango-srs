@@ -1,7 +1,7 @@
 // 設定値の検証と正規化。DOMに依存しない。
 import { isThemePref } from './theme';
 import { parseReminderTime } from './reminder';
-import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection } from './types';
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection, UI_LANGS, type UiLang } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
@@ -73,7 +73,7 @@ export function normalizeSettings(raw: unknown): Settings {
         : DEFAULT_SETTINGS.dailyLimit,
     // 古い版の設定には無い。無い・不正なら既定値(null = 上限なし)
     newPerDay: isIntIn(r.newPerDay, NEW_PER_DAY_MIN, NEW_PER_DAY_MAX) ? r.newPerDay : DEFAULT_SETTINGS.newPerDay,
-    uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    uiLang: isUiLang(r.uiLang) ? r.uiLang : DEFAULT_SETTINGS.uiLang,
     furigana: isFuriganaMode(r.furigana) ? r.furigana : DEFAULT_SETTINGS.furigana,
     autoSpeak: typeof r.autoSpeak === 'boolean' ? r.autoSpeak : DEFAULT_SETTINGS.autoSpeak,
     theme: isThemePref(r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
@@ -82,4 +82,9 @@ export function normalizeSettings(raw: unknown): Settings {
     answerMode: r.answerMode === 'self' || r.answerMode === 'typed' ? r.answerMode : DEFAULT_SETTINGS.answerMode,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
   };
+}
+
+/** 画面の言語として使える値か */
+export function isUiLang(v: unknown): v is UiLang {
+  return typeof v === 'string' && (UI_LANGS as readonly string[]).includes(v);
 }

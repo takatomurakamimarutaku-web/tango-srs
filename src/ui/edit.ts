@@ -150,7 +150,7 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
   const refreshNotes = () => {
     read();
     const dups = findDuplicates(words, form.word, base?.id ?? null);
-    fWord.note!.textContent = dups.length ? t('editDuplicate', { chapters: dups.map((d) => chapterName(d.chapterId)).join('、') }) : '';
+    fWord.note!.textContent = dups.length ? t('editDuplicate', { chapters: dups.map((d) => chapterName(d.chapterId)).join(t('joinSep')) }) : '';
     const focus = form.focus.trim();
     fFocus.note!.textContent = focus !== '' && form.word.trim() !== '' && !form.word.includes(focus) ? t('editFocusNotFound') : '';
     fNextDue.wrap.hidden = typeof form.progress !== 'number';

@@ -73,13 +73,17 @@ export type StudyDirection = CardDirection | 'mixed';
 /** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
 export type AnswerMode = 'self' | 'typed';
 
+/** 画面の言語。保存するのは言語コードだけ(スキーマの変更は不要) */
+export type UiLang = 'ja' | 'fr' | 'en';
+export const UI_LANGS: readonly UiLang[] = ['ja', 'fr', 'en'];
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
   dailyLimit: number;
   /** 1日に新しく出題する単語(一度も採点していない単語)の上限。dailyLimit の内数。null = 上限なし(今まで通り) */
   newPerDay: number | null;
-  uiLang: 'ja' | 'fr';
+  uiLang: UiLang;
   furigana: FuriganaMode;
   /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
   autoSpeak: boolean;

@@ -28,8 +28,12 @@ describe('normalizeSettings', () => {
     const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', studyDirection: 'frJa' };
     expect(normalizeSettings(v)).toEqual(v);
   });
+  it('画面の言語に英語(en)を選べる', () => {
+    expect(normalizeSettings({ uiLang: 'en' }).uiLang).toBe('en');
+    expect(normalizeSettings({ uiLang: 'EN' }).uiLang).toBe('ja');
+  });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
-    const s = normalizeSettings({ onWrong: 'keep', dailyLimit: 12.5, uiLang: 'en', theme: 'auto' });
+    const s = normalizeSettings({ onWrong: 'keep', dailyLimit: 12.5, uiLang: 'es', theme: 'auto' });
     expect(s).toEqual(DEFAULT_SETTINGS);
   });
   it('ふりがなの設定: 無い(古い版)・不明な値は既定の answer、正しい値は残す', () => {
