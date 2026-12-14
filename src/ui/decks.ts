@@ -6,6 +6,7 @@ import { countByDeck, deleteDeck, getActiveDeckId, getDeck, getDecks, newId, put
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { setFlash } from './flash';
+import { confirmSheet } from './confirm';
 
 const ERR = { empty: 'decksErrEmpty', tooLong: 'decksErrTooLong', duplicate: 'decksErrDuplicate' } as const;
 const errText = (e: DeckNameError | null) => (e ? t(ERR[e]) : '');
@@ -121,7 +122,7 @@ export async function renderDecks(ctx: AppContext): Promise<void> {
       run(async () => {
         // ユーザーデータを消すので必ず確認する(CLAUDE.md)
         const logs = await countByDeck(ctx.db, 'reviewLogs', d.id);
-        if (!window.confirm(t('decksConfirmDelete', { name: d.name, words: counts.get(d.id) ?? 0, logs }))) return;
+        if (!(await confirmSheet({ message: t('decksConfirmDelete', { name: d.name, words: counts.get(d.id) ?? 0, logs }), ok: t('confirmDelete'), danger: true }))) return;
         if (!(await deleteDeck(ctx.db, d.id))) return;
         decks = decks.filter((x) => x.id !== d.id);
         await reloadActiveDeck(ctx);
