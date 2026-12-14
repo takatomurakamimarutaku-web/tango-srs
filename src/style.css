@@ -163,11 +163,8 @@ select.field__input { -webkit-appearance: none; appearance: none; background-ima
 .link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary); font: inherit; }
 .link-btn[hidden] { display: none; }
 .words .word-item { padding: 0; }
-.word-item__summary { list-style: none; padding: 10px 12px; min-height: 44px; cursor: pointer; }
-.word-item__summary::-webkit-details-marker { display: none; }
 .word-item__word { font-weight: 600; font-size: 1.0625rem; word-break: break-word; }
 .word-item__sub { font-size: 0.875rem; margin-top: 2px; word-break: break-word; }
-.word-item__detail { padding: 0 12px 8px; border-top: 1px solid var(--line); font-size: 0.875rem; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--mark); color: var(--primary); }
 .badge--ok { background: var(--primary); color: #fff; }
@@ -175,3 +172,19 @@ select.field__input { -webkit-appearance: none; appearance: none; background-ima
 .badge--warn { background: #fff8c5; color: #7d4e00; }
 .badge--plain { background: var(--line); color: var(--muted); }
 .list-empty { background: transparent !important; border: 0 !important; padding: 24px 0 !important; }
+
+/* 単語の追加・編集 */
+.word-item__link { display: block; padding: 10px 12px; min-height: 44px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.word-item__link:active { background: var(--line); }
+.edit-form { display: grid; gap: 14px; }
+.field[hidden] { display: none; }
+textarea.field__input { resize: vertical; line-height: 1.5; }
+input[type='date'].field__input { -webkit-appearance: none; appearance: none; text-align: left; }
+.field__req { color: var(--ng); font-size: 0.75rem; }
+.field__help { font-size: 0.8125rem; }
+.field__note:empty, .field__error:empty { display: none; }
+.field__note { font-size: 0.8125rem; color: #7d4e00; background: #fff8c5; border-radius: 8px; padding: 6px 8px; }
+.field__error { font-size: 0.875rem; color: var(--ng); }
+.field__input[aria-invalid='true'] { border-color: var(--ng); }
+.edit-info { margin-top: 20px; padding-top: 4px; padding-bottom: 4px; font-size: 0.875rem; }
+.btn--danger { margin-top: 20px; background: transparent; border-color: var(--ng); color: var(--ng); }

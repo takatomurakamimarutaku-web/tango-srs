@@ -46,3 +46,25 @@ export async function countReviewedOn(db: IDBDatabase, day: YMD): Promise<number
   const ids = new Set(logs.filter((l) => isoToLocalYmd(l.reviewedAt) === day).map((l) => l.wordId));
   return ids.size;
 }
+
+export async function getWord(db: IDBDatabase, id: string): Promise<Word | undefined> {
+  const tx = db.transaction('words', 'readonly');
+  return (await reqToPromise(tx.objectStore('words').get(id))) as Word | undefined;
+}
+
+/** 単語の追加・更新(同じ id があれば上書き)。 */
+export async function putWord(db: IDBDatabase, word: Word): Promise<void> {
+  const tx = db.transaction('words', 'readwrite');
+  tx.objectStore('words').put(word);
+  await txDone(tx);
+}
+
+/**
+ * 単語の削除。学習履歴(reviewLogs)は残す。
+ * 今日の上限の計算や、Phase 3 の日別の学習数が、削除で変わらないようにするため。
+ */
+export async function deleteWord(db: IDBDatabase, id: string): Promise<void> {
+  const tx = db.transaction('words', 'readwrite');
+  tx.objectStore('words').delete(id);
+  await txDone(tx);
+}

@@ -40,9 +40,9 @@ function haystack(w: Word): string {
   return normalizeForSearch([w.word, w.focus, w.reading, w.meaning, w.memo].filter(Boolean).join(' \n '));
 }
 
-/** 未学習(新規語): 習得済みでなく、まだ一度も学習していない単語 */
+/** 未学習(新規語): 習得済みでなく、レベルが無い単語(一度でも採点すればレベルが付く) */
 export function isNewWord(w: Word): boolean {
-  return !w.mastered && w.lastReviewed == null;
+  return !w.mastered && w.level == null;
 }
 
 export function matchesQuery(w: Word, q: WordQuery, today: YMD): boolean {

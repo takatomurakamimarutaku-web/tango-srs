@@ -8,6 +8,7 @@ import { fetchSeed, importSeedIfNeeded } from '../db/seed';
 import { reportError } from './debug';
 import { h, mount } from './dom';
 import { renderHome } from './home';
+import { renderEdit } from './edit';
 import { renderList } from './list';
 import { renderSettings } from './settings';
 import { renderStudy } from './study';
@@ -21,6 +22,12 @@ export type AppContext = {
   /** seed を取り込んだ直後の起動なら取り込んだ件数 */
   importedCount: number | null;
 };
+
+/** #/word/new → null(新規)、#/word/<id> → id */
+function wordIdFromRoute(route: string): string | null {
+  const raw = decodeURIComponent(route.slice('#/word/'.length));
+  return raw === 'new' || raw === '' ? null : raw;
+}
 
 export async function startApp(root: HTMLElement): Promise<void> {
   mount(root, h('p', { class: 'center muted' }, t('loading')));
@@ -46,7 +53,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = location.hash || '#/';
     const view = route.startsWith('#/study')
       ? renderStudy(ctx)
-      : route.startsWith('#/list')
+      : route.startsWith('#/word/')
+        ? renderEdit(ctx, wordIdFromRoute(route))
+        : route.startsWith('#/list')
         ? renderList(ctx)
         : route.startsWith('#/settings')
         ? renderSettings(ctx)
