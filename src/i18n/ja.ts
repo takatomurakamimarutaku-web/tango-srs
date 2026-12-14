@@ -119,6 +119,10 @@ export const ja = {
   resultHome: 'ホームへ',
   // 単語一覧
   navList: '単語一覧',
+  listFilters: '絞り込み',
+  listAddShort: '追加',
+  listDueChip: '復習対象',
+  listNeedsFixChip: '要修正',
   listTitle: '単語一覧',
   listSearch: '検索(見出し語・読み・意味・メモ)',
   listChapter: '章',

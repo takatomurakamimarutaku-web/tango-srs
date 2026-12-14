@@ -533,3 +533,55 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .deck-form__langs > .field { flex: 1; min-width: 0; }
 .deck-form__arrow { padding-bottom: 12px; color: var(--muted); }
 .deck-add { display: grid; gap: 12px; }
+
+/* ===== 単語一覧と設定(UIブラッシュアップ③)。docs/01 §10「画面の骨組み」 ===== */
+.topbar__actions { display: flex; align-items: center; gap: 12px; }
+.btn.btn--add { width: auto; min-height: 44px; padding: 8px 16px; border-radius: 999px; font-size: 0.9375rem; white-space: nowrap; }
+/* 絞り込みのチップ: 1行に並べ、はみ出したら横にスクロールする */
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg);
+  font: inherit; font-size: 0.9375rem; white-space: nowrap; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.chip--toggle { position: relative; }
+.chip--toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.chip--toggle:has(input:checked), .chip--select.is-on { background: var(--fg); border-color: var(--fg); color: var(--on-fg); }
+.chip--toggle:has(input:focus-visible) { outline: 2px solid var(--primary-fg); outline-offset: 2px; }
+select.chip--select {
+  -webkit-appearance: none; appearance: none; max-width: 9.5em; text-overflow: ellipsis; padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.filters .row.between { min-height: 32px; }
+.filters .link-btn { min-height: 32px; }
+/* 単語の行: 1つの箱に罫線で区切り、レベルや期限は右に寄せる */
+.words.group { padding: 0; }
+.words.group > .word-item { padding: 0; }
+.words.group > .list-empty { border-top: 0 !important; }
+.words.group .word-item__link { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 11px 14px; }
+.words.group .word-item__word { grid-column: 1; font-family: var(--mincho); }
+.words.group .word-item__sub { grid-column: 1; }
+.words.group .badges { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; flex-wrap: nowrap; gap: 4px; margin: 0; }
+.words.group .badge { white-space: nowrap; }
+
+/* 設定: 項目名を左、今の値を右に置く行。説明は下に小さく */
+.settings-rows { gap: 0; padding: 0 14px; }
+.settings-rows > .field { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.settings-rows > .field:first-child { border-top: 0; }
+.settings-rows > .field > .field__label { grid-column: 1; font-size: 1rem; color: var(--fg); white-space: nowrap; }
+.settings-rows > .field > .field__input { grid-column: 2; justify-self: end; width: auto; max-width: 100%; border-color: transparent; background-color: transparent; color: var(--primary-fg); text-align: right; text-align-last: right; padding-left: 4px; text-overflow: ellipsis; }
+.settings-rows > .field > input.field__input { width: 5.5em; border-color: var(--line); background-color: var(--bg); color: var(--fg); padding-right: 12px; }
+.settings-rows > .field > .field__help, .settings-rows > .field > .field__error, .settings-rows > .field > .check { grid-column: 1 / -1; }
+.settings-rows > .field > .field__help { font-size: 0.75rem; line-height: 1.5; }
+/* デバッグ情報: 普段は閉じておく */
+.debug-details { margin-top: 12px; padding: 0 14px; }
+.debug-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; color: var(--muted); -webkit-tap-highlight-color: transparent; }
+.debug-details > summary::-webkit-details-marker { display: none; }
+.debug-details > summary::after { content: '›'; font-size: 1.25rem; transition: transform 0.15s; }
+.debug-details[open] > summary::after { transform: rotate(90deg); }
+.debug-details[open] { padding-bottom: 14px; }
+.debug-details .debug { background: var(--bg); }
+.debug-details .row { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .debug-details > summary::after { transition: none; } }
