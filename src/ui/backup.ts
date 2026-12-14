@@ -114,6 +114,8 @@ export function dataSection(ctx: AppContext, done: (message: string) => void, sh
     h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'backup-import' }, t('backupImport')),
     h('p', { class: 'field__help muted' }, t('backupImportHelp')),
     fileInput,
+    h('button', { class: 'btn', type: 'button', onclick: () => ctx.navigate('#/import'), 'data-testid': 'csv-open' }, t('csvOpen')),
+    h('p', { class: 'field__help muted' }, t('csvOpenHelp')),
     h('button', { class: 'btn btn--danger', type: 'button', onclick: reset, 'data-testid': 'reset-seed' }, t('resetSeed')),
     h('p', { class: 'field__help muted' }, t('resetSeedHelp')),
   );
