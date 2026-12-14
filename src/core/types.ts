@@ -38,6 +38,8 @@ export type OnWrong = 'reset' | 'down';
 
 /** ふりがな: 'answer' = 学習カードでは答えを見た後だけ / 'always' = 常に / 'off' = 出さない */
 export type FuriganaMode = 'answer' | 'always' | 'off';
+/** 画面の色。system は端末のダークモード設定に従う。 */
+export type ThemePref = 'system' | 'light' | 'dark';
 
 export type Settings = {
   levels: number[];
@@ -45,6 +47,7 @@ export type Settings = {
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
   furigana: FuriganaMode;
+  theme: ThemePref;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -55,4 +58,5 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyLimit: 30,
   uiLang: 'ja',
   furigana: 'answer',
+  theme: 'system',
 };

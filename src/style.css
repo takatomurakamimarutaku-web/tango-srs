@@ -17,6 +17,15 @@
   --ok: #8e354a;
   --ng: #c0392b;      /* 紅(エラー表示) */
   --mark: rgba(184, 135, 61, 0.26);
+  --primary-fg: #8e354a;  /* 主色を文字に使うとき(リンク・○の印) */
+  --on-primary: #fff;     /* 主色の上の文字 */
+  --on-fg: #fff;          /* 墨の地(×を押した状態)の上の文字 */
+  --badge-fg: #8e354a;
+  --ng-fill: #c0392b;     /* エラーの赤い帯 */
+  --ng-soft: #ffebe9;
+  --warn-soft: #fff8c5;
+  --warn-fg: #7d4e00;
+  color-scheme: light;
   --radius: 12px;
   --serif: 'Instrument Serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --mincho: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
@@ -28,6 +37,29 @@
   color: var(--fg);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+}
+:root[data-theme='dark'] {
+  /* ダークモード「夜の藍」(docs/01 §10)。濃藍の地に生成りの文字、朱のボタン、浅葱の進み具合 */
+  --bg: #13254a;      /* 濃藍 */
+  --fg: #f2ede1;      /* 生成り */
+  --muted: #a9b3c7;
+  --card: #1c3160;    /* 紺 */
+  --line: #2a4274;
+  --primary: #c94a33; /* 朱(白文字が読める濃さ) */
+  --accent: #6fb7c4;  /* 浅葱 */
+  --ok: #c94a33;
+  --ng: #ff7a6b;
+  --mark: rgba(226, 85, 60, 0.35);
+  --primary-fg: #ff8a75;
+  --on-primary: #fff;
+  --on-fg: #13254a;
+  --badge-fg: #f2ede1;
+  --ng-fill: #c0392b;
+  --ng-soft: rgba(255, 122, 107, 0.16);
+  --warn-soft: rgba(240, 162, 74, 0.18);
+  --warn-fg: #f0b45a;
+  --pattern-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='0' cy='0' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='0' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='0' cy='40' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='40' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='20' cy='20' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -63,7 +95,7 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 }
 .topbar__link, .topbar__right {
   display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
-  color: var(--primary); text-decoration: none;
+  color: var(--primary-fg); text-decoration: none;
 }
 .topbar__right { color: var(--muted); }
 
@@ -87,10 +119,10 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
   touch-action: manipulation;
 }
 .btn:disabled { opacity: 0.45; }
-.btn--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn--primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn--grade { width: 48px; min-height: 48px; font-size: 1.25rem; padding: 0; }
-.btn--grade.ok.is-on { background: var(--ok); border-color: var(--ok); color: #fff; }
-.btn--grade.ng.is-on { background: var(--fg); border-color: var(--fg); color: #fff; } /* ○(蘇芳)と区別するため×は墨 */
+.btn--grade.ok.is-on { background: var(--ok); border-color: var(--ok); color: var(--on-primary); }
+.btn--grade.ng.is-on { background: var(--fg); border-color: var(--fg); color: var(--on-fg); } /* ○(蘇芳)と区別するため×は墨 */
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .notice { background: var(--mark); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 12px; }
@@ -98,7 +130,7 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .stat__value { font-family: var(--serif); font-size: 2.25rem; font-weight: 400; line-height: 1.1; }
-.stat--hero { grid-column: 1 / -1; background: var(--primary) var(--pattern-hero); border-color: var(--primary); color: var(--bg); }
+.stat--hero { grid-column: 1 / -1; background: var(--primary) var(--pattern-hero); border-color: var(--primary); color: var(--on-primary); }
 .stat--hero .stat__value { font-size: 3.5rem; }
 .stat--hero .stat__label { color: rgba(255, 255, 255, 0.85); }
 .stat__label { color: var(--muted); font-size: 0.875rem; }
@@ -148,12 +180,12 @@ rt { font-size: 0.5em; font-weight: 400; color: var(--muted); font-family: inher
 .update-banner {
   display: block; width: 100%; min-height: 44px; border: 0; font: inherit; font-weight: 600;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: var(--primary); color: #fff;
+  background: var(--primary); color: var(--on-primary);
 }
 .error-banner {
   display: flex; align-items: center; gap: 12px;
   padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
-  background: var(--ng); color: #fff; font-size: 0.875rem;
+  background: var(--ng-fill); color: #fff; font-size: 0.875rem;
 }
 .error-banner > div { flex: 1; min-width: 0; word-break: break-word; }
 .error-banner__sub { opacity: 0.85; font-size: 0.75rem; margin-top: 2px; }
@@ -175,16 +207,16 @@ select.field__input { -webkit-appearance: none; appearance: none; background-ima
 .check input { width: 22px; height: 22px; margin: 0; }
 .row.between { justify-content: space-between; align-items: center; }
 .row.between p { margin: 0; }
-.link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary); font: inherit; }
+.link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary-fg); font: inherit; }
 .link-btn[hidden] { display: none; }
 .words .word-item { padding: 0; }
 .word-item__word { font-weight: 600; font-size: 1.0625rem; word-break: break-word; }
 .word-item__sub { font-size: 0.875rem; margin-top: 2px; word-break: break-word; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--mark); color: var(--primary); }
-.badge--ok { background: var(--primary); color: #fff; }
-.badge--ng { background: #ffebe9; color: var(--ng); }
-.badge--warn { background: #fff8c5; color: #7d4e00; }
+.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--mark); color: var(--badge-fg); }
+.badge--ok { background: var(--primary); color: var(--on-primary); }
+.badge--ng { background: var(--ng-soft); color: var(--ng); }
+.badge--warn { background: var(--warn-soft); color: var(--warn-fg); }
 .badge--plain { background: var(--line); color: var(--muted); }
 .list-empty { background: transparent !important; border: 0 !important; padding: 24px 0 !important; }
 
@@ -198,7 +230,7 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .field__req { color: var(--ng); font-size: 0.75rem; }
 .field__help { font-size: 0.8125rem; }
 .field__note:empty, .field__error:empty { display: none; }
-.field__note { font-size: 0.8125rem; color: #7d4e00; background: #fff8c5; border-radius: 8px; padding: 6px 8px; }
+.field__note { font-size: 0.8125rem; color: var(--warn-fg); background: var(--warn-soft); border-radius: 8px; padding: 6px 8px; }
 .field__error { font-size: 0.875rem; color: var(--ng); }
 .field__input[aria-invalid='true'] { border-color: var(--ng); }
 .edit-info { margin-top: 20px; padding-top: 4px; padding-bottom: 4px; font-size: 0.875rem; }
@@ -226,7 +258,7 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .data-actions { display: grid; gap: 10px; }
 .data-actions .field__help { margin: 0; }
 .data-actions .btn--danger { margin-top: 12px; }
-.notice--error { background: #ffebe9; color: var(--ng); }
+.notice--error { background: var(--ng-soft); color: var(--ng); }
 
 /* 学習履歴と統計 */
 .stat__sub { font-size: 0.75rem; margin-top: 2px; }
@@ -239,7 +271,7 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .daily__ng { background: var(--accent); }
 .daily__day { font-size: 0.6875rem; white-space: nowrap; }
 .daily__legend { font-size: 0.75rem; margin: 8px 0 0; }
-.daily__key--ok { color: var(--primary); }
+.daily__key--ok { color: var(--primary-fg); }
 .daily__key--ng { color: var(--accent); }
 .level-dist { list-style: none; margin: 0; display: grid; gap: 8px; }
 .level-dist__row { display: grid; grid-template-columns: 5.5em 1fr 2.5em; align-items: center; gap: 8px; font-size: 0.875rem; }
@@ -248,7 +280,7 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .level-dist__count { text-align: right; font-variant-numeric: tabular-nums; }
 .recent__row { display: grid; grid-template-columns: 1.5em 1fr; column-gap: 8px; align-items: baseline; padding: 8px 12px !important; }
 .recent__mark { font-weight: 700; }
-.recent__mark.is-ok { color: var(--primary); }
+.recent__mark.is-ok { color: var(--primary-fg); }
 .recent__mark.is-ng { color: var(--fg); }
 .recent__word { font-family: var(--mincho); word-break: break-word; }
 .recent__meta { grid-column: 2; font-size: 0.75rem; }
@@ -264,7 +296,7 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   font-size: 0.9375rem; line-height: 1.5; min-width: 0; word-break: break-word;
 }
-.mascot__fr { font-family: var(--serif); font-size: 1.125rem; color: var(--primary); margin-right: 4px; }
+.mascot__fr { font-family: var(--serif); font-size: 1.125rem; color: var(--primary-fg); margin-right: 4px; }
 .mascot--big .mascot__bubble { margin: 0; }
 
 /* ヨコンのしぐさ(絵ごと動かす) */
