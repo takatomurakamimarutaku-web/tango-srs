@@ -78,6 +78,7 @@ function validDeck(d: unknown): d is Deck {
     typeof d.order === 'number' &&
     Number.isFinite(d.order) &&
     optional(d.seed, (x) => typeof x === 'boolean') &&
+    optional(d.targetDate, isYmd) &&
     isStr(d.createdAt) &&
     isStr(d.updatedAt)
   );

@@ -618,3 +618,7 @@ select.chip--select {
 .seg--compact .seg__btn { font-size: 0.875rem; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
+
+/* 目標日とペース(#/pace) */
+.pace__big { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pace__value { font-size: 1.875rem; font-weight: 700; color: var(--primary-fg); }

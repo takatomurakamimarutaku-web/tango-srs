@@ -70,6 +70,13 @@ describe('buildBackup / parseBackup', () => {
     expect(w.ok && w.data.reviewLogs[0].mode).toBe('weak');
     expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
   });
+  it('単語帳の目標日(任意項目)を往復で保ち、日付でない値は受け付けない', () => {
+    const withTarget = { ...data, decks: [{ ...deck, targetDate: '2027-02-12' }, data.decks[1]] };
+    const r = parseBackup(text(buildBackup(withTarget, info)));
+    expect(r.ok && r.data.decks[0].targetDate).toBe('2027-02-12');
+    const f = file();
+    expect(parseBackup(text({ ...f, decks: [{ ...deck, targetDate: '2027/02/12' }, data.decks[1]] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'decks[0]' } });
+  });
   it('同じ id が重複していれば受け付けない', () => {
     expect(parseBackup(text({ ...file(), words: [word, word] }))).toEqual({ ok: false, error: { code: 'duplicate', where: 'words[1]' } });
   });
