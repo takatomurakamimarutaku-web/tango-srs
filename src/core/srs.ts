@@ -198,12 +198,13 @@ export function countToday(
 
 /**
  * 今日まだ出題できる数。total = 全体の残り(dailyLimit − 今日採点した数)、
- * newWords = そのうち新しい単語に使える数(newPerDay − 今日はじめて採点した新しい単語の数。total を超えない)。
+ * newWords = そのうち新しい単語に使える数(newPerDay − 今日はじめて採点した新しい単語の数。total を超えない。newPerDay が null なら total)。
  */
 export type DailyQuota = { total: number; newWords: number };
 
-export function dailyQuota(settings: { dailyLimit: number; newPerDay: number }, counts: TodayCounts): DailyQuota {
+export function dailyQuota(settings: { dailyLimit: number; newPerDay: number | null }, counts: TodayCounts): DailyQuota {
   const total = remainingQuota(settings.dailyLimit, counts.reviewed);
+  if (settings.newPerDay == null) return { total, newWords: total };
   const newWords = Math.min(total, Math.max(0, Math.floor(settings.newPerDay) - counts.newIntroduced));
   return { total, newWords };
 }
@@ -215,7 +216,7 @@ function toQuota(q: number | DailyQuota): DailyQuota {
 }
 
 /**
- * 出題する単語を選ぶ。枠は復習(採点したことのある単語)を優先し、余った枠に新しい単語を newWords 件まで入れる。
+ * 出題する単語を選ぶ。新しい単語の枠が全体より小さいときは、枠を復習(採点したことのある単語)に優先して使い、余った枠に新しい単語を newWords 件まで入れる。
  * 選んだ単語の並び順は「期限切れ日数の多い順、同じなら乱数」。
  * quota に数を渡したときは新しい単語の上限を設けない。
  * rng は 0 以上 1 未満を返す関数(テストで固定できるように注入する)。
@@ -232,6 +233,8 @@ export function selectDueWords(
     .map((w) => ({ w, overdue: overdueDays(w, today), r: rng() }));
   const order = (a: (typeof keyed)[number], b: (typeof keyed)[number]) => b.overdue - a.overdue || a.r - b.r;
   keyed.sort(order);
+  // 新しい単語の枠が全体と同じ(上限なし)なら、従来どおり区別せずに並び順で選ぶ
+  if (q.newWords >= q.total) return keyed.slice(0, q.total).map((k) => k.w);
   const reviews = keyed.filter((k) => !isNewWord(k.w)).slice(0, q.total);
   const fresh = keyed.filter((k) => isNewWord(k.w)).slice(0, Math.min(q.newWords, q.total - reviews.length));
   return [...reviews, ...fresh].sort(order).map((k) => k.w);

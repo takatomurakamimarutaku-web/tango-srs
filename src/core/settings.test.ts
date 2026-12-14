@@ -72,22 +72,24 @@ describe('normalizeSettings', () => {
 });
 
 describe('newPerDay(新しい単語の1日の上限)', () => {
-  it('古い設定(項目なし)は既定の10', () => {
-    expect(normalizeSettings({ dailyLimit: 20 }).newPerDay).toBe(10);
+  it('古い設定(項目なし)は既定の null(上限なし=今まで通り)', () => {
+    expect(normalizeSettings({ dailyLimit: 20 }).newPerDay).toBeNull();
   });
-  it('範囲外・小数・文字列は既定値、0〜200 はそのまま', () => {
-    expect(normalizeSettings({ newPerDay: -1 }).newPerDay).toBe(10);
-    expect(normalizeSettings({ newPerDay: 201 }).newPerDay).toBe(10);
-    expect(normalizeSettings({ newPerDay: 2.5 }).newPerDay).toBe(10);
-    expect(normalizeSettings({ newPerDay: '5' }).newPerDay).toBe(10);
+  it('範囲外・小数・文字列は既定値、0〜200 と null はそのまま', () => {
+    expect(normalizeSettings({ newPerDay: -1 }).newPerDay).toBeNull();
+    expect(normalizeSettings({ newPerDay: 201 }).newPerDay).toBeNull();
+    expect(normalizeSettings({ newPerDay: 2.5 }).newPerDay).toBeNull();
+    expect(normalizeSettings({ newPerDay: '5' }).newPerDay).toBeNull();
     expect(normalizeSettings({ newPerDay: 0 }).newPerDay).toBe(0);
     expect(normalizeSettings({ newPerDay: 200 }).newPerDay).toBe(200);
+    expect(normalizeSettings({ newPerDay: null }).newPerDay).toBeNull();
   });
-  it('parseNewPerDay は 0〜200 の整数(全角も可)', () => {
+  it('parseNewPerDay は 0〜200 の整数(全角も可)、空欄は null', () => {
     expect(parseNewPerDay('0')).toEqual({ ok: true, value: 0 });
     expect(parseNewPerDay(' １５ ')).toEqual({ ok: true, value: 15 });
     expect(parseNewPerDay('201')).toEqual({ ok: false });
     expect(parseNewPerDay('-1')).toEqual({ ok: false });
-    expect(parseNewPerDay('')).toEqual({ ok: false });
+    expect(parseNewPerDay('')).toEqual({ ok: true, value: null });
+    expect(parseNewPerDay('  ')).toEqual({ ok: true, value: null });
   });
 });

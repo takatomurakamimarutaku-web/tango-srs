@@ -72,7 +72,8 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     autocomplete: 'off',
     'data-testid': 'set-new-per-day',
   });
-  newPerDay.value = String(ctx.settings.newPerDay);
+  newPerDay.value = ctx.settings.newPerDay == null ? '' : String(ctx.settings.newPerDay);
+  newPerDay.placeholder = t('settingsNewPerDayNone');
   const newPerDayError = h('div', { class: 'field__error', role: 'alert' });
   newPerDay.addEventListener('change', () => {
     const r = parseNewPerDay(newPerDay.value);
@@ -83,7 +84,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     }
     newPerDay.removeAttribute('aria-invalid');
     newPerDayError.textContent = '';
-    newPerDay.value = String(r.value);
+    newPerDay.value = r.value == null ? '' : String(r.value);
     if (r.value === ctx.settings.newPerDay) return;
     void updateSettings(ctx, { newPerDay: r.value }).then(() => onSaved(false));
   });

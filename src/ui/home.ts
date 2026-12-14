@@ -70,7 +70,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       blocked === 'limit'
         ? t('homeLimitReached', { limit: ctx.settings.dailyLimit })
         : blocked === 'newLimit'
-          ? t('homeNewLimitReached', { limit: ctx.settings.newPerDay })
+          ? t('homeNewLimitReached', { limit: ctx.settings.newPerDay ?? 0 })
           : t('homeNothing');
 
   const startLabel = reviewedToday > 0 && todayCount > 0 ? t('homeContinue') : t('homeStart');
@@ -81,7 +81,7 @@ export async function renderHome(ctx: AppContext): Promise<void> {
       : blocked === 'limit'
         ? mascotLine('think', t('mascotOkFr'), t('mascotHomeLimit', { limit: ctx.settings.dailyLimit }))
         : blocked === 'newLimit'
-          ? mascotLine('think', t('mascotOkFr'), t('mascotHomeNewLimit', { limit: ctx.settings.newPerDay }))
+          ? mascotLine('think', t('mascotOkFr'), t('mascotHomeNewLimit', { limit: ctx.settings.newPerDay ?? 0 }))
           : mascotLine('happy', t('mascotBravoFr'), t('mascotHomeDone'));
 
   mount(

@@ -19,8 +19,9 @@ export function parseDailyLimit(raw: string): { ok: true; value: number } | { ok
   return parseIntInRange(raw, DAILY_LIMIT_MIN, DAILY_LIMIT_MAX);
 }
 
-/** 新しい単語の1日の上限の入力値を検証する。整数で NEW_PER_DAY_MIN〜NEW_PER_DAY_MAX のときだけ ok。 */
-export function parseNewPerDay(raw: string): { ok: true; value: number } | { ok: false } {
+/** 新しい単語の1日の上限の入力値を検証する。空欄は null(上限なし)、それ以外は NEW_PER_DAY_MIN〜NEW_PER_DAY_MAX の整数のときだけ ok。 */
+export function parseNewPerDay(raw: string): { ok: true; value: number | null } | { ok: false } {
+  if (raw.trim() === '') return { ok: true, value: null };
   return parseIntInRange(raw, NEW_PER_DAY_MIN, NEW_PER_DAY_MAX);
 }
 
@@ -70,7 +71,7 @@ export function normalizeSettings(raw: unknown): Settings {
       typeof limit === 'number' && Number.isSafeInteger(limit) && limit >= DAILY_LIMIT_MIN && limit <= DAILY_LIMIT_MAX
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
-    // 古い版の設定には無い。無ければ既定値(10)
+    // 古い版の設定には無い。無い・不正なら既定値(null = 上限なし)
     newPerDay: isIntIn(r.newPerDay, NEW_PER_DAY_MIN, NEW_PER_DAY_MAX) ? r.newPerDay : DEFAULT_SETTINGS.newPerDay,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
     furigana: isFuriganaMode(r.furigana) ? r.furigana : DEFAULT_SETTINGS.furigana,
