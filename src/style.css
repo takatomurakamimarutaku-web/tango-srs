@@ -618,3 +618,15 @@ select.chip--select {
 .seg--compact .seg__btn { font-size: 0.875rem; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
+/* 辞書で調べる(v0.36): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
+.dict { margin-top: 12px; border-top: 1px solid var(--line); }
+.dict > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; color: var(--primary-fg); font-size: 0.9375rem; -webkit-tap-highlight-color: transparent; }
+.dict > summary::-webkit-details-marker { display: none; }
+.dict > summary::after { content: '›'; font-size: 1.25rem; color: var(--muted); transition: transform 0.15s; }
+.dict[open] > summary::after { transform: rotate(90deg); }
+.dict__term + .dict__term { margin-top: 10px; }
+.dict__word { font-size: 0.875rem; color: var(--muted); margin-bottom: 6px; overflow-wrap: anywhere; }
+.dict__links { display: flex; flex-wrap: wrap; gap: 8px; }
+.dict__link { text-decoration: none; }
+.dict__note { margin: 10px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .dict > summary::after { transition: none; } }

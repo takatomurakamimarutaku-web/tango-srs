@@ -458,4 +458,12 @@ export const en: Messages = {
   mascotScoreSubWeak: 'correct · {n} words no longer tricky',
   resultWeakGraduated: 'No longer tricky',
   statsWeakPractice: 'Practice these words',
+  // Look up in a dictionary (v0.36)
+  dictLookup: 'Look up in a dictionary',
+  dictNote: 'Opens an external site, which receives the word you look up',
+  dictEmpty: 'Enter a word to see dictionary links here',
+  dict_weblio: 'Weblio (Japanese)',
+  dict_larousse: 'Larousse (French)',
+  dict_wiktionary: 'Wiktionary',
+  dict_googleTranslate: 'Google Translate',
 };
