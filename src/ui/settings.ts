@@ -212,7 +212,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-session-length', t('sessionLength'), sessionLen, t('settingsSessionLengthHelp')),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     typedMaskField,
-    field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
+    field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp', { front, back })),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
     field('set-lang', t('settingsLang'), lang, null),

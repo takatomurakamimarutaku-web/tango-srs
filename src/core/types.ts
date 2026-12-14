@@ -9,7 +9,7 @@ export type Deck = {
   order: number;
   /** 初期データ(vocab_seed.json)の単語帳。「初期データに戻す」の対象 */
   seed?: boolean;
-  /** 目標日(試験日など、YYYY-MM-DD)。ペース表示(§6 の10)に使う。v0.38.0 で追加した任意項目(schemaVersion・バックアップ形式の版は変えない) */
+  /** 目標日(試験日など、YYYY-MM-DD)。ペース表示(§6 の10)に使う。v0.39.0 で追加した任意項目(schemaVersion・バックアップ形式の版は変えない) */
   targetDate?: YMD;
   createdAt: string;
   updatedAt: string;
