@@ -1,5 +1,6 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
+// mode='mastered'(#/study/mastered)は習得済みの見直し: 語数を選ぶ → 同じカードで採点(applyMasteredReview)
+import { applyAnswer, applyMasteredReview, hasReading, isAnswerCorrect, maskHint, masteredSessionSizes, remainingQuota, selectDueWords, selectMasteredWords, splitFocus } from '../core/srs';
 import type { Word } from '../core/types';
 import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
@@ -59,12 +60,17 @@ function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
   return el;
 }
 
-export async function renderStudy(ctx: AppContext): Promise<void> {
+export type StudyMode = 'due' | 'mastered';
+
+export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Promise<void> {
+  const isMastered = mode === 'mastered';
   let showHintTip: boolean | null = null;
   const today = ctx.today();
   const [words, chapters, reviewedToday] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countReviewedOn(ctx.db, today)]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
-  const queue = selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
+  const masteredCount = words.filter((w) => w.mastered).length;
+  // 見直しは語数を選んでから出題する(選ぶまでは null)
+  let queue: Word[] | null = isMastered ? null : selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
   const results: Result[] = [];
   let index = 0;
   let card = freshCard();
@@ -74,12 +80,14 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
 
   const next = async () => {
+    if (!queue) return;
     const w = queue[index];
     const needReading = hasReading(w);
     if (card.meaningOk == null || (needReading && card.readingOk == null) || card.saving) return;
     card.saving = true;
     draw();
-    const { word: after, log } = applyAnswer(w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts);
+    const args = [w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts] as const;
+    const { word: after, log } = isMastered ? applyMasteredReview(...args) : applyAnswer(...args);
     try {
       await saveReview(ctx.db, after, log);
     } catch (err) {
@@ -98,6 +106,8 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const correct = results.filter((r) => r.correct).length;
     const newlyMastered = results.filter((r) => r.after.mastered && !r.before.mastered).length;
     const wrong = results.filter((r) => !r.correct);
+    // 見直しでは ×=習得済みを外して復習に戻した数
+    const backToReview = results.filter((r) => r.before.mastered && !r.after.mastered).length;
     // 結果発表: 「結果発表〜!」→「ドゥルルル…」→ 正解数とヨコンのしぐさ。タップで飛ばせる
     const tier = resultTier(correct, results.length);
     const mascot = mascotLine('normal', '', t('mascotAnnounce'), true);
@@ -105,7 +115,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       'div',
       { class: 'result-reveal', 'data-testid': 'result-reveal' },
       h('p', { class: 'result-score', 'data-testid': 'result-score' }, `${correct} / ${results.length}`),
-      h('p', { class: 'result-score__sub muted small' }, t('mascotScoreSub', { mastered: newlyMastered })),
+      h('p', { class: 'result-score__sub muted small' }, isMastered ? t('mascotScoreSubMastered', { back: backToReview }) : t('mascotScoreSub', { mastered: newlyMastered })),
     );
     const timers: number[] = [];
     let done = false;
@@ -127,7 +137,9 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
           h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, results.length), h('div', { class: 'stat__label' }, t('resultTotal'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ok' }, correct), h('div', { class: 'stat__label' }, t('resultCorrect'))),
           h('div', { class: 'stat' }, h('div', { class: 'stat__value ng' }, wrong.length), h('div', { class: 'stat__label' }, t('resultWrong'))),
-          h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
+          isMastered
+            ? h('div', { class: 'stat', 'data-testid': 'result-back' }, h('div', { class: 'stat__value' }, backToReview), h('div', { class: 'stat__label' }, t('resultBackToReview')))
+            : h('div', { class: 'stat' }, h('div', { class: 'stat__value' }, newlyMastered), h('div', { class: 'stat__label' }, t('resultNewMastered'))),
         ),
         wrong.length
           ? [
@@ -157,12 +169,49 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     }
   };
 
+  const drawChooser = () => {
+    const sizes = masteredSessionSizes(masteredCount);
+    const start = (n: number) => {
+      queue = selectMasteredWords(words, n);
+      index = 0;
+      card = freshCard();
+      draw();
+    };
+    mount(
+      ctx.root,
+      header(null),
+      h(
+        'main',
+        { class: 'content', 'data-testid': 'mastered-chooser' },
+        h('h1', null, t('masteredTitle')),
+        mascotLine('think', t('masteredIntroFr'), t('masteredIntro'), true),
+        h('h2', null, t('masteredChoose')),
+        h(
+          'div',
+          { class: 'size-choices' },
+          sizes.map((n, i) =>
+            h(
+              'button',
+              { type: 'button', class: `btn${i === sizes.length - 1 ? ' btn--primary' : ''}`, 'data-testid': `mastered-size-${n}`, onclick: () => start(n) },
+              i === sizes.length - 1 ? t('masteredSizeAll', { count: n }) : t('masteredSizeN', { count: n }),
+            ),
+          ),
+        ),
+        h('p', { class: 'muted small' }, t('masteredNote', { level: ctx.settings.levels[0] })),
+      ),
+    );
+  };
+
   const draw = () => {
-    if (queue.length === 0) {
+    if (queue === null && masteredCount > 0) {
+      drawChooser();
+      return;
+    }
+    if (!queue || queue.length === 0) {
       mount(
         ctx.root,
         header(null),
-        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), t('mascotEmpty'), true)),
+        h('main', { class: 'content' }, mascotLine('happy', t('mascotOkFr'), isMastered ? t('masteredEmpty') : t('mascotEmpty'), true)),
         h('footer', { class: 'actions' }, h('button', { class: 'btn btn--primary', type: 'button', onclick: () => ctx.navigate('#/') }, t('resultHome'))),
       );
       return;
@@ -225,7 +274,8 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)
     if (showHintTip === null) showHintTip = firstTime('hint');
     const tip = showHintTip && index === 0 && !card.revealed && !card.hint ? mascotTip('think', t('mascotHintFr'), t('mascotHintTip')) : null;
-    mount(ctx.root, header(t('studyProgress', { current: index + 1, total: queue.length })), h('main', { class: 'content' }, tip, body), footer);
+    const progress = t(isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length });
+    mount(ctx.root, header(progress), h('main', { class: 'content' }, tip, body), footer);
   };
 
   draw();

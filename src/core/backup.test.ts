@@ -46,6 +46,13 @@ describe('buildBackup / parseBackup', () => {
     expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], reviewedAt: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
     expect(parseBackup(text({ ...f, words: 'x' }))).toEqual({ ok: false, error: { code: 'invalid', where: 'words' } });
   });
+  it('学習履歴の mode(習得済みの見直し)を往復で保ち、不正な値は受け付けない', () => {
+    const f = file();
+    const logs = [{ ...data.reviewLogs[0], mode: 'mastered' }];
+    const r = parseBackup(text({ ...f, reviewLogs: logs }));
+    expect(r.ok && r.data.reviewLogs[0].mode).toBe('mastered');
+    expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
+  });
   it('同じ id が重複していれば受け付けない', () => {
     expect(parseBackup(text({ ...file(), words: [word, word] }))).toEqual({ ok: false, error: { code: 'duplicate', where: 'words[1]' } });
   });

@@ -321,3 +321,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .mascot--tip .mascot__img { width: 62px; height: 62px; }
 .mascot--tip .mascot__bubble { margin-bottom: 10px; font-size: 0.875rem; }
 
+
+/* 習得済みの見直し */
+.actions .btn--sub { margin-top: 10px; min-height: 44px; background: transparent; color: var(--primary-fg); border-color: var(--line); font-weight: 600; }
+.size-choices { display: grid; gap: 10px; margin: 8px 0 12px; }

@@ -96,7 +96,8 @@ function validLog(l: unknown): l is ReviewLog {
     typeof l.meaningOk === 'boolean' &&
     isNumOrNull(l.levelBefore) &&
     isNumOrNull(l.levelAfter) &&
-    typeof l.masteredAfter === 'boolean'
+    typeof l.masteredAfter === 'boolean' &&
+    optional(l.mode, (x) => x === 'mastered')
   );
 }
 

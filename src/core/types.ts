@@ -32,6 +32,8 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
+  /** 'mastered' = 習得済みの見直しでの採点(1日の上限に数えない)。通常の復習は項目なし */
+  mode?: 'mastered';
 };
 
 export type OnWrong = 'reset' | 'down';
