@@ -57,6 +57,8 @@ function v1Data() {
     levelBefore: 2,
     levelAfter: i % 2 === 0 ? 4 : 2,
     masteredAfter: false,
+    // v1 の途中で増えた任意の項目も、そのまま残ることを確かめる
+    ...(i === 1 ? { direction: 'frJa' } : {}),
   }));
   return {
     words: w1,

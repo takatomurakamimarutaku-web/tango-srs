@@ -13,8 +13,9 @@ const data: BackupData = {
   decks: [deck, { ...deck, id: 'd2', name: 'English', front: 'en', back: 'ja', order: 1, seed: true }],
   words: [word, { ...word, id: 'w2', level: null, mastered: true, nextDue: null, needsFix: undefined, memo: undefined }],
   chapters: [{ id: 'c1', deckId: 'd1', name: 'Apparence', order: 0 }],
-  reviewLogs: [{ id: 'l1', wordId: 'w1', deckId: 'd1', reviewedAt: '2026-12-10T08:00:00.000Z', readingOk: true, meaningOk: false, levelBefore: 7, levelAfter: 2, masteredAfter: false }],
-  settings: { ...DEFAULT_SETTINGS, dailyLimit: 40, uiLang: 'fr' },
+  reviewLogs: [{ id: 'l1', wordId: 'w1', deckId: 'd1', reviewedAt: '2026-12-10T08:00:00.000Z', readingOk: true, meaningOk: false, levelBefore: 7, levelAfter: 2, masteredAfter: false },
+    { id: 'l2', wordId: 'w1', deckId: 'd1', reviewedAt: '2026-12-11T08:00:00.000Z', readingOk: null, meaningOk: true, levelBefore: 2, levelAfter: 4, masteredAfter: false, direction: 'frJa' }],
+  settings: { ...DEFAULT_SETTINGS, dailyLimit: 40, uiLang: 'fr', studyDirection: 'mixed' },
 };
 const info = { schemaVersion: 2, appVersion: '0.6.0', exportedAt: '2026-12-14T09:00:00.000Z' };
 const text = (o: unknown) => JSON.stringify(o);
@@ -47,6 +48,7 @@ describe('buildBackup / parseBackup', () => {
     expect(parseBackup(text({ ...f, words: [{ ...word, word: '' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'words[0]' } });
     expect(parseBackup(text({ ...f, chapters: [{ id: 'c1' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'chapters[0]' } });
     expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], reviewedAt: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
+    expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], direction: 'fr' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
     expect(parseBackup(text({ ...f, words: 'x' }))).toEqual({ ok: false, error: { code: 'invalid', where: 'words' } });
     expect(parseBackup(text({ ...f, decks: [{ ...deck, name: '' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'decks[0]' } });
     expect(parseBackup(text({ ...f, decks: [] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'decks' } });
