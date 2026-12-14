@@ -77,6 +77,9 @@ export type AnswerMode = 'self' | 'typed';
 export type UiLang = 'ja' | 'fr' | 'en';
 export const UI_LANGS: readonly UiLang[] = ['ja', 'fr', 'en'];
 
+/** 学習の長さ: すべて / 10語 / 20語 / 5分 / 10分 */
+export type SessionLength = 'all' | 'w10' | 'w20' | 'm5' | 'm10';
+
 export type Settings = {
   levels: number[];
   onWrong: OnWrong;
@@ -96,6 +99,8 @@ export type Settings = {
   /** 入力式の回答で、入力中に答えの文字数と位置ごとの○×を表示する(v0.35.0 で追加。既定 true) */
   typedMask: boolean;
   studyDirection: StudyDirection;
+  /** 学習の長さ(今日の復習だけに使う)。'all' = 今日の対象を最後まで(今まで通り) */
+  sessionLength: SessionLength;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -118,4 +123,5 @@ export const DEFAULT_SETTINGS: Settings = {
   answerMode: 'self',
   typedMask: true,
   studyDirection: 'jaFr',
+  sessionLength: 'all',
 };

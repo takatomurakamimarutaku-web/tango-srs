@@ -1,6 +1,7 @@
 // 設定値の検証と正規化。DOMに依存しない。
 import { isThemePref } from './theme';
 import { parseReminderTime } from './reminder';
+import { isSessionLength } from './sessionLength';
 import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection, UI_LANGS, type UiLang } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
@@ -82,6 +83,7 @@ export function normalizeSettings(raw: unknown): Settings {
     answerMode: r.answerMode === 'self' || r.answerMode === 'typed' ? r.answerMode : DEFAULT_SETTINGS.answerMode,
     typedMask: typeof r.typedMask === 'boolean' ? r.typedMask : DEFAULT_SETTINGS.typedMask,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
+    sessionLength: isSessionLength(r.sessionLength) ? r.sessionLength : DEFAULT_SETTINGS.sessionLength,
   };
 }
 
