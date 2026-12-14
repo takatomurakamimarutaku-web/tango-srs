@@ -32,7 +32,7 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
-  /** 出題方向。v0.11.0 より前の履歴には無い(= 'jaFr') */
+  /** 出題方向。v0.12.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
 };
 
@@ -53,6 +53,10 @@ export type Settings = {
   /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
   autoSpeak: boolean;
   theme: ThemePref;
+  /** リマインドの時刻(HH:MM、端末のローカル時刻)。カレンダー登録用ファイルに使う */
+  reminderTime: string;
+  /** ホーム画面のアイコンに今日の復習件数を表示する(Badging API) */
+  badge: boolean;
   studyDirection: StudyDirection;
 };
 
@@ -65,5 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiLang: 'ja',
   autoSpeak: false,
   theme: 'system',
+  reminderTime: '20:00',
+  badge: false,
   studyDirection: 'jaFr',
 };

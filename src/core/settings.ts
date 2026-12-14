@@ -1,5 +1,6 @@
 // 設定値の検証と正規化。DOMに依存しない。
 import { isThemePref } from './theme';
+import { parseReminderTime } from './reminder';
 import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings, type StudyDirection } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
@@ -52,6 +53,8 @@ export function normalizeSettings(raw: unknown): Settings {
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
     autoSpeak: typeof r.autoSpeak === 'boolean' ? r.autoSpeak : DEFAULT_SETTINGS.autoSpeak,
     theme: isThemePref(r.theme) ? r.theme : DEFAULT_SETTINGS.theme,
+    reminderTime: typeof r.reminderTime === 'string' && parseReminderTime(r.reminderTime) ? r.reminderTime : DEFAULT_SETTINGS.reminderTime,
+    badge: typeof r.badge === 'boolean' ? r.badge : DEFAULT_SETTINGS.badge,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
   };
 }
