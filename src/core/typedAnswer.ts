@@ -1,5 +1,5 @@
 // 入力式の回答の判定。DOM に依存しない純粋関数のみ。
-// 読み(ローマ字)と意味(フランス語)を、入力された答えと正解で比べる。
+// 読み(ローマ字)と意味(単語帳の裏の言語)を、入力された答えと正解で比べる。
 // 読みの入力欄はローマ字だけを受け付ける(画面側で sanitizeRomaji)。正解の読みはローマ字でもかなでもよい。
 
 /**
@@ -16,26 +16,56 @@ export function verdictToOk(v: TypedVerdict): boolean {
   return v === 'exact' || v === 'accent';
 }
 
-const COMBINING = /[̀-ͯ]/g;
+const COMBINING = /[\u0300-\u036f]/g;
 
-/** フランス語の比較用。NFKC、小文字、合字(œ・æ)、アポストロフィ、句読点、空白をそろえる。アクセントは残す。 */
-export function normalizeFrench(s: string): string {
-  return s
+/** 語の間に空白を入れない(入れても入れなくても同じに扱う)言語。 */
+const NO_SPACE_LANGS = new Set(['ja', 'zh', 'ko']);
+
+/** ドイツ語のウムラウトの代わりの書き方(ä = ae)。 */
+const UMLAUT_SPELL: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue' };
+
+/** 言語に共通の比較用の形。NFKC、小文字、合字(œ・æ・ß)、アポストロフィ、句読点(¿¡«» など)、空白をそろえる。アクセントは残す。 */
+function baseNormalize(s: string, lang: string): string {
+  let r = s
     .normalize('NFKC')
     .toLowerCase()
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss')
     .replace(/[’‘`´]/g, "'")
     .replace(/[-‐‑–—]/g, ' ')
-    // 文字・数字・アポストロフィ・空白以外(. , ! ? « » など)を空白にする
+    // 文字・数字・アポストロフィ・空白以外(. , ! ? ¿ ¡ « » 、。 など)を空白にする
     .replace(/[^\p{L}\p{N}\p{M}' ]/gu, ' ')
     .replace(/\s*'\s*/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
+  if (NO_SPACE_LANGS.has(lang)) r = r.replace(/ /g, '');
+  return r;
+}
+
+/**
+ * 単語帳の言語に合わせた比較用の形(完全に一致とみなす形)。アクセントは残す。
+ * - 共通: 大文字小文字・句読点・空白の違い、œ=oe、æ=ae、ß=ss
+ * - de: ä=ae、ö=oe、ü=ue(ウムラウトの代わりの書き方)
+ * - ja / zh / ko: 空白を無視
+ */
+export function normalizeAnswer(s: string, lang: string): string {
+  const r = baseNormalize(s, lang);
+  return lang === 'de' ? r.replace(/[äöü]/g, (c) => UMLAUT_SPELL[c]) : r;
+}
+
+/** フランス語の比較用(normalizeAnswer(s, 'fr') と同じ)。 */
+export function normalizeFrench(s: string): string {
+  return normalizeAnswer(s, 'fr');
 }
 
 function stripAccents(s: string): string {
   return s.normalize('NFD').replace(COMBINING, '').normalize('NFC');
+}
+
+/** アクセント記号もすべて外した形(打ち間違いの距離と、入力中の表示に使う)。 */
+export function plainAnswer(s: string, lang: string): string {
+  return stripAccents(baseNormalize(s, lang));
 }
 
 /** 編集距離(挿入・削除・置換・隣同士の入れ替えを1回と数える)。上限 max を超えたら max+1 を返す。 */
@@ -76,17 +106,25 @@ export function answerCandidates(answer: string): string[] {
     .filter(Boolean);
 }
 
-function judgeWith(input: string, answer: string, norm: (s: string) => string, accentAware: boolean): TypedVerdict {
-  const a = norm(input);
+/** 比較のしかた。exact が同じなら正解、accentAware ならアクセント記号を外して同じでアクセント違い(正解扱い)、plain の距離が近ければ惜しい。 */
+interface Comparer {
+  exact(s: string): string;
+  accentAware: boolean;
+  plain(s: string): string;
+}
+
+function judgeWith(input: string, answer: string, cmp: Comparer): TypedVerdict {
+  const a = cmp.exact(input);
   if (a === '') return 'wrong';
   let best: TypedVerdict = 'wrong';
   for (const cand of answerCandidates(answer)) {
-    const b = norm(cand);
+    const b = cmp.exact(cand);
     if (b === '') continue;
     if (a === b) return 'exact';
-    const a2 = accentAware ? stripAccents(a) : a;
-    const b2 = accentAware ? stripAccents(b) : b;
-    if (accentAware && a2 === b2) {
+    const a2 = cmp.plain(input);
+    const b2 = cmp.plain(cand);
+    // アクセント記号だけの違いは、どの言語でも正解扱い(2026-12-14 決定)
+    if (cmp.accentAware && a2 === b2) {
       best = 'accent';
       continue;
     }
@@ -96,9 +134,16 @@ function judgeWith(input: string, answer: string, norm: (s: string) => string, a
   return best;
 }
 
-/** 意味(フランス語)の判定。 */
-export function judgeMeaning(input: string, answer: string): TypedVerdict {
-  return judgeWith(input, answer, normalizeFrench, true);
+function answerComparer(lang: string): Comparer {
+  return { exact: (s) => normalizeAnswer(s, lang), accentAware: true, plain: (s) => plainAnswer(s, lang) };
+}
+
+/**
+ * 意味の判定。lang は答えの言語(単語帳の裏の言語)。既定はフランス語。
+ * 大文字小文字・句読点・空白の違いは正解、アクセント記号だけの違いは accent(正解扱い)、1〜2文字の違いは close。
+ */
+export function judgeMeaning(input: string, answer: string, lang = 'fr'): TypedVerdict {
+  return judgeWith(input, answer, answerComparer(lang));
 }
 
 // ---- 読み(ローマ字) ----
@@ -193,7 +238,7 @@ export function normalizeReading(s: string): string {
 
 /** 読みの判定。読みにはアクセントが無いので accent は出さない。 */
 export function judgeReading(input: string, answer: string): TypedVerdict {
-  return judgeWith(input, answer, normalizeReading, false);
+  return judgeWith(input, answer, { exact: normalizeReading, accentAware: false, plain: normalizeReading });
 }
 
 /** 読みを「ローマ字」として判定するか。表(見出し語)が日本語の単語帳だけ。 */
@@ -203,8 +248,8 @@ export function isRomajiReading(frontLang: string): boolean {
 
 /**
  * 単語帳の表の言語に合わせた読みの判定。
- * 日本語ならローマ字として(ヘボン式・訓令式の違いを無視)、それ以外(中国語のピンインなど)は意味と同じ規則(アクセント記号の違いは正解扱い)で比べる。
+ * 日本語ならローマ字として(ヘボン式・訓令式の違いを無視)、それ以外(中国語のピンインなど)は表の言語の規則で、意味と同じように比べる。
  */
 export function judgeReadingFor(input: string, answer: string, frontLang: string): TypedVerdict {
-  return isRomajiReading(frontLang) ? judgeReading(input, answer) : judgeMeaning(input, answer);
+  return isRomajiReading(frontLang) ? judgeReading(input, answer) : judgeMeaning(input, answer, frontLang);
 }
