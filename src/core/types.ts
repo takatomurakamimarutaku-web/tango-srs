@@ -54,6 +54,8 @@ export type Settings = {
   levels: number[];
   onWrong: OnWrong;
   dailyLimit: number;
+  /** 1日に新しく出題する単語(一度も採点していない単語)の上限。dailyLimit の内数 */
+  newPerDay: number;
   uiLang: 'ja' | 'fr';
   furigana: FuriganaMode;
   /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   levels: [...DEFAULT_LEVELS],
   onWrong: 'reset',
   dailyLimit: 30,
+  newPerDay: 10,
   uiLang: 'ja',
   furigana: 'answer',
   autoSpeak: false,

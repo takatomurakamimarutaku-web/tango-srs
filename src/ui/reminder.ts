@@ -2,10 +2,10 @@
 // iPhone のホーム画面Webアプリは、サーバーなしで時刻指定の通知を出せないため、
 // 通知は iPhone の「カレンダー」の予定(.ics)に任せ、アプリはアイコンの件数(Badging API)だけを更新する。
 import { badgeCount, buildReminderIcs, parseReminderTime, reminderFileName, reminderStartDate } from '../core/reminder';
-import { computeStats, remainingQuota } from '../core/srs';
+import { countTodayQuestions, dailyQuota } from '../core/srs';
 import type { Settings } from '../core/types';
 import { t } from '../i18n';
-import { countReviewedOn, getWords, saveSettings } from '../db/repo';
+import { countTodayOn, getWords, saveSettings } from '../db/repo';
 import type { AppContext } from './app';
 import { downloadText } from './backup';
 import { reportError } from './debug';
@@ -31,8 +31,9 @@ export async function updateBadge(ctx: AppContext): Promise<void> {
       return;
     }
     const today = ctx.today();
-    const [words, reviewed] = await Promise.all([getWords(ctx.db), countReviewedOn(ctx.db, today)]);
-    const n = badgeCount(computeStats(words, today).due, remainingQuota(ctx.settings.dailyLimit, reviewed));
+    const [words, counts] = await Promise.all([getWords(ctx.db), countTodayOn(ctx.db, today)]);
+    const quota = dailyQuota(ctx.settings, counts);
+    const n = badgeCount(countTodayQuestions(words, today, quota), quota.total);
     if (n > 0) await nav.setAppBadge?.(n);
     else await nav.clearAppBadge?.();
   } catch (err) {

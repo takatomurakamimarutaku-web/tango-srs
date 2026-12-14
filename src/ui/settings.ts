@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit, parseNewPerDay } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { setLang, t } from '../i18n';
@@ -57,6 +57,37 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   });
   limit.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') limit.blur();
+  });
+
+  // 新しい単語の1日の上限: 1日の上限と同じ入力のしかた
+  const newRange = { min: NEW_PER_DAY_MIN, max: NEW_PER_DAY_MAX };
+  const newPerDay = h('input', {
+    id: 'set-new-per-day',
+    class: 'field__input',
+    type: 'text',
+    inputmode: 'numeric',
+    pattern: '[0-9]*',
+    enterkeyhint: 'done',
+    autocomplete: 'off',
+    'data-testid': 'set-new-per-day',
+  });
+  newPerDay.value = String(ctx.settings.newPerDay);
+  const newPerDayError = h('div', { class: 'field__error', role: 'alert' });
+  newPerDay.addEventListener('change', () => {
+    const r = parseNewPerDay(newPerDay.value);
+    if (!r.ok) {
+      newPerDay.setAttribute('aria-invalid', 'true');
+      newPerDayError.textContent = t('settingsDailyLimitError', newRange);
+      return;
+    }
+    newPerDay.removeAttribute('aria-invalid');
+    newPerDayError.textContent = '';
+    newPerDay.value = String(r.value);
+    if (r.value === ctx.settings.newPerDay) return;
+    void updateSettings(ctx, { newPerDay: r.value }).then(() => onSaved(false));
+  });
+  newPerDay.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') newPerDay.blur();
   });
 
   const onWrong = h('select', { id: 'set-onwrong', class: 'field__input', 'data-testid': 'set-onwrong' });
@@ -138,6 +169,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     'section',
     { class: 'card edit-form' },
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
+    field('set-new-per-day', t('settingsNewPerDay'), newPerDay, t('settingsNewPerDayHelp', newRange), newPerDayError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
     field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),

@@ -1,7 +1,7 @@
-import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
+import { chapterProgress, computeStats, countTodayQuestions, dailyQuota } from '../core/srs';
 import { sortChapters } from '../core/wordFilter';
 import { t } from '../i18n';
-import { getChapters, getWords, countReviewedOn } from '../db/repo';
+import { getChapters, getWords, countTodayOn } from '../db/repo';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
@@ -16,10 +16,10 @@ function stat(label: string, value: number, testId: string, extraClass = '') {
 export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
-  const [words, chapters, reviewedToday, nudge] = await Promise.all([
+  const [words, chapters, counts, nudge] = await Promise.all([
     getWords(ctx.db),
     getChapters(ctx.db),
-    countReviewedOn(ctx.db, today),
+    countTodayOn(ctx.db, today),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
       if (message) setFlash(message);
@@ -27,8 +27,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
     }),
   ]);
   const stats = computeStats(words, today);
-  const remaining = remainingQuota(ctx.settings.dailyLimit, reviewedToday);
-  const todayCount = Math.min(stats.due, remaining);
+  const quota = dailyQuota(ctx.settings, counts);
+  const todayCount = countTodayQuestions(words, today, quota);
+  // 出題対象はあるのに今日は出せない理由: 全体の上限 / 新しい単語の上限
+  const blocked: 'limit' | 'newLimit' | null = todayCount > 0 || stats.due === 0 ? null : quota.total === 0 ? 'limit' : 'newLimit';
 
   const names = new Map(chapters.map((c) => [c.id, c]));
   // 章の管理で決めた順(order、無ければ名前順)。章なしは最後
@@ -37,7 +39,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const progress = chapterProgress(words, today).sort((a, b) => rankOf(a.chapterId) - rankOf(b.chapterId));
 
   let note: string | null = null;
-  if (todayCount === 0) note = stats.due > 0 && remaining === 0 ? t('homeLimitReached', { limit: ctx.settings.dailyLimit }) : t('homeNothing');
+  if (todayCount === 0)
+    note =
+      blocked === 'limit'
+        ? t('homeLimitReached', { limit: ctx.settings.dailyLimit })
+        : blocked === 'newLimit'
+          ? t('homeNewLimitReached', { limit: ctx.settings.newPerDay })
+          : t('homeNothing');
 
   mount(
     ctx.root,
@@ -63,8 +71,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         ? mascotLine('happy', t('mascotHelloFr'), t('mascotWelcome'))
         : todayCount > 0
           ? mascotLine('normal', t('mascotHelloFr'), t('mascotHomeDue', { count: todayCount }))
-          : stats.due > 0 && remaining === 0
+          : blocked === 'limit'
             ? mascotLine('think', t('mascotOkFr'), t('mascotHomeLimit', { limit: ctx.settings.dailyLimit }))
+            : blocked === 'newLimit'
+              ? mascotLine('think', t('mascotOkFr'), t('mascotHomeNewLimit', { limit: ctx.settings.newPerDay }))
             : mascotLine('happy', t('mascotBravoFr'), t('mascotHomeDone')),
       h(
         'section',

@@ -5,6 +5,9 @@ import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
+/** 新しい単語の1日の上限。0 = 新しい単語を出さない */
+export const NEW_PER_DAY_MIN = 0;
+export const NEW_PER_DAY_MAX = 200;
 
 /** 全角数字を半角にする。 */
 function toHalfWidthDigits(s: string): string {
@@ -13,11 +16,24 @@ function toHalfWidthDigits(s: string): string {
 
 /** 1日の上限の入力値を検証する。整数で DAILY_LIMIT_MIN〜DAILY_LIMIT_MAX のときだけ ok。 */
 export function parseDailyLimit(raw: string): { ok: true; value: number } | { ok: false } {
+  return parseIntInRange(raw, DAILY_LIMIT_MIN, DAILY_LIMIT_MAX);
+}
+
+/** 新しい単語の1日の上限の入力値を検証する。整数で NEW_PER_DAY_MIN〜NEW_PER_DAY_MAX のときだけ ok。 */
+export function parseNewPerDay(raw: string): { ok: true; value: number } | { ok: false } {
+  return parseIntInRange(raw, NEW_PER_DAY_MIN, NEW_PER_DAY_MAX);
+}
+
+function parseIntInRange(raw: string, min: number, max: number): { ok: true; value: number } | { ok: false } {
   const s = toHalfWidthDigits(raw.trim());
   if (!/^\d+$/.test(s)) return { ok: false };
   const n = Number(s);
-  if (!Number.isSafeInteger(n) || n < DAILY_LIMIT_MIN || n > DAILY_LIMIT_MAX) return { ok: false };
+  if (!Number.isSafeInteger(n) || n < min || n > max) return { ok: false };
   return { ok: true, value: n };
+}
+
+function isIntIn(v: unknown, min: number, max: number): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
 }
 
 function isOnWrong(v: unknown): v is OnWrong {
@@ -54,6 +70,8 @@ export function normalizeSettings(raw: unknown): Settings {
       typeof limit === 'number' && Number.isSafeInteger(limit) && limit >= DAILY_LIMIT_MIN && limit <= DAILY_LIMIT_MAX
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
+    // 古い版の設定には無い。無ければ既定値(10)
+    newPerDay: isIntIn(r.newPerDay, NEW_PER_DAY_MIN, NEW_PER_DAY_MAX) ? r.newPerDay : DEFAULT_SETTINGS.newPerDay,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
     furigana: isFuriganaMode(r.furigana) ? r.furigana : DEFAULT_SETTINGS.furigana,
     autoSpeak: typeof r.autoSpeak === 'boolean' ? r.autoSpeak : DEFAULT_SETTINGS.autoSpeak,

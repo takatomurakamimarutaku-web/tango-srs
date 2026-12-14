@@ -2,13 +2,13 @@
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
-import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords } from '../core/srs';
+import { applyAnswer, hasReading, isAnswerCorrect, maskHint, dailyQuota, selectDueWords } from '../core/srs';
 import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
 import { t } from '../i18n';
-import { countReviewedOn, getChapters, getWords, saveReview, undoReview } from '../db/repo';
+import { countTodayOn, getChapters, getWords, saveReview, undoReview } from '../db/repo';
 import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
@@ -129,9 +129,10 @@ function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
 export async function renderStudy(ctx: AppContext): Promise<void> {
   let showHintTip: boolean | null = null;
   const today = ctx.today();
-  const [words, chapters, reviewedToday] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countReviewedOn(ctx.db, today)]);
+  const [words, chapters, counts] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countTodayOn(ctx.db, today)]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
-  const queue = selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
+  // 復習を優先し、新しい単語は newPerDay まで(どちらも dailyLimit の内数)
+  const queue = selectDueWords(words, today, dailyQuota(ctx.settings, counts));
   // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)
   const directions: CardDirection[] = directionsFor(ctx.settings.studyDirection, queue.length);
   const results: Result[] = [];

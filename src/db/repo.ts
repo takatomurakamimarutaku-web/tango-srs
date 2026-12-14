@@ -1,6 +1,7 @@
 // アプリのデータの読み書き。
 import { isoToLocalYmd, type YMD } from '../core/date';
 import { normalizeSettings } from '../core/settings';
+import { countToday, type TodayCounts } from '../core/srs';
 import { type Chapter, type ReviewLog, type Settings, type Word } from '../core/types';
 import { reqToPromise, txDone } from './idb';
 
@@ -56,6 +57,11 @@ export async function countReviewedOn(db: IDBDatabase, day: YMD): Promise<number
   const logs = await getAll<ReviewLog>(db, 'reviewLogs');
   const ids = new Set(logs.filter((l) => isoToLocalYmd(l.reviewedAt) === day).map((l) => l.wordId));
   return ids.size;
+}
+
+/** 指定日の採点の集計(採点した単語の数と、そのうち初めて採点した新しい単語の数)。 */
+export async function countTodayOn(db: IDBDatabase, day: YMD): Promise<TodayCounts> {
+  return countToday(await getAll<ReviewLog>(db, 'reviewLogs'), day);
 }
 
 export async function getWord(db: IDBDatabase, id: string): Promise<Word | undefined> {

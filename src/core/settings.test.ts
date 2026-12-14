@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAILY_LIMIT_MAX, normalizeSettings, parseDailyLimit } from './settings';
+import { DAILY_LIMIT_MAX, normalizeSettings, parseDailyLimit, parseNewPerDay } from './settings';
 import { DEFAULT_SETTINGS } from './types';
 
 describe('parseDailyLimit', () => {
@@ -25,7 +25,7 @@ describe('normalizeSettings', () => {
     expect(s).toEqual({ ...DEFAULT_SETTINGS, onWrong: 'down', uiLang: 'fr' });
   });
   it('すべて正しければそのまま', () => {
-    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', studyDirection: 'frJa' };
+    const v = { levels: [1, 3, 9], onWrong: 'down', dailyLimit: 200, newPerDay: 0, uiLang: 'fr', theme: 'dark', autoSpeak: true, reminderTime: '07:05', badge: true, furigana: 'always', answerMode: 'typed', studyDirection: 'frJa' };
     expect(normalizeSettings(v)).toEqual(v);
   });
   it('不明な言語・不正な onWrong・小数の上限は既定値', () => {
@@ -68,5 +68,26 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ autoSpeak: true }).autoSpeak).toBe(true);
     expect(normalizeSettings({ autoSpeak: 'yes' }).autoSpeak).toBe(false);
     expect(normalizeSettings({ onWrong: 'down' }).autoSpeak).toBe(false);
+  });
+});
+
+describe('newPerDay(新しい単語の1日の上限)', () => {
+  it('古い設定(項目なし)は既定の10', () => {
+    expect(normalizeSettings({ dailyLimit: 20 }).newPerDay).toBe(10);
+  });
+  it('範囲外・小数・文字列は既定値、0〜200 はそのまま', () => {
+    expect(normalizeSettings({ newPerDay: -1 }).newPerDay).toBe(10);
+    expect(normalizeSettings({ newPerDay: 201 }).newPerDay).toBe(10);
+    expect(normalizeSettings({ newPerDay: 2.5 }).newPerDay).toBe(10);
+    expect(normalizeSettings({ newPerDay: '5' }).newPerDay).toBe(10);
+    expect(normalizeSettings({ newPerDay: 0 }).newPerDay).toBe(0);
+    expect(normalizeSettings({ newPerDay: 200 }).newPerDay).toBe(200);
+  });
+  it('parseNewPerDay は 0〜200 の整数(全角も可)', () => {
+    expect(parseNewPerDay('0')).toEqual({ ok: true, value: 0 });
+    expect(parseNewPerDay(' １５ ')).toEqual({ ok: true, value: 15 });
+    expect(parseNewPerDay('201')).toEqual({ ok: false });
+    expect(parseNewPerDay('-1')).toEqual({ ok: false });
+    expect(parseNewPerDay('')).toEqual({ ok: false });
   });
 });
