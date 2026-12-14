@@ -93,6 +93,8 @@ export type Settings = {
   /** ホーム画面のアイコンに今日の復習件数を表示する(Badging API) */
   badge: boolean;
   answerMode: AnswerMode;
+  /** 入力式の回答で、入力中に答えの文字数と位置ごとの○×を表示する(v0.34.0 で追加。既定 true) */
+  typedMask: boolean;
   studyDirection: StudyDirection;
 };
 
@@ -114,5 +116,6 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '20:00',
   badge: false,
   answerMode: 'self',
+  typedMask: true,
   studyDirection: 'jaFr',
 };

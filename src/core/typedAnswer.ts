@@ -1,5 +1,6 @@
 // 入力式の回答の判定。DOM に依存しない純粋関数のみ。
-// 読み(ローマ字。かな入力も可)と意味(フランス語)を、入力された答えと正解で比べる。
+// 読み(ローマ字)と意味(フランス語)を、入力された答えと正解で比べる。
+// 読みの入力欄はローマ字だけを受け付ける(画面側で sanitizeRomaji)。正解の読みはローマ字でもかなでもよい。
 
 /**
  * 判定の結果。
@@ -160,7 +161,7 @@ export function kanaToRomaji(s: string): string {
   return out;
 }
 
-/** 読みの比較用。かなはローマ字に、ヘボン式・訓令式の違い、長音記号、空白・記号の違いを無視する。 */
+/** 読みの比較用。(正解の)かなはローマ字に、ヘボン式・訓令式の違い、長音記号、空白・記号の違いを無視する。 */
 export function normalizeReading(s: string): string {
   let r = kanaToRomaji(s.normalize('NFKC').toLowerCase());
   r = r
@@ -193,4 +194,17 @@ export function normalizeReading(s: string): string {
 /** 読みの判定。読みにはアクセントが無いので accent は出さない。 */
 export function judgeReading(input: string, answer: string): TypedVerdict {
   return judgeWith(input, answer, normalizeReading, false);
+}
+
+/** 読みを「ローマ字」として判定するか。表(見出し語)が日本語の単語帳だけ。 */
+export function isRomajiReading(frontLang: string): boolean {
+  return frontLang === 'ja';
+}
+
+/**
+ * 単語帳の表の言語に合わせた読みの判定。
+ * 日本語ならローマ字として(ヘボン式・訓令式の違いを無視)、それ以外(中国語のピンインなど)は意味と同じ規則(アクセント記号の違いは正解扱い)で比べる。
+ */
+export function judgeReadingFor(input: string, answer: string, frontLang: string): TypedVerdict {
+  return isRomajiReading(frontLang) ? judgeReading(input, answer) : judgeMeaning(input, answer);
 }

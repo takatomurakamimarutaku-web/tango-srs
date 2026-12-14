@@ -4,6 +4,8 @@ import {
   editDistance,
   judgeMeaning,
   judgeReading,
+  judgeReadingFor,
+  isRomajiReading,
   kanaToRomaji,
   normalizeFrench,
   normalizeReading,
@@ -119,5 +121,17 @@ describe('judgeReading', () => {
     expect(judgeReading('wakawakasi', 'wakawakashii')).toBe('close');
     expect(judgeReading('kako', 'kakkou')).toBe('wrong');
     expect(judgeReading('', 'kakkou')).toBe('wrong');
+  });
+});
+
+describe('judgeReadingFor', () => {
+  it('表が日本語ならローマ字として判定する', () => {
+    expect(isRomajiReading('ja')).toBe(true);
+    expect(judgeReadingFor('sisso', 'shisso', 'ja')).toBe('exact');
+  });
+  it('表が日本語でなければ、意味と同じ規則(アクセント記号の違いは正解扱い)', () => {
+    expect(isRomajiReading('zh')).toBe(false);
+    expect(judgeReadingFor('ni hao', 'nǐ hǎo', 'zh')).toBe('accent');
+    expect(judgeReadingFor('nǐ hǎo', 'nǐ hǎo', 'zh')).toBe('exact');
   });
 });

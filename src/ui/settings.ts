@@ -158,6 +158,18 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   autoSpeak.addEventListener('change', () => {
     void updateSettings(ctx, { autoSpeak: autoSpeak.checked }).then(() => onSaved(false));
   });
+  // 入力式: 入力中に答えの文字数と位置ごとの ○× を表示する
+  const typedMask = h('input', { id: 'set-typed-mask', type: 'checkbox', 'data-testid': 'set-typed-mask' });
+  typedMask.checked = ctx.settings.typedMask;
+  typedMask.addEventListener('change', () => {
+    void updateSettings(ctx, { typedMask: typedMask.checked }).then(() => onSaved(false));
+  });
+  const typedMaskField = h(
+    'div',
+    { class: 'field' },
+    h('label', { class: 'check' }, typedMask, h('span', null, t('settingsTypedMask'))),
+    h('div', { class: 'field__help muted' }, t('settingsTypedMaskHelp')),
+  );
   const speechField = h(
     'div',
     { class: 'field' },
@@ -187,6 +199,7 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
     field('set-daily-limit', t('settingsDailyLimit'), limit, t('settingsDailyLimitHelp', range), limitError),
     field('set-new-per-day', t('settingsNewPerDay'), newPerDay, t('settingsNewPerDayHelp', newRange), newPerDayError),
     field('set-answer-mode', t('settingsAnswerMode'), answerMode, t('settingsAnswerModeHelp')),
+    typedMaskField,
     field('set-direction', t('settingsDirection'), dir, t('settingsDirectionHelp')),
     field('set-onwrong', t('settingsOnWrong'), onWrong, t('settingsOnWrongHelp')),
     field('set-furigana', t('settingsFurigana'), furigana, t('settingsFuriganaHelp')),
