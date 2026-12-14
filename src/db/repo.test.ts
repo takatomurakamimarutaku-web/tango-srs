@@ -46,3 +46,17 @@ describe('単語の追加・更新・削除', () => {
     expect(await countReviewedOn(db, '2026-12-14')).toBe(1);
   });
 });
+
+describe('章の保存・削除', () => {
+  it('putChapters でまとめて保存、deleteChapter は章を消して単語を章なしにする', async () => {
+    const { putChapters, deleteChapter, getChapters } = await import('./repo');
+    const db = await openDb('repo-test-3', new IDBFactory());
+    await putChapters(db, [{ id: 'a', name: 'A', order: 0 }, { id: 'b', name: 'B', order: 1 }]);
+    await putWord(db, { ...word, id: 'x', chapterId: 'a' });
+    await putWord(db, { ...word, id: 'y', chapterId: 'b' });
+    await deleteChapter(db, 'a', [{ ...word, id: 'x', chapterId: null }]);
+    expect((await getChapters(db)).map((c) => c.id)).toEqual(['b']);
+    const byId = new Map((await getWords(db)).map((w) => [w.id, w.chapterId]));
+    expect([byId.get('x'), byId.get('y')]).toEqual([null, 'b']);
+  });
+});

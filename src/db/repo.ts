@@ -68,3 +68,20 @@ export async function deleteWord(db: IDBDatabase, id: string): Promise<void> {
   tx.objectStore('words').delete(id);
   await txDone(tx);
 }
+
+/** 章をまとめて保存する(並び替えで order が変わった章をまとめて書くため)。 */
+export async function putChapters(db: IDBDatabase, chapters: readonly Chapter[]): Promise<void> {
+  const tx = db.transaction('chapters', 'readwrite');
+  const store = tx.objectStore('chapters');
+  for (const c of chapters) store.put(c);
+  await txDone(tx);
+}
+
+/** 章の削除。その章の単語は消さずに「章なし」にする。1つのトランザクションで行う。 */
+export async function deleteChapter(db: IDBDatabase, id: string, detached: readonly Word[]): Promise<void> {
+  const tx = db.transaction(['chapters', 'words'], 'readwrite');
+  tx.objectStore('chapters').delete(id);
+  const words = tx.objectStore('words');
+  for (const w of detached) words.put(w);
+  await txDone(tx);
+}
