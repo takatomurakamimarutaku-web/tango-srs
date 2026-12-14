@@ -32,7 +32,7 @@ export type ReviewLog = {
   levelBefore: number | null;
   levelAfter: number | null;
   masteredAfter: boolean;
-  /** 出題方向。v0.8.0 より前の履歴には無い(= 'jaFr') */
+  /** 出題方向。v0.9.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
 };
 
