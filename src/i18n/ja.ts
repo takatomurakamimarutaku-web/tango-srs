@@ -13,6 +13,17 @@ export const ja = {
   homeLimitReached: '今日の上限({limit}語)に達しました',
   homeChapters: '章別の進捗',
   homeChapterLine: '習得 {mastered}/{total}・復習 {due}',
+  // マスコット「ヨコン」。*Fr はフランス語の口ぐせ(どちらの言語でも仏語のまま)
+  mascotName: 'ヨコン',
+  mascotHelloFr: 'Bonjour !',
+  mascotHomeDue: '今日は{count}語だよ',
+  mascotHomeDone: '今日はここまで。また明日ね',
+  mascotGoodFr: 'Très bien !',
+  mascotGood: 'よくできたね',
+  mascotOkFr: 'Pas de souci !',
+  mascotOk: 'その調子!',
+  mascotSad: '間違えた単語は、また出てくるよ',
+  mascotEmpty: '今は復習する単語がないよ',
   noChapter: '章なし',
   unit: '語',
   // 学習
