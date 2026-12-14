@@ -53,6 +53,8 @@ export const fr: Messages = {
   mascotAttentionFr: 'Attention !',
   mascotBackupTip: 'Effacer les données du navigateur efface aussi les mots. Exportez-les de temps en temps',
   homeChapterLine: 'Maîtrisés {mastered}/{total} · À réviser {due}',
+  /** 名前を並べるときの区切り */
+  joinSep: ', ',
   noChapter: 'Sans chapitre',
   unit: '',
   studyProgress: '{current} / {total}',
@@ -273,6 +275,7 @@ export const fr: Messages = {
   settingsSpeechUnsupported: 'Cet appareil ou ce navigateur ne permet pas la lecture à voix haute',
   langJa: '日本語',
   langFr: 'Français',
+  langEn: 'English',
   settingsTheme: 'Couleurs',
   settingsThemeHelp: '« Comme l’appareil » suit le mode sombre de l’iPhone (Luminosité et affichage)',
   themeSystem: 'Comme l’appareil',

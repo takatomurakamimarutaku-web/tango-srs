@@ -113,7 +113,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
         kv(t('csvAdded'), p.added.length, 'csv-added'),
         kv(t('csvUpdated'), p.updated.length, 'csv-updated'),
         kv(t('csvUnchanged'), p.unchanged, 'csv-unchanged'),
-        kv(t('csvNewChapters'), p.newChapters.length === 0 ? '0' : p.newChapters.map((c) => c.name).join('、'), 'csv-chapters'),
+        kv(t('csvNewChapters'), p.newChapters.length === 0 ? '0' : p.newChapters.map((c) => c.name).join(t('joinSep')), 'csv-chapters'),
       ),
       added.length > 0 ? h('h2', null, t('csvAddedList')) : null,
       added.length > 0 ? h('ul', { class: 'card csv-preview__list' }, added) : null,

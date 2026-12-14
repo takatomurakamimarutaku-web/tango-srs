@@ -28,7 +28,7 @@ export async function renderLegal(ctx: AppContext, route: string): Promise<void>
       'main',
       { class: 'content legal', lang: 'ja', 'data-testid': 'legal' },
       LEGAL_DRAFT ? h('p', { class: 'notice notice--warn', 'data-testid': 'legal-draft' }, t('legalDraft')) : null,
-      document.documentElement.lang === 'fr' ? h('p', { class: 'muted small', lang: 'fr' }, t('legalJaOnly')) : null,
+      document.documentElement.lang !== 'ja' ? h('p', { class: 'muted small', lang: document.documentElement.lang }, t('legalJaOnly')) : null,
       h('p', null, doc.intro),
       doc.sections.map((s) =>
         h(

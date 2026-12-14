@@ -1,17 +1,19 @@
+import type { UiLang } from '../core/types';
+import { en } from './en';
 import { fr } from './fr';
 import { ja, type MessageKey, type Messages } from './ja';
 
-const catalogs: Record<'ja' | 'fr', Messages> = { ja, fr };
+const catalogs: Record<UiLang, Messages> = { ja, fr, en };
 let current: Messages = ja;
-let currentLang: 'ja' | 'fr' = 'ja';
+let currentLang: UiLang = 'ja';
 
-export function setLang(lang: 'ja' | 'fr'): void {
+export function setLang(lang: UiLang): void {
   current = catalogs[lang] ?? ja;
   currentLang = catalogs[lang] ? lang : 'ja';
   document.documentElement.lang = lang;
 }
 
-export function getLang(): 'ja' | 'fr' {
+export function getLang(): UiLang {
   return currentLang;
 }
 

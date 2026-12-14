@@ -1,4 +1,4 @@
-import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, parseDailyLimit, parseNewPerDay } from '../core/settings';
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, NEW_PER_DAY_MAX, NEW_PER_DAY_MIN, isFuriganaMode, isStudyDirection, isUiLang, parseDailyLimit, parseNewPerDay } from '../core/settings';
 import { isThemePref } from '../core/theme';
 import type { AnswerMode, OnWrong, Settings } from '../core/types';
 import { langName, setLang, t } from '../i18n';
@@ -124,10 +124,16 @@ function learningSection(ctx: AppContext, onSaved: (rerender: boolean) => void) 
   });
 
   const lang = h('select', { id: 'set-lang', class: 'field__input', 'data-testid': 'set-lang' });
-  lang.append(h('option', { value: 'ja' }, t('langJa')), h('option', { value: 'fr' }, t('langFr')));
+  // 言語名はその言語で書く(どの画面の言語でも自分の言語を見つけられるように)
+  lang.append(
+    h('option', { value: 'ja' }, t('langJa')),
+    h('option', { value: 'fr' }, t('langFr')),
+    h('option', { value: 'en' }, t('langEn')),
+  );
   lang.value = ctx.settings.uiLang;
   lang.addEventListener('change', () => {
-    const v = lang.value === 'fr' ? 'fr' : 'ja';
+    const v = lang.value;
+    if (!isUiLang(v)) return;
     void updateSettings(ctx, { uiLang: v }).then(() => {
       setLang(v);
       onSaved(true);
