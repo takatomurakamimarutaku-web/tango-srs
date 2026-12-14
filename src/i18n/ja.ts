@@ -323,6 +323,13 @@ export const ja = {
   themeSystem: '端末に合わせる',
   themeLight: 'ライト(桜)',
   themeDark: 'ダーク(夜の藍)',
+  settingsTextSize: '文字の大きさ',
+  settingsTextSizeHelp: '学習カードの見出し語と答えの大きさです。ほかの画面は変わりません',
+  textSizeNormal: '標準',
+  textSizeLarge: '大',
+  textSizeXlarge: '特大',
+  textSizePreviewWord: '勉強する',
+  textSizePreviewAnswer: 'étudier',
   settingsSaved: '保存しました',
   settingsData: 'データ',
   backupHelp: '単語・章・学習履歴・設定を1つのファイル(JSON)に書き出します。データはこの端末のブラウザにだけ保存されているので、定期的に書き出して「ファイル」アプリなどに保存してください',
@@ -490,7 +497,7 @@ export const ja = {
   mascotScoreSubWeak: '正解・{n}語が苦手から外れたよ',
   resultWeakGraduated: '苦手から外れた',
   statsWeakPractice: '苦手な単語を練習する',
-  // 辞書で調べる(v0.39)
+  // 辞書で調べる(v0.40)
   dictLookup: '辞書で調べる',
   dictNote: '外部のサイトが開きます。そのサイトには調べる語が送られます',
   dictEmpty: '語を入れると、ここに辞書のリンクが出ます',

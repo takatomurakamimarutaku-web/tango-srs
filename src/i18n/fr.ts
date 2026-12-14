@@ -316,6 +316,13 @@ export const fr: Messages = {
   themeSystem: 'Comme l’appareil',
   themeLight: 'Clair (sakura)',
   themeDark: 'Sombre (nuit indigo)',
+  settingsTextSize: 'Taille du texte',
+  settingsTextSizeHelp: 'Taille du mot et de la réponse sur les cartes. Les autres écrans ne changent pas.',
+  textSizeNormal: 'Normale',
+  textSizeLarge: 'Grande',
+  textSizeXlarge: 'Très grande',
+  textSizePreviewWord: '勉強する',
+  textSizePreviewAnswer: 'étudier',
   settingsSaved: 'Enregistré',
   settingsData: 'Données',
   backupHelp: 'Exporte mots, chapitres, historique et réglages dans un fichier JSON. Les données ne sont stockées que dans ce navigateur : exportez-les régulièrement vers l’app Fichiers',
@@ -481,7 +488,7 @@ export const fr: Messages = {
   mascotScoreSubWeak: 'bonnes réponses · {n} mots ne sont plus difficiles',
   resultWeakGraduated: 'Plus difficiles',
   statsWeakPractice: 'Travailler ces mots',
-  // Chercher dans un dictionnaire (v0.39)
+  // Chercher dans un dictionnaire (v0.40)
   dictLookup: 'Chercher dans un dictionnaire',
   dictNote: 'Ouvre un site externe, auquel le mot recherché est envoyé',
   dictEmpty: 'Saisissez un mot pour afficher les liens vers les dictionnaires',

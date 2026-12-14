@@ -319,6 +319,13 @@ export const en: Messages = {
   themeSystem: 'Match device',
   themeLight: 'Light (sakura)',
   themeDark: 'Dark (indigo night)',
+  settingsTextSize: 'Text size',
+  settingsTextSizeHelp: 'Size of the word and the answer on study cards. Other screens stay the same.',
+  textSizeNormal: 'Standard',
+  textSizeLarge: 'Large',
+  textSizeXlarge: 'Extra large',
+  textSizePreviewWord: '勉強する',
+  textSizePreviewAnswer: 'étudier',
   settingsSaved: 'Saved',
   settingsData: 'Data',
   backupHelp: 'Exports words, chapters, history and settings to a JSON file. Data is stored only in this browser, so export regularly to the Files app',
@@ -484,7 +491,7 @@ export const en: Messages = {
   mascotScoreSubWeak: 'correct · {n} words no longer tricky',
   resultWeakGraduated: 'No longer tricky',
   statsWeakPractice: 'Practice these words',
-  // Look up in a dictionary (v0.39)
+  // Look up in a dictionary (v0.40)
   dictLookup: 'Look up in a dictionary',
   dictNote: 'Opens an external site, which receives the word you look up',
   dictEmpty: 'Enter a word to see dictionary links here',
