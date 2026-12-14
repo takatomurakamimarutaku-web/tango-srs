@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier, listLine, statsLine, isStreakMilestone, TAKA_MILESTONE, TAKA_STREAK_DAYS } from './mascot';
+import { DUE_MANY, daySeed, homeLine, isNightHour, milestoneReached, pickIndex, poseForTier, resultLineFor, resultPose, resultTier, listLine, statsLine, isStreakMilestone, TAKA_MILESTONE, TAKA_STREAK_DAYS, TAKA_PERFECT_MIN, isLateHour, streakMilestonePose } from './mascot';
 
 describe('resultTier', () => {
   it('0件は ok', () => {
@@ -138,8 +138,36 @@ describe('タカピーの出番(脇役: 節目など特別なときだけ)', () 
   it('連続日数の節目の日だけ、ホームでタカピーがほめる', () => {
     expect(isStreakMilestone(7)).toBe(true);
     expect(isStreakMilestone(8)).toBe(false);
-    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 7)).toEqual({ scene: 'takaStreak', pose: 'takaPraise' });
-    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 8)).toEqual({ scene: 'streak', pose: 'streak' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 3)).toEqual({ scene: 'takaStreak', pose: 'takaPraise' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 0, 7)).toEqual({ scene: 'takaStreak', pose: 'takaLaugh' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 1, 8)).toEqual({ scene: 'streak', pose: 'streak' });
+  });
+  it('節目のしぐさは日数で変わり、100日からはふたり一緒', () => {
+    expect([3, 7, 14, 21, 30, 50, 100, 365].map(streakMilestonePose)).toEqual(['takaPraise', 'takaLaugh', 'duoPat', 'duoPat', 'takaProud', 'takaProud', 'duoCelebrate', 'duoCelebrate']);
+  });
+  it('長く続いている人には、ときどきタカピーが送り出す・甘いものの話をする(短いうちは出ない)', () => {
+    expect(homeLine('mascotHomeDue', 'cheer', 0, 9, 5, 7)).toEqual({ scene: 'takaCheer', pose: 'takaCheer' });
+    expect(homeLine('mascotHomeDue', 'cheer', 0, 9, 5, 6)).not.toMatchObject({ scene: 'takaCheer' });
+    expect(homeLine('mascotHomeDue', 'cheer', DUE_MANY, 9, 5, 7)).toEqual({ scene: 'dueMany', pose: 'surprise' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 4, 8)).toEqual({ scene: 'takaSweets', pose: 'takaSweets' });
+    expect(homeLine('mascotHomeGoalStreak', 'streak', 0, 9, 4, 6)).toEqual({ scene: 'streak', pose: 'streak' });
+  });
+  it('夜おそく(22時〜5時前)に記録が切れそうなときは、ねむそうなタカピー', () => {
+    expect(isLateHour(22)).toBe(true);
+    expect(isLateHour(4)).toBe(true);
+    expect(isLateHour(21)).toBe(false);
+    expect(homeLine('mascotHomeStreakKeep', 'cheer', 8, 23, 0, 7)).toEqual({ scene: 'takaNight', pose: 'takaSleepy' });
+    expect(homeLine('mascotHomeStreakKeep', 'cheer', 8, 23, 0, 6)).toBeNull();
+  });
+  it('問題数の多い回の全問正解は、ときどきタカピーがおどろく', () => {
+    expect(resultLineFor('perfect', 0, null, TAKA_PERFECT_MIN, 3)).toEqual({ scene: 'takaPerfect', pose: 'takaSurprise' });
+    expect(resultLineFor('perfect', 0, null, TAKA_PERFECT_MIN, 4)).toEqual({ scene: 'resultPerfect', pose: 'perfect' });
+    expect(resultLineFor('perfect', 0, null, TAKA_PERFECT_MIN - 1, 3)).toEqual({ scene: 'resultPerfect', pose: 'perfect' });
+    expect(resultLineFor('ok', 1, 100, 30, 3)).toEqual({ scene: 'takaMilestone', pose: 'duoCelebrate' });
+  });
+  it('記録の画面のタカピーは日替わりで3通り', () => {
+    const s = { reviews: 100, streak: 7, weekReviews: 50, weekRate: 90 };
+    expect([0, 1, 2].map((seed) => statsLine(s, seed).pose)).toEqual(['takaRecord', 'takaThink', 'takaShy']);
   });
   it('長い連続が切れそうな日は見守る。短いうちはヨコンの従来の文(null)', () => {
     expect(homeLine('mascotHomeStreakKeep', 'cheer', 8, 9, 0, TAKA_STREAK_DAYS)).toEqual({ scene: 'takaWatch', pose: 'takaWatch' });

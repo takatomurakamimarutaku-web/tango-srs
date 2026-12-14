@@ -10,7 +10,10 @@ export type MascotPose =
   | 'normal' | 'happy' | 'perfect' | 'think' | 'sad'
   | 'greet' | 'night' | 'cheer' | 'surprise' | 'relax' | 'wake' | 'streak' | 'drum' | 'celebrate' | 'teach' | 'bow' | 'alert'
   // 2体目のキャラクター「タカピー」(鷹の先輩。節目など特別なときだけ出る脇役。絵は src/assets/takapi-*.webp)
-  | 'takaNormal' | 'takaPraise' | 'takaWatch' | 'takaRecord';
+  | 'takaNormal' | 'takaPraise' | 'takaWatch' | 'takaRecord'
+  | 'takaCheer' | 'takaProud' | 'takaLaugh' | 'takaShy' | 'takaSweets' | 'takaSleepy' | 'takaSurprise' | 'takaThink'
+  // ふたり一緒の絵(1枚にヨコンとタカピーが入っている。絵は src/assets/takapi-duo-*.webp)
+  | 'duoTogether' | 'duoPat' | 'duoStudy' | 'duoCelebrate';
 
 export type ResultTier = 'perfect' | 'good' | 'ok' | 'low';
 
@@ -47,7 +50,8 @@ export type MascotScene =
   | 'hint' | 'wordAdded' | 'backupDone' | 'backupRemind'
   | 'statsEmpty' | 'statsHigh' | 'statsLow' | 'statsSteady' | 'listTop' | 'listFix' | 'listEmpty' | 'listNoHit'
   // タカピーの場面
-  | 'takaStreak' | 'takaWatch' | 'takaMilestone' | 'takaRecord';
+  | 'takaStreak' | 'takaWatch' | 'takaMilestone' | 'takaRecord'
+  | 'takaCheer' | 'takaSweets' | 'takaNight' | 'takaPerfect' | 'takaThink' | 'takaShy';
 
 /** n 個の案から seed で1つ選ぶ(0〜n-1)。seed が同じなら同じ案。 */
 export function pickIndex(n: number, seed: number): number {
@@ -84,10 +88,31 @@ export function isStreakMilestone(days: number): boolean {
   return (STREAK_MILESTONES as readonly number[]).includes(days);
 }
 
+/** 結果発表でタカピーが全問正解におどろく、最小の問題数。 */
+export const TAKA_PERFECT_MIN = 20;
+/** ふたり一緒の絵で祝う節目(連続日数・習得数とも)。 */
+export const DUO_MILESTONE = 100;
+
+/** 連続日数の節目の日のしぐさ。3日=翼を上げる、7日=笑う、14・21日=ヨコンをなでる、30・50日=得意げ、100日〜=ふたりでハイタッチ。 */
+export function streakMilestonePose(days: number): MascotPose {
+  if (days >= DUO_MILESTONE) return 'duoCelebrate';
+  if (days >= 30) return 'takaProud';
+  if (days >= 14) return 'duoPat';
+  if (days >= 7) return 'takaLaugh';
+  return 'takaPraise';
+}
+
+/** タカピーがねむそうにする時刻(22時〜翌5時前)。 */
+export function isLateHour(hour: number): boolean {
+  return hour >= 22 || hour < 5;
+}
+
 export function homeLine(key: string, pose: MascotPose, overdue: number, hour: number, seed: number, streakDays = 0): HomeLine {
   switch (key) {
     case 'mascotHomeDue': {
       if (overdue >= DUE_MANY) return { scene: 'dueMany', pose: 'surprise' };
+      // 長く続いている人には、ときどき(5日に1回くらい)タカピーが翼を広げて送り出す
+      if (streakDays >= TAKA_STREAK_DAYS && seed % 5 === 0) return { scene: 'takaCheer', pose: 'takaCheer' };
       if (Math.trunc(seed / 3) % 2 === 1) return { scene: 'due', pose: 'cheer' };
       if (isNightHour(hour)) return { scene: 'greetNight', pose: 'night' };
       return { scene: hour < 11 ? 'greetMorning' : 'greetDay', pose: 'greet' };
@@ -96,10 +121,14 @@ export function homeLine(key: string, pose: MascotPose, overdue: number, hour: n
       return { scene: 'comeback', pose };
     case 'mascotHomeGoalStreak':
       // 連続日数の節目の日だけ、タカピーが出てほめる
-      return isStreakMilestone(streakDays) ? { scene: 'takaStreak', pose: 'takaPraise' } : { scene: 'streak', pose };
+      if (isStreakMilestone(streakDays)) return { scene: 'takaStreak', pose: streakMilestonePose(streakDays) };
+      // 節目でない日も、長く続いていれば、ときどき(4日に1回くらい)タカピーが甘いものの話をする
+      if (streakDays >= TAKA_STREAK_DAYS && seed % 4 === 0) return { scene: 'takaSweets', pose: 'takaSweets' };
+      return { scene: 'streak', pose };
     case 'mascotHomeStreakKeep':
-      // 長く続いている記録が今日で切れそうなときは、タカピーが止まり木から見守る(短いうちはヨコンの従来の文)
-      return streakDays >= TAKA_STREAK_DAYS ? { scene: 'takaWatch', pose: 'takaWatch' } : null;
+      // 長く続いている記録が今日で切れそうなときは、タカピーが止まり木から見守る(短いうちはヨコンの従来の文)。夜おそくはねむそうにしている
+      if (streakDays < TAKA_STREAK_DAYS) return null;
+      return isLateHour(hour) ? { scene: 'takaNight', pose: 'takaSleepy' } : { scene: 'takaWatch', pose: 'takaWatch' };
     case 'mascotHomeDone':
       // 「お茶にしよう」などのセリフなので、目標達成のときもお茶のしぐさにそろえる
       return { scene: 'done', pose: 'relax' };
@@ -126,9 +155,14 @@ const TIER_SCENE: Record<ResultTier, MascotScene> = { perfect: 'resultPerfect', 
  * 結果発表の場面としぐさ。節目を越えた → milestone(桜吹雪)、よくできた回で新しく習得 → mastered(桜吹雪)、それ以外は段階どおり。
  * 全問正解は節目がなければ perfect のまま。
  */
-export function resultLineFor(tier: ResultTier, newlyMastered: number, milestone: number | null): { scene: MascotScene; pose: MascotPose } {
-  if (milestone != null) return milestone >= TAKA_MILESTONE ? { scene: 'takaMilestone', pose: 'takaPraise' } : { scene: 'milestone', pose: 'celebrate' };
+export function resultLineFor(tier: ResultTier, newlyMastered: number, milestone: number | null, total = 0, seed = 1): { scene: MascotScene; pose: MascotPose } {
+  if (milestone != null) {
+    if (milestone < TAKA_MILESTONE) return { scene: 'milestone', pose: 'celebrate' };
+    return { scene: 'takaMilestone', pose: milestone >= DUO_MILESTONE ? 'duoCelebrate' : 'takaPraise' };
+  }
   if (tier === 'good' && newlyMastered > 0) return { scene: 'mastered', pose: 'celebrate' };
+  // 問題数の多い回の全問正解は、ときどき(3回に1回くらい)タカピーがおどろく。それ以外はヨコンのジャンプ
+  if (tier === 'perfect' && total >= TAKA_PERFECT_MIN && seed % 3 === 0) return { scene: 'takaPerfect', pose: 'takaSurprise' };
   return { scene: TIER_SCENE[tier], pose: POSE[tier] };
 }
 
@@ -142,10 +176,13 @@ export const STATS_STREAK_DAYS = 3;
  * まだ採点なし → statsEmpty / 3日以上連続 → streak(ホームと同じ場面)/ 直近7日が80%以上 → statsHigh /
  * 50%未満 → statsLow(責めない)/ それ以外 → statsSteady。
  */
-export function statsLine(s: { reviews: number; streak: number; weekReviews: number; weekRate: number | null }): { scene: MascotScene; pose: MascotPose } {
+export function statsLine(s: { reviews: number; streak: number; weekReviews: number; weekRate: number | null }, seed = 0): { scene: MascotScene; pose: MascotPose } {
   if (s.reviews === 0) return { scene: 'statsEmpty', pose: 'think' };
-  // 長く続いているときは、記録係のタカピーが帳面を見せる
-  if (s.streak >= TAKA_STREAK_DAYS) return { scene: 'takaRecord', pose: 'takaRecord' };
+  // 長く続いているときは、記録係のタカピーが出る。日替わりで、帳面を見せる・数字を考える・照れる
+  if (s.streak >= TAKA_STREAK_DAYS) {
+    const k = pickIndex(3, seed);
+    return k === 1 ? { scene: 'takaThink', pose: 'takaThink' } : k === 2 ? { scene: 'takaShy', pose: 'takaShy' } : { scene: 'takaRecord', pose: 'takaRecord' };
+  }
   if (s.streak >= STATS_STREAK_DAYS) return { scene: 'streak', pose: 'streak' };
   if (s.weekReviews >= STATS_MIN_REVIEWS && s.weekRate != null) {
     if (s.weekRate >= 80) return { scene: 'statsHigh', pose: 'happy' };

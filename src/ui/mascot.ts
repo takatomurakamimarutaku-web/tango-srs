@@ -24,11 +24,28 @@ import takaNormal from '../assets/takapi-normal.webp';
 import takaPraise from '../assets/takapi-praise.webp';
 import takaRecord from '../assets/takapi-record.webp';
 import takaWatch from '../assets/takapi-watch.webp';
+import takaCheer from '../assets/takapi-cheer.webp';
+import takaLaugh from '../assets/takapi-laugh.webp';
+import takaProud from '../assets/takapi-proud.webp';
+import takaShy from '../assets/takapi-shy.webp';
+import takaSleepy from '../assets/takapi-sleepy.webp';
+import takaSurprise from '../assets/takapi-surprise.webp';
+import takaSweets from '../assets/takapi-sweets.webp';
+import takaThink from '../assets/takapi-think.webp';
+import duoCelebrate from '../assets/takapi-duo-celebrate.webp';
+import duoPat from '../assets/takapi-duo-pat.webp';
+import duoStudy from '../assets/takapi-duo-study.webp';
+import duoTogether from '../assets/takapi-duo-together.webp';
 
-const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad, greet, night, cheer, surprise, relax, wake, streak, drum, celebrate, teach, bow, alert, takaNormal, takaPraise, takaWatch, takaRecord };
+const IMAGES: Record<MascotPose, string> = { normal, happy, perfect, think, sad, greet, night, cheer, surprise, relax, wake, streak, drum, celebrate, teach, bow, alert, takaNormal, takaPraise, takaWatch, takaRecord,
+  takaCheer, takaProud, takaLaugh, takaShy, takaSweets, takaSleepy, takaSurprise, takaThink, duoTogether, duoPat, duoStudy, duoCelebrate,
+};
 
 function mascotImg(pose: MascotPose): HTMLImageElement {
-  return h('img', { class: `mascot__img pose-${pose}`, src: IMAGES[pose], alt: t(pose.startsWith('taka') ? 'takapiName' : 'mascotName'), width: '320', height: '320', decoding: 'async' });
+  // ふたり一緒の絵(duo*)は横長の構図なので、少し大きく出す(.mascot__img--duo)
+  const duo = pose.startsWith('duo');
+  const alt = t(duo ? 'duoName' : pose.startsWith('taka') ? 'takapiName' : 'mascotName');
+  return h('img', { class: `mascot__img${duo ? ' mascot__img--duo' : ''} pose-${pose}`, src: IMAGES[pose], alt, width: '320', height: '320', decoding: 'async' });
 }
 
 /** ヨコン(またはタカピー)と吹き出し。fr はフランス語の口ぐせ(空なら出さない)、text はその後の文。 */
