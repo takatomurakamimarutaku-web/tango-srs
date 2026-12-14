@@ -176,7 +176,7 @@ export async function renderEdit(ctx: AppContext, id: string | null): Promise<vo
     if (errors.length) return;
     saveBtn.disabled = true;
     try {
-      const saved = applyForm(base, form, { id: newId(), nowIso: new Date().toISOString(), today: ctx.today() });
+      const saved = applyForm(base, form, { id: newId(), deckId: ctx.deckId, nowIso: new Date().toISOString(), today: ctx.today() });
       await putWord(ctx.db, saved);
       setFlash(t(base ? 'editSaved' : 'editAdded', { word: saved.word }), base ? undefined : t('mascotSuperFr'));
       ctx.navigate('#/list');

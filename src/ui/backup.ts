@@ -23,6 +23,8 @@ function errorMessage(e: BackupError): string {
       return t('backupErrInvalid', { where: e.where });
     case 'duplicate':
       return t('backupErrDuplicate', { where: e.where });
+    case 'deck':
+      return t('backupErrDeck', { where: e.where });
   }
 }
 

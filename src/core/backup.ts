@@ -1,13 +1,18 @@
 // バックアップ(JSON)の作成と検証。DOMに依存しない。
 import { isYmd } from './date';
+import { DEFAULT_DECK_ID, defaultDeck } from './deck';
 import { normalizeSettings } from './settings';
-import type { Chapter, ReviewLog, Settings, Word } from './types';
+import type { Chapter, Deck, ReviewLog, Settings, Word } from './types';
 
 export const BACKUP_FORMAT = 'tango-srs-backup';
-/** バックアップファイルの形式の版。形式を変えたら上げ、古い版の読み込みを parseBackup に足す。 */
-export const BACKUP_VERSION = 1;
+/**
+ * バックアップファイルの形式の版。形式を変えたら上げ、古い版の読み込みを parseBackup に足す。
+ * 1: 単語帳が1冊だけの形式。 2: decks を持ち、単語・章・学習履歴に deckId がある。
+ */
+export const BACKUP_VERSION = 2;
 
 export type BackupData = {
+  decks: Deck[];
   words: Word[];
   chapters: Chapter[];
   reviewLogs: ReviewLog[];
@@ -30,6 +35,7 @@ export function buildBackup(data: BackupData, info: { schemaVersion: number; app
     appVersion: info.appVersion,
     exportedAt: info.exportedAt,
     settings: data.settings,
+    decks: data.decks,
     chapters: data.chapters,
     words: data.words,
     reviewLogs: data.reviewLogs,
@@ -46,7 +52,9 @@ export type BackupError =
   | { code: 'format' }
   | { code: 'version'; version: number }
   | { code: 'invalid'; where: string }
-  | { code: 'duplicate'; where: string };
+  | { code: 'duplicate'; where: string }
+  /** 単語・章・学習履歴が、ファイルに無い単語帳を指している */
+  | { code: 'deck'; where: string };
 
 export type ParseResult = { ok: true; data: BackupData; exportedAt: string | null } | { ok: false; error: BackupError };
 
@@ -60,9 +68,28 @@ const isYmdOrNull = (v: unknown) => v === null || isYmd(v);
 const isBoolOrNull = (v: unknown) => v === null || typeof v === 'boolean';
 const optional = (v: unknown, check: (x: unknown) => boolean) => v === undefined || check(v);
 
+function validDeck(d: unknown): d is Deck {
+  return (
+    isRec(d) &&
+    isNonEmptyStr(d.id) &&
+    isNonEmptyStr(d.name) &&
+    isNonEmptyStr(d.front) &&
+    isNonEmptyStr(d.back) &&
+    typeof d.order === 'number' &&
+    Number.isFinite(d.order) &&
+    optional(d.seed, (x) => typeof x === 'boolean') &&
+    isStr(d.createdAt) &&
+    isStr(d.updatedAt)
+  );
+}
+
+/** 版1では deckId が無いので、検証の前に既定の単語帳を入れる。版2では必須。 */
+const hasDeckId = (x: Rec) => isNonEmptyStr(x.deckId);
+
 function validWord(w: unknown): w is Word {
   return (
     isRec(w) &&
+    hasDeckId(w) &&
     isNonEmptyStr(w.id) &&
     isNonEmptyStr(w.word) &&
     isStr(w.meaning) &&
@@ -82,12 +109,13 @@ function validWord(w: unknown): w is Word {
 }
 
 function validChapter(c: unknown): c is Chapter {
-  return isRec(c) && isNonEmptyStr(c.id) && isStr(c.name) && optional(c.order, (x) => typeof x === 'number' && Number.isFinite(x));
+  return isRec(c) && hasDeckId(c) && isNonEmptyStr(c.id) && isStr(c.name) && optional(c.order, (x) => typeof x === 'number' && Number.isFinite(x));
 }
 
 function validLog(l: unknown): l is ReviewLog {
   return (
     isRec(l) &&
+    hasDeckId(l) &&
     isNonEmptyStr(l.id) &&
     isNonEmptyStr(l.wordId) &&
     isStr(l.reviewedAt) &&
@@ -129,15 +157,37 @@ export function parseBackup(text: string): ParseResult {
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > BACKUP_VERSION) {
     return { ok: false, error: { code: 'version', version: typeof version === 'number' ? version : NaN } };
   }
-  const words = checkList('words', raw.words, validWord);
+  const exportedAt = isStr(raw.exportedAt) ? raw.exportedAt : null;
+  const src = version === 1 ? upgradeV1(raw, exportedAt ?? new Date(0).toISOString()) : raw;
+  const decks = checkList('decks', src.decks, validDeck);
+  if (!decks.ok) return decks;
+  if (decks.items.length === 0) return { ok: false, error: { code: 'invalid', where: 'decks' } };
+  const words = checkList('words', src.words, validWord);
   if (!words.ok) return words;
-  const chapters = checkList('chapters', raw.chapters, validChapter);
+  const chapters = checkList('chapters', src.chapters, validChapter);
   if (!chapters.ok) return chapters;
-  const logs = checkList('reviewLogs', raw.reviewLogs ?? [], validLog);
+  const logs = checkList('reviewLogs', src.reviewLogs ?? [], validLog);
   if (!logs.ok) return logs;
+  const deckIds = new Set(decks.items.map((d) => d.id));
+  for (const [name, list] of [['words', words.items], ['chapters', chapters.items], ['reviewLogs', logs.items]] as const) {
+    const i = list.findIndex((x) => !deckIds.has(x.deckId));
+    if (i >= 0) return { ok: false, error: { code: 'deck', where: `${name}[${i}]` } };
+  }
   return {
     ok: true,
-    data: { words: words.items, chapters: chapters.items, reviewLogs: logs.items, settings: normalizeSettings(raw.settings) },
-    exportedAt: isStr(raw.exportedAt) ? raw.exportedAt : null,
+    data: { decks: decks.items, words: words.items, chapters: chapters.items, reviewLogs: logs.items, settings: normalizeSettings(raw.settings) },
+    exportedAt,
+  };
+}
+
+/** 版1(単語帳1冊)のファイルを版2の形にする。すべて既定の単語帳に入れる。 */
+function upgradeV1(raw: Rec, nowIso: string): Rec {
+  const withDeck = (list: unknown) => (Array.isArray(list) ? list.map((x) => (isRec(x) ? { ...x, deckId: DEFAULT_DECK_ID } : x)) : list);
+  return {
+    ...raw,
+    decks: [defaultDeck(nowIso)],
+    words: withDeck(raw.words),
+    chapters: withDeck(raw.chapters),
+    reviewLogs: withDeck(raw.reviewLogs ?? []),
   };
 }

@@ -5,7 +5,7 @@ import { DEFAULT_LEVELS, type Chapter, type Word } from './types';
 const NOW = '2026-12-14T09:00:00.000Z';
 const opts = (over: Partial<ImportOptions> = {}): ImportOptions => {
   let n = 0;
-  return { updateExisting: false, levels: DEFAULT_LEVELS, nowIso: NOW, newId: () => `id${++n}`, ...over };
+  return { updateExisting: false, levels: DEFAULT_LEVELS, nowIso: NOW, newId: () => `id${++n}`, deckId: 'd1', ...over };
 };
 
 // Notion の「Markdown & CSV」書き出し(_all.csv)と同じ列・値の形
@@ -81,7 +81,8 @@ describe('planNotionImport', () => {
     expect(fresh).toMatchObject({ level: null, mastered: false, chapterId: null, createdAt: NOW });
     expect('needsFix' in fresh).toBe(false);
     // 既存に無い章「Bouche」を1つだけ作り、末尾に並べる
-    expect(plan.newChapters).toEqual([{ id: fix.chapterId, name: 'Bouche', order: 1 }]);
+    expect(plan.newChapters).toEqual([{ id: fix.chapterId, deckId: 'd1', name: 'Bouche', order: 1 }]);
+    expect(plan.added.every((w) => w.deckId === 'd1')).toBe(true);
     expect(hasChanges(plan)).toBe(true);
   });
 

@@ -75,7 +75,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
     preview.replaceChildren();
     if (text == null) return;
     const [words, chapters] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
-    const r = planNotionImport(text, { words, chapters }, { updateExisting: update.checked, levels: ctx.settings.levels, nowIso: new Date().toISOString(), newId });
+    const r = planNotionImport(text, { words, chapters }, { updateExisting: update.checked, levels: ctx.settings.levels, nowIso: new Date().toISOString(), newId, deckId: ctx.deckId });
     if (!r.ok) {
       say(errorText(r.error), true);
       return;

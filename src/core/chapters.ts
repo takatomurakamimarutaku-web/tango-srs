@@ -18,9 +18,9 @@ export function normalizeOrder(chapters: readonly Chapter[]): Chapter[] {
 }
 
 /** 章を最後に追加する。戻り値は order を振り直した全章。 */
-export function addChapter(chapters: readonly Chapter[], name: string, id: string): Chapter[] {
+export function addChapter(chapters: readonly Chapter[], name: string, id: string, deckId: string): Chapter[] {
   const sorted = normalizeOrder(chapters);
-  return [...sorted, { id, name: name.trim(), order: sorted.length }];
+  return [...sorted, { id, deckId, name: name.trim(), order: sorted.length }];
 }
 
 export function renameChapter(chapters: readonly Chapter[], id: string, name: string): Chapter[] {
