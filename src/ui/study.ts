@@ -1,6 +1,7 @@
 // 学習画面: カード表示 → ヒント → 答えを見る → 読み・意味を ○/× で採点 → 次へ → 結果のまとめ
 import { applyAnswer, hasReading, isAnswerCorrect, maskHint, remainingQuota, selectDueWords, splitFocus } from '../core/srs';
-import type { Word } from '../core/types';
+import type { CardDirection, Word } from '../core/types';
+import { directionsFor } from '../core/direction';
 import { t } from '../i18n';
 import { countReviewedOn, getChapters, getWords, saveReview } from '../db/repo';
 import type { AppContext } from './app';
@@ -28,7 +29,18 @@ function headword(w: Word): HTMLElement {
   return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
 }
 
-function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = ''): HTMLElement {
+/** フランス語→日本語のときの見出し(フランス語の意味) */
+function frHeadword(w: Word): HTMLElement {
+  return h('div', { class: 'card__word card__word--fr', 'data-testid': 'headword' }, w.meaning);
+}
+
+/** 答え欄の日本語(focus を強調) */
+function jaAnswer(w: Word): (string | HTMLElement)[] {
+  const parts = splitFocus(w.word, w.focus);
+  return parts ? [parts.before, h('mark', null, parts.focus), parts.after] : [w.word];
+}
+
+function gradeRow(label: string, answer: string | (string | HTMLElement)[], value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = ''): HTMLElement {
   return h(
     'div',
     { class: 'grade', 'data-testid': testId },
@@ -61,6 +73,8 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
   const [words, chapters, reviewedToday] = await Promise.all([getWords(ctx.db), getChapters(ctx.db), countReviewedOn(ctx.db, today)]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
   const queue = selectDueWords(words, today, remainingQuota(ctx.settings.dailyLimit, reviewedToday));
+  // 出題方向はカードごとに最初に決めておく(描き直しても変わらない)
+  const directions: CardDirection[] = directionsFor(ctx.settings.studyDirection, queue.length);
   const results: Result[] = [];
   let index = 0;
   let card = freshCard();
@@ -75,7 +89,9 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     if (card.meaningOk == null || (needReading && card.readingOk == null) || card.saving) return;
     card.saving = true;
     draw();
-    const { word: after, log } = applyAnswer(w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts);
+    const applied = applyAnswer(w, needReading ? card.readingOk : null, card.meaningOk, ctx.today(), new Date().toISOString(), opts);
+    const after = applied.word;
+    const log = { ...applied.log, direction: directions[index] };
     try {
       await saveReview(ctx.db, after, log);
     } catch (err) {
@@ -170,27 +186,44 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
     const needReading = hasReading(w);
     const graded = card.meaningOk != null && (!needReading || card.readingOk != null);
 
+    const frJa = directions[index] === 'frJa';
+    // 日本語→フランス語: 見出し=日本語、答え=読み・意味(フランス語)
+    // フランス語→日本語: 見出し=フランス語、答え=日本語・読み。採点の「意味」は日本語を答えられたかに使う
+    const readingRow = needReading
+      ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
+      : h('div', { class: 'muted small' }, t('studyNoReading'));
     const body = h(
       'section',
-      { class: 'card study-card' },
-      h('div', { class: 'card__chapter muted' }, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
-      headword(w),
+      { class: 'card study-card', 'data-direction': directions[index] },
+      h(
+        'div',
+        { class: 'card__chapter muted' },
+        h('span', null, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
+        h('span', { class: 'card__dir', 'data-testid': 'card-direction' }, frJa ? t('dirFrJa') : t('dirJaFr')),
+      ),
+      frJa ? frHeadword(w) : headword(w),
       card.hint && !card.revealed
         ? h(
             'div',
             { class: 'hint', 'data-testid': 'hint' },
+            frJa ? h('div', null, h('span', { class: 'muted' }, `${t('studyJapanese')}: `), maskHint(w.word)) : null,
             needReading ? h('div', null, h('span', { class: 'muted' }, `${t('studyHintReading')}: `), maskHint(w.reading)) : null,
-            h('div', null, h('span', { class: 'muted' }, `${t('studyHintMeaning')}: `), maskHint(w.meaning)),
+            frJa ? null : h('div', null, h('span', { class: 'muted' }, `${t('studyHintMeaning')}: `), maskHint(w.meaning)),
           )
         : null,
       card.revealed
         ? h(
             'div',
             { class: 'answers' },
-            needReading
-              ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
-              : h('div', { class: 'muted small' }, t('studyNoReading')),
-            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr'),
+            frJa
+              ? [
+                  gradeRow(t('studyJapanese'), jaAnswer(w), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja'),
+                  readingRow,
+                ]
+              : [
+                  readingRow,
+                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr'),
+                ],
           )
         : null,
     );

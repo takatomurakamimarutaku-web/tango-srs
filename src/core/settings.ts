@@ -1,5 +1,5 @@
 // 設定値の検証と正規化。DOMに依存しない。
-import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings } from './types';
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type OnWrong, type Settings, type StudyDirection } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
@@ -20,6 +20,10 @@ export function parseDailyLimit(raw: string): { ok: true; value: number } | { ok
 
 function isOnWrong(v: unknown): v is OnWrong {
   return v === 'reset' || v === 'down';
+}
+
+export function isStudyDirection(v: unknown): v is StudyDirection {
+  return v === 'jaFr' || v === 'frJa' || v === 'mixed';
 }
 
 function isLevels(v: unknown): v is number[] {
@@ -45,5 +49,6 @@ export function normalizeSettings(raw: unknown): Settings {
         ? limit
         : DEFAULT_SETTINGS.dailyLimit,
     uiLang: r.uiLang === 'ja' || r.uiLang === 'fr' ? r.uiLang : DEFAULT_SETTINGS.uiLang,
+    studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
   };
 }
