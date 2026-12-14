@@ -22,6 +22,7 @@ import { applyTextSize } from './textSize';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
 import { renderStudy } from './study';
+import { renderPace } from './pace';
 import { installBadgeUpdater, updateBadge } from './reminder';
 import { requestPersistentStorage } from './storage';
 
@@ -95,6 +96,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
         ? renderStats(ctx)
       : route.startsWith('#/import')
         ? renderImportCsv(ctx)
+      : route.startsWith('#/pace')
+        ? renderPace(ctx)
       : route.startsWith('#/decks')
         ? renderDecks(ctx)
       : route.startsWith('#/chapters')

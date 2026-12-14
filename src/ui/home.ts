@@ -15,6 +15,8 @@ import { tabBar } from './tabbar';
 import { backupNudgeCard } from './backup';
 import { setFlash, takeFlashEntry } from './flash';
 import { answerModeSwitch } from './answerMode';
+import { computePace } from '../core/pace';
+import { paceSummary } from './pace';
 import { sessionLengthSwitch } from './sessionLength';
 
 function stat(label: string, value: number, testId: string) {
@@ -92,6 +94,8 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const blocked: 'limit' | 'newLimit' | null = todayCount > 0 || stats.due === 0 ? null : quota.total === 0 ? 'limit' : 'newLimit';
   const goal = todayGoal(reviewedToday, todayCount);
   const streak = streakStatus(logs, today);
+  // 目標日(単語帳ごと)があれば、ペースの要約を1行出す(§6 の10)
+  const pace = ctx.deck.targetDate ? computePace(words, today, ctx.deck.targetDate, ctx.settings.levels) : null;
 
   const names = new Map(chapters.map((c) => [c.id, c]));
   // 章の管理で決めた順(order、無ければ名前順)。章なしは最後
@@ -186,6 +190,9 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         stat(t('homeMastered'), stats.mastered, 'mastered-count'),
         stat(t('homeTotal'), stats.total, 'total-count'),
       ),
+      pace
+        ? h('ul', { class: 'card link-list' }, h('li', null, h('a', { href: '#/pace', 'data-testid': 'home-pace' }, paceSummary(pace))))
+        : null,
       // 習得済みの見直し: 習得済みが1語以上あるときだけ出す(今日の復習とは別枠)
       stats.mastered > 0
         ? h('button', { class: 'btn btn--sub', type: 'button', 'data-testid': 'review-mastered', onclick: () => ctx.navigate('#/study/mastered') }, t('homeReviewMastered', { count: stats.mastered }))
