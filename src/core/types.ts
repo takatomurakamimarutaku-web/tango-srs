@@ -44,6 +44,8 @@ export type Settings = {
   onWrong: OnWrong;
   dailyLimit: number;
   uiLang: 'ja' | 'fr';
+  /** 答えを表示したときにフランス語(意味)を自動で読み上げる */
+  autoSpeak: boolean;
   theme: ThemePref;
 };
 
@@ -54,5 +56,6 @@ export const DEFAULT_SETTINGS: Settings = {
   onWrong: 'reset',
   dailyLimit: 30,
   uiLang: 'ja',
+  autoSpeak: false,
   theme: 'system',
 };

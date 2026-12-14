@@ -7,6 +7,8 @@ import type { AppContext } from './app';
 import { h, mount } from './dom';
 import { poseForTier, resultTier, type ResultTier } from '../core/mascot';
 import { firstTime, mascotLine, updateMascot } from './mascot';
+import { speechText } from '../core/speech';
+import { speak, speakButton, stopSpeaking } from './speech';
 
 type Result = { before: Word; after: Word; correct: boolean };
 
@@ -28,11 +30,11 @@ function headword(w: Word): HTMLElement {
   return h('div', { class: 'card__word', 'data-testid': 'headword' }, parts.before, h('mark', null, parts.focus), parts.after);
 }
 
-function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = ''): HTMLElement {
+function gradeRow(label: string, answer: string, value: boolean | null, onSet: (v: boolean) => void, testId: string, answerClass = '', speaker: HTMLElement | null = null): HTMLElement {
   return h(
     'div',
     { class: 'grade', 'data-testid': testId },
-    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer)),
+    h('div', { class: 'grade__text' }, h('div', { class: 'grade__label muted' }, label), h('div', { class: 'grade__answer-row' }, h('div', { class: `grade__answer${answerClass ? ` ${answerClass}` : ''}` }, answer), speaker)),
     h(
       'div',
       { class: 'grade__btns' },
@@ -41,6 +43,8 @@ function gradeRow(label: string, answer: string, value: boolean | null, onSet: (
     ),
   );
 }
+
+const speakRow = (btn: HTMLElement | null) => (btn ? h('div', { class: 'card__speak' }, btn) : null);
 
 function resultLine(tier: ResultTier): [string, string] {
   if (tier === 'perfect') return [t('mascotPerfectFr'), t('mascotPerfect')];
@@ -67,7 +71,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
   const opts = { levels: ctx.settings.levels, onWrong: ctx.settings.onWrong };
 
   const header = (right: string | null) =>
-    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
+    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/', onclick: () => stopSpeaking() }, `‹ ${t('studyQuit')}`), right ? h('div', { class: 'topbar__right', 'data-testid': 'progress' }, right) : null);
 
   const next = async () => {
     const w = queue[index];
@@ -84,6 +88,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       throw err;
     }
     results.push({ before: w, after, correct: isAnswerCorrect(log.readingOk, log.meaningOk) });
+    stopSpeaking();
     index++;
     card = freshCard();
     draw();
@@ -175,6 +180,8 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
       { class: 'card study-card' },
       h('div', { class: 'card__chapter muted' }, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
       headword(w),
+      // 見出し語の読み上げは読みの答えになるので、答えを見たあとだけ出す
+      card.revealed ? speakRow(speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')) : null,
       card.hint && !card.revealed
         ? h(
             'div',
@@ -190,7 +197,7 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
             needReading
               ? gradeRow(t('studyReading'), w.reading ?? '', card.readingOk, (v) => { card.readingOk = v; draw(); }, 'grade-reading')
               : h('div', { class: 'muted small' }, t('studyNoReading')),
-            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr'),
+            gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr')),
           )
         : null,
     );
@@ -206,7 +213,13 @@ export async function renderStudy(ctx: AppContext): Promise<void> {
           'footer',
           { class: 'actions row' },
           h('button', { class: 'btn', type: 'button', disabled: card.hint, onclick: () => { card.hint = true; draw(); }, 'data-testid': 'hint-btn' }, t('studyHint')),
-          h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { card.revealed = true; draw(); }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
+          h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
+            card.revealed = true;
+            draw();
+            // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
+            const fr = speechText(w, 'fr-FR');
+            if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
+          }, 'data-testid': 'reveal' }, t('studyShowAnswer')),
         );
 
     // ヒントの案内は初回の1回だけ(学習カードの画面でヨコンを出すのはここだけ)

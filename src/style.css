@@ -155,6 +155,12 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .grade__answer { font-size: 1.25rem; font-weight: 600; word-break: break-word; }
 .grade__answer--fr { font-family: var(--serif); font-size: 1.625rem; font-weight: 400; line-height: 1.2; }
 .grade__btns { display: flex; gap: 8px; }
+.grade__answer-row { display: flex; align-items: center; gap: 4px; }
+.grade__answer-row .grade__answer { min-width: 0; }
+.card__speak { display: flex; justify-content: center; margin-top: -12px; }
+/* 読み上げボタン(タップ領域 44px) */
+.btn.btn--speak { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--primary); background: transparent; border-color: var(--line); }
+.btn.btn--speak:active { background: var(--mark); }
 
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .kv:last-child { border-bottom: 0; }
@@ -194,7 +200,7 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 }
 select.field__input { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; flex: 1; }
-.check input { width: 22px; height: 22px; margin: 0; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
 .row.between { justify-content: space-between; align-items: center; }
 .row.between p { margin: 0; }
 .link-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--primary-fg); font: inherit; }
