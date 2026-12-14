@@ -1,4 +1,5 @@
 import { chapterProgress, computeStats, remainingQuota } from '../core/srs';
+import { sortChapters } from '../core/wordFilter';
 import { t } from '../i18n';
 import { getChapters, getWords, countReviewedOn } from '../db/repo';
 import type { AppContext } from './app';
@@ -21,11 +22,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const todayCount = Math.min(stats.due, remaining);
 
   const names = new Map(chapters.map((c) => [c.id, c]));
-  const progress = chapterProgress(words, today).sort((a, b) => {
-    const oa = a.chapterId ? (names.get(a.chapterId)?.order ?? 999) : 1000;
-    const ob = b.chapterId ? (names.get(b.chapterId)?.order ?? 999) : 1000;
-    return oa - ob;
-  });
+  // 章の管理で決めた順(order、無ければ名前順)。章なしは最後
+  const rank = new Map(sortChapters(chapters).map((c, i) => [c.id, i]));
+  const rankOf = (id: string | null) => (id == null ? Number.MAX_SAFE_INTEGER : (rank.get(id) ?? Number.MAX_SAFE_INTEGER - 1));
+  const progress = chapterProgress(words, today).sort((a, b) => rankOf(a.chapterId) - rankOf(b.chapterId));
 
   let note: string | null = null;
   if (todayCount === 0) note = stats.due > 0 && remaining === 0 ? t('homeLimitReached', { limit: ctx.settings.dailyLimit }) : t('homeNothing');

@@ -160,7 +160,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('span', { class: 'topbar__spacer' })),
+    h('header', { class: 'topbar' }, h('a', { class: 'topbar__link', href: '#/' }, `‹ ${t('navHome')}`), h('h1', null, t('listTitle')), h('a', { class: 'topbar__link', href: '#/chapters', 'data-testid': 'nav-chapters' }, t('navChapters'))),
     h('main', { class: 'content' }, flash ? h('p', { class: 'notice', role: 'status', 'data-testid': 'flash' }, flash) : null, filters, listEl),
     h(
       'footer',

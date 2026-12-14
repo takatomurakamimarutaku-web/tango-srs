@@ -189,3 +189,21 @@ input[type='date'].field__input { -webkit-appearance: none; appearance: none; te
 .field__input[aria-invalid='true'] { border-color: var(--ng); }
 .edit-info { margin-top: 20px; padding-top: 4px; padding-bottom: 4px; font-size: 0.875rem; }
 .btn--danger { margin-top: 20px; background: transparent; border-color: var(--ng); color: var(--ng); }
+
+/* 章の管理 */
+.btn--auto { width: auto; flex: 0 0 auto !important; }
+.chapter-admin .chapter-admin__row { padding: 4px 4px 4px 0; }
+.chapter-admin__main { display: flex; align-items: center; gap: 4px; }
+.chapter-admin__name {
+  flex: 1; min-width: 0; min-height: 44px; display: grid; gap: 2px; text-align: left;
+  padding: 6px 12px; border: 0; background: none; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent;
+}
+.chapter-admin__title { font-weight: 600; word-break: break-word; }
+.icon-btn {
+  width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--fg); font: inherit; font-size: 1.125rem; touch-action: manipulation;
+}
+.icon-btn:disabled { opacity: 0.3; }
+.chapter-admin__edit { display: grid; gap: 10px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); margin-top: 4px; }
+.chapter-admin__edit .btn--danger { margin-top: 0; }
+.notice[hidden] { display: none; }
