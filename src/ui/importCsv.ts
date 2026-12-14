@@ -1,5 +1,5 @@
 // CSV を取り込む画面(#/import)。形式を選ぶ → ファイルを選ぶ → 内容の確認 → 取り込む。
-// 形式は汎用CSV(表・裏・読み・章・メモ)と Notion の CSV。取り込み先は開いている単語帳。
+// 形式は Oboé標準CSV(以前の汎用CSVを含む)と Notion の CSV。取り込み先は開いている単語帳。
 import { GENERIC_TEMPLATE, decodeCsvBytes, planGenericImport } from '../core/genericCsv';
 import { hasChanges, planNotionImport, type CsvImportError, type CsvWarning, type ImportPlan } from '../core/notionCsv';
 import { t } from '../i18n';
@@ -39,6 +39,8 @@ function warningText(w: CsvWarning): string {
       return t('csvWarnLevel', { row: w.row, word: w.word, value: w.value });
     case 'date':
       return t('csvWarnDate', { row: w.row, word: w.word, column: w.column, value: w.value });
+    case 'value':
+      return t('csvWarnValue', { row: w.row, word: w.word, column: w.column, value: w.value });
   }
 }
 
@@ -56,6 +58,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
   };
 
   const update = h('input', { type: 'checkbox', id: 'csv-update', 'data-testid': 'csv-update' });
+  const progress = h('input', { type: 'checkbox', id: 'csv-progress', 'data-testid': 'csv-progress' });
   const preview = h('div', { class: 'csv-preview', 'data-testid': 'csv-preview' });
 
   const fileInput = h('input', { type: 'file', accept: '.csv,text/csv,text/comma-separated-values', hidden: true, 'data-testid': 'csv-file' });
@@ -85,7 +88,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
     const r =
       format === 'notion'
         ? planNotionImport(text, { words, chapters }, base)
-        : planGenericImport(text, { words, chapters }, base);
+        : planGenericImport(text, { words, chapters }, { ...base, updateProgress: progress.checked, today: ctx.today() });
     if (!r.ok) {
       say(errorText(r.error, format), true);
       return;
@@ -143,6 +146,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
     await draw();
   });
   update.addEventListener('change', () => void draw());
+  progress.addEventListener('change', () => void draw());
 
   // 形式ごとの説明
   const help = h('div', { class: 'csv-help' });
@@ -153,6 +157,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
         h('ol', { class: 'field__help muted csv-steps' }, h('li', null, t('csvStep1')), h('li', null, t('csvStep2')), h('li', null, t('csvStep3'))),
       );
       updateHelp.textContent = t('csvUpdateHelp');
+      progressRow.hidden = true;
     } else {
       help.replaceChildren(
         h('p', { class: 'field__help muted' }, t('csvGenericHelp')),
@@ -160,9 +165,16 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
         h('button', { class: 'btn', type: 'button', 'data-testid': 'csv-template', onclick: () => downloadText('oboe-template.csv', `\uFEFF${GENERIC_TEMPLATE}`, 'text/csv') }, t('csvTemplate')),
       );
       updateHelp.textContent = t('csvGenericUpdateHelp');
+      progressRow.hidden = false;
     }
   };
   const updateHelp = h('p', { class: 'field__help muted' });
+  const progressRow = h(
+    'div',
+    { 'data-testid': 'csv-progress-row' },
+    h('label', { class: 'check', for: 'csv-progress' }, progress, h('span', null, t('csvUpdateProgress'))),
+    h('p', { class: 'field__help muted' }, t('csvUpdateProgressHelp')),
+  );
   const formatSel = h('select', { id: 'csv-format', class: 'field__input', 'data-testid': 'csv-format' });
   formatSel.append(h('option', { value: 'generic' }, t('csvFormatGeneric')), h('option', { value: 'notion' }, t('csvFormatNotion')));
   formatSel.value = format;
@@ -188,6 +200,7 @@ export async function renderImportCsv(ctx: AppContext): Promise<void> {
         help,
         h('label', { class: 'check', for: 'csv-update' }, update, h('span', null, t('csvUpdateExisting'))),
         updateHelp,
+        progressRow,
         h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click(), 'data-testid': 'csv-pick' }, t('csvPick')),
         fileInput,
       ),
