@@ -635,7 +635,7 @@ select.chip--select {
 .result-session { text-align: center; }
 .mode-row { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
 .mode-row__note { text-align: center; }
-/* 辞書で調べる(v0.40): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
+/* 辞書で調べる(v0.41): 閉じた状態は1行。開くと語ごとにリンクのチップを折り返して並べる */
 .dict { margin-top: 12px; border-top: 1px solid var(--line); }
 .dict > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none; color: var(--primary-fg); font-size: 0.9375rem; -webkit-tap-highlight-color: transparent; }
 .dict > summary::-webkit-details-marker { display: none; }
