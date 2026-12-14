@@ -30,6 +30,7 @@
   --on-primary-soft: rgba(255, 255, 255, 0.86);
   --bar-bg: rgba(255, 255, 255, 0.9); /* 下のタブの地(少し透ける) */
   --shadow-hero: 0 10px 24px rgba(142, 53, 74, 0.26);
+  --shadow: 0 1px 2px rgba(142, 53, 74, 0.05), 0 8px 20px rgba(142, 53, 74, 0.08); /* 学習カード */
   color-scheme: light;
   --radius: 12px;
   --serif: 'Instrument Serif', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
@@ -65,6 +66,7 @@
   --warn-fg: #f0b45a;
   --bar-bg: rgba(19, 37, 74, 0.92);
   --shadow-hero: 0 10px 24px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 20px rgba(0, 0, 0, 0.22);
   --pattern-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='0' cy='0' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='0' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='0' cy='40' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='40' cy='40' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3Ccircle cx='20' cy='20' r='20' fill='none' stroke='rgba(111,183,196,0.07)' stroke-width='1.4'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
@@ -114,7 +116,9 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--muted); }
 .topbar__right { color: var(--muted); }
 .topbar__link:active, .link-btn:active { opacity: 0.55; }
 
-.content { flex: 1; padding: 16px; animation: view-in 0.18s ease-out; }
+.content { flex: 1; padding: 16px; }
+/* 画面を切り替えたときだけ短くフェードする(同じ画面の描き直しでは動かさない)。#app.view-enter は app.ts が付ける */
+.view-enter .content { animation: view-in 0.18s ease-out; }
 @keyframes view-in { from { opacity: 0.4; transform: translateY(4px); } }
 .actions {
   position: sticky; bottom: 0;
@@ -356,7 +360,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .result-score__sub { text-align: center; margin: 0 0 16px; }
 .result-skip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
-  .content { animation: none; }
+  .view-enter .content { animation: none; }
   .btn { transition: none; }
   .btn:active:not(:disabled) { transform: none; }
   .mascot__img { animation: none !important; }
@@ -486,3 +490,28 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .streak__icon { width: 16px; height: 16px; flex: none; fill: currentColor; opacity: 0.7; }
 .streak.is-today { color: var(--on-primary); }
 .streak.is-today .streak__icon { fill: var(--ring); opacity: 1; }
+
+/* ===== 学習画面(UIブラッシュアップ②)。docs/01 §10「画面の骨組み」 ===== */
+/* 進み具合の線: 上の帯の下の罫線に重ねる */
+.topbar { position: sticky; }
+.topbar__progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--line); }
+.topbar__progress-fill { height: 100%; background: var(--accent); border-radius: 0 2px 2px 0; transition: width 0.25s ease-out; }
+/* カード: 画面の高さを使い、見出し語を中央に置く。影はこのカードだけ */
+.study { display: flex; flex-direction: column; }
+.study > .study-card { flex: 1; min-height: 44vh; border-color: transparent; box-shadow: var(--shadow); padding: 16px 16px 18px; }
+.study-card > .card__word { margin: auto 0; padding: 20px 0 12px; font-size: 2.125rem; }
+.study-card > .card__word--fr { font-size: 2.375rem; }
+.study-card > .card__speak { margin-top: -8px; }
+.study-card > .hint { text-align: center; }
+/* 答えを見たあとは見出し語を上に詰め、採点の行が1画面に収まるようにする */
+.study-card:has(.answers) > .card__word { margin: 0; padding: 6px 0 4px; font-size: 1.875rem; }
+.study-card:has(.answers) > .card__word--fr { font-size: 2.125rem; }
+/* 採点: ○ × を大きくする(64×52px)。選ぶ前から ○ は主色、× は墨で見分けがつく */
+.study-card .grade { gap: 10px; padding-top: 14px; }
+.study-card .grade__btns { gap: 8px; }
+.study-card .btn--grade { width: 64px; min-height: 52px; font-size: 1.375rem; border-width: 1.5px; }
+.study-card .btn--grade.ok { color: var(--primary-fg); }
+.study-card .btn--grade.ok.is-on { color: var(--on-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .topbar__progress-fill { transition: none; }
+}
