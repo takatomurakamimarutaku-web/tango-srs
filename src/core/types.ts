@@ -73,6 +73,10 @@ export type StudyDirection = CardDirection | 'mixed';
 /** 回答の方法: self = 答えを見て自己採点、typed = 入力して自動判定(判定は手で直せる) */
 export type AnswerMode = 'self' | 'typed';
 
+/** 学習カードの見出し語と答えの文字の大きさ(v0.39.0 で追加) */
+export type TextSize = 'normal' | 'large' | 'xlarge';
+export const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'xlarge'];
+
 /** 画面の言語。保存するのは言語コードだけ(スキーマの変更は不要) */
 export type UiLang = 'ja' | 'fr' | 'en';
 export const UI_LANGS: readonly UiLang[] = ['ja', 'fr', 'en'];
@@ -101,6 +105,8 @@ export type Settings = {
   studyDirection: StudyDirection;
   /** 学習の長さ(今日の復習だけに使う)。'all' = 今日の対象を最後まで(今まで通り) */
   sessionLength: SessionLength;
+  /** 学習カードの見出し語と答えの文字の大きさ(v0.39.0 で追加。既定 'normal') */
+  textSize: TextSize;
 };
 
 export const DEFAULT_LEVELS: readonly number[] = [2, 4, 7, 10, 15];
@@ -124,4 +130,5 @@ export const DEFAULT_SETTINGS: Settings = {
   typedMask: true,
   studyDirection: 'jaFr',
   sessionLength: 'all',
+  textSize: 'normal',
 };

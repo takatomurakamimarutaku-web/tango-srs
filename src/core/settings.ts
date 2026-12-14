@@ -2,7 +2,7 @@
 import { isThemePref } from './theme';
 import { parseReminderTime } from './reminder';
 import { isSessionLength } from './sessionLength';
-import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection, UI_LANGS, type UiLang } from './types';
+import { DEFAULT_LEVELS, DEFAULT_SETTINGS, type FuriganaMode, type OnWrong, type Settings, type StudyDirection, TEXT_SIZES, type TextSize, UI_LANGS, type UiLang } from './types';
 
 export const DAILY_LIMIT_MIN = 1;
 export const DAILY_LIMIT_MAX = 200;
@@ -50,6 +50,10 @@ export function isStudyDirection(v: unknown): v is StudyDirection {
   return v === 'jaFr' || v === 'frJa' || v === 'mixed';
 }
 
+export function isTextSize(v: unknown): v is TextSize {
+  return typeof v === 'string' && (TEXT_SIZES as readonly string[]).includes(v);
+}
+
 function isLevels(v: unknown): v is number[] {
   return (
     Array.isArray(v) &&
@@ -84,6 +88,8 @@ export function normalizeSettings(raw: unknown): Settings {
     typedMask: typeof r.typedMask === 'boolean' ? r.typedMask : DEFAULT_SETTINGS.typedMask,
     studyDirection: isStudyDirection(r.studyDirection) ? r.studyDirection : DEFAULT_SETTINGS.studyDirection,
     sessionLength: isSessionLength(r.sessionLength) ? r.sessionLength : DEFAULT_SETTINGS.sessionLength,
+    // v0.39.0 で追加。無い古い設定・不正な値は 'normal'(schemaVersion は上げない)
+    textSize: isTextSize(r.textSize) ? r.textSize : DEFAULT_SETTINGS.textSize,
   };
 }
 
