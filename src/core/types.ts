@@ -50,6 +50,8 @@ export type ReviewLog = {
   masteredAfter: boolean;
   /** 出題方向。v0.15.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
+  /** 'mastered' = 習得済みの見直しでの採点(1日の上限に数えない)。通常の復習は項目なし */
+  mode?: 'mastered';
 };
 
 export type OnWrong = 'reset' | 'down';

@@ -1,6 +1,7 @@
 // アプリのデータの読み書き。
-import { isoToLocalYmd, type YMD } from '../core/date';
+import { type YMD } from '../core/date';
 import { defaultDeck, resolveActiveDeckId, sortDecks } from '../core/deck';
+import { countQuotaReviews } from '../core/srs';
 import { normalizeSettings } from '../core/settings';
 import { type Chapter, type Deck, type ReviewLog, type Settings, type Word } from '../core/types';
 import { ACTIVE_DECK_KEY, reqToPromise, txDone } from './idb';
@@ -76,11 +77,9 @@ export async function undoReview(db: IDBDatabase, before: Word, logId: string): 
   await txDone(tx);
 }
 
-/** 今日(端末のローカル日付)に採点した単語の数(同じ単語は1回と数える)。 */
+/** 1日の上限に数える、その日(端末のローカル日付)に採点した単語の数(同じ単語は1回。習得済みの見直しは除く)。 */
 export async function countReviewedOn(db: IDBDatabase, day: YMD): Promise<number> {
-  const logs = await getAll<ReviewLog>(db, 'reviewLogs');
-  const ids = new Set(logs.filter((l) => isoToLocalYmd(l.reviewedAt) === day).map((l) => l.wordId));
-  return ids.size;
+  return countQuotaReviews(await getAll<ReviewLog>(db, 'reviewLogs'), day);
 }
 
 export async function getWord(db: IDBDatabase, id: string): Promise<Word | undefined> {

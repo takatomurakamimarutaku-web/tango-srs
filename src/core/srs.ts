@@ -1,5 +1,5 @@
 // SRS(間隔反復)の学習ロジック。DOM に依存しない純粋関数のみ。
-import { addDays, compareYmd, diffDays, type YMD } from './date';
+import { addDays, compareYmd, diffDays, isoToLocalYmd, type YMD } from './date';
 import type { OnWrong, ReviewLog, Word } from './types';
 
 export type SrsOptions = {
@@ -127,8 +127,30 @@ export function applyMasteredReview(
       levelBefore: word.level,
       levelAfter: updated.level,
       masteredAfter: updated.mastered,
+      mode: 'mastered',
     },
   };
+}
+
+/**
+ * 1日の上限に数える「その日に採点した単語の数」(同じ単語は1回)。
+ * 習得済みの見直しの採点(mode='mastered')は自主的な追加学習なので数えない。
+ */
+export function countQuotaReviews(
+  logs: readonly Pick<ReviewLog, 'wordId' | 'reviewedAt' | 'mode'>[],
+  day: YMD,
+  dayOf: (iso: string) => YMD = isoToLocalYmd,
+): number {
+  const ids = new Set<string>();
+  for (const l of logs) if (l.mode !== 'mastered' && dayOf(l.reviewedAt) === day) ids.add(l.wordId);
+  return ids.size;
+}
+
+/** 習得済みの見直しで選べる語数: 10・20 のうち習得済みの数より少ないもの + 「すべて」(=習得済みの数)。 */
+export function masteredSessionSizes(masteredCount: number): number[] {
+  const n = Math.max(0, Math.floor(masteredCount));
+  if (n === 0) return [];
+  return [...[10, 20].filter((x) => x < n), n];
 }
 
 /** 出題対象か: mastered=false かつ nextDue ≦ 今日(nextDue が無い新規語も対象)。 */
