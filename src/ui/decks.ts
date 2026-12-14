@@ -188,7 +188,7 @@ export async function renderDecks(ctx: AppContext): Promise<void> {
       h('h2', null, t('decksAddTitle')),
       h(
         'section',
-        { class: 'card' },
+        { class: 'card deck-add' },
         addFields.el,
         h('button', { type: 'button', class: 'btn btn--primary', 'data-testid': 'deck-add', onclick: () => void add() }, t('decksAdd')),
       ),
