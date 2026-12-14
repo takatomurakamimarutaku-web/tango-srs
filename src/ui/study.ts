@@ -3,6 +3,7 @@
 // mode='weak'(#/study/weak)は苦手な単語の練習: 語数を選ぶ → 同じカードで採点(applyWeakPractice。練習のみで単語は変えない)
 // 出題方向(settings.studyDirection)が frJa のカードは、フランス語を見て日本語と読みを答える(採点の「意味」欄=日本語)
 // 入力式(settings.answerMode='typed')では「答えを見る」の代わりに読み・意味を入力して「答え合わせ」。判定は ○/× の初期値になり、手で直せる
+// 上の小さな切り替えで回答の方法を変えられる。答えを出す前のカードはすぐ切り替わり、答えを出した後は次のカードから(CardState.typed)
 // 「次へ」の後でも「↶ 取り消す」で直前の採点を取り消し、そのカードの採点画面に戻れる(何回でも1つずつ戻れる)
 // 答えを見た後の「次のレベル」で、自動のレベル変化の代わりに 1〜15 または習得済みを指定できる(採点と同じ1件の履歴に manualLevel=true で残す)
 import { applyAnswer, applyMasteredReview, dailyQuota, hasReading, isAnswerCorrect, manualLevels, maskHint, masteredSessionSizes, overrideLevel, selectDueWords, selectMasteredWords, type ManualTarget } from '../core/srs';
@@ -23,6 +24,7 @@ import { firstTime, mascotLine, updateMascot } from './mascot';
 import { speechText } from '../core/speech';
 import { speak, speakButton, stopSpeaking } from './speech';
 import { judgeMeaning, judgeReading, verdictToOk, type TypedVerdict } from '../core/typedAnswer';
+import { answerModeSwitch } from './answerMode';
 
 /** 1回の採点。取り消し用に、学習履歴の id と採点したときのカードの状態も持つ。 */
 type Result = { before: Word; after: Word; correct: boolean; logId: string; card: CardState };
@@ -40,6 +42,8 @@ type CardState = {
   meaningVerdict: TypedVerdict | null;
   /** 「次のレベル」で指定した値。null = 自動(○×の結果どおり) */
   manualLevel: ManualTarget | null;
+  /** 答えを出したときの回答の方法(true = 入力式)。出す前は null で、そのときの設定に従う */
+  typed: boolean | null;
 };
 
 const freshCard = (): CardState => ({
@@ -53,6 +57,7 @@ const freshCard = (): CardState => ({
   readingVerdict: null,
   meaningVerdict: null,
   manualLevel: null,
+  typed: null,
 });
 
 type Typed = { input: string; verdict: TypedVerdict };
@@ -375,7 +380,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const w = queue[index];
     const needReading = hasReading(w);
     const graded = card.meaningOk != null && (!needReading || card.readingOk != null);
-    const typedMode = ctx.settings.answerMode === 'typed';
+    // 答えを出した後は、出したときの方法のまま(切り替えは次のカードから)。出す前は今の設定に従う
+    const typedMode = card.typed ?? ctx.settings.answerMode === 'typed';
     const frJa = directions[index] === 'frJa';
 
     const autoSpeakAnswer = () => {
@@ -396,6 +402,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
         card.meaningOk = verdictToOk(card.meaningVerdict);
       }
       card.revealed = true;
+      card.typed = true;
       (document.activeElement as HTMLElement | null)?.blur?.();
       draw();
       autoSpeakAnswer();
@@ -501,6 +508,7 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             ? h('button', { class: 'btn btn--primary', type: 'button', onclick: check, 'data-testid': 'check' }, t('studyCheck'))
             : h('button', { class: 'btn btn--primary', type: 'button', onclick: () => {
                 card.revealed = true;
+                card.typed = false;
                 draw();
                 // タップの処理の中で読む(iPhone は操作なしの読み上げを止めるため)
                 autoSpeakAnswer();
@@ -515,8 +523,16 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const undoRow = prev
       ? h('div', { class: 'undo-row' }, h('span', { class: 'undo-row__word muted small' }, t('studyUndoPrev', { word: prev.before.word })), h('button', { class: 'btn', type: 'button', onclick: () => void undo(), 'data-testid': 'undo' }, t('studyUndo')))
       : null;
+    // 回答の方法の小さな切り替え。答えを出す前なら今のカードを描き直し、出した後なら「次のカードから」と添える
+    const pending = card.revealed && typedMode !== (ctx.settings.answerMode === 'typed');
+    const modeRow = h(
+      'div',
+      { class: 'mode-row' },
+      answerModeSwitch(ctx, 'compact', 'study-answer-mode', () => draw()),
+      pending ? h('span', { class: 'mode-row__note muted small', 'data-testid': 'answer-mode-next' }, t('studyAnswerModeNext')) : null,
+    );
     // 進み具合の線は採点し終えた枚数(今のカードは含めない)
-    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length }), index / queue.length), h('main', { class: 'content study' }, tip, undoRow, body), footer);
+    mount(ctx.root, header(t(isWeak ? 'studyProgressWeak' : isMastered ? 'studyProgressMastered' : 'studyProgress', { current: index + 1, total: queue.length }), index / queue.length), h('main', { class: 'content study' }, modeRow, tip, undoRow, body), footer);
   };
 
   draw();
