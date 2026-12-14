@@ -6,12 +6,12 @@ const v = (lang: string, name: string, localService = true, def = false): VoiceL
 describe('speechText', () => {
   const w = { word: '  小柄な\n男性 ', meaning: ' homme  petit ' };
   it('日本語は見出し語、フランス語は意味を読む(空白はまとめる)', () => {
-    expect(speechText(w, 'ja-JP')).toBe('小柄な 男性');
-    expect(speechText(w, 'fr-FR')).toBe('homme petit');
+    expect(speechText(w, 'front')).toBe('小柄な 男性');
+    expect(speechText(w, 'back')).toBe('homme petit');
   });
   it('空なら null', () => {
-    expect(speechText({ word: ' ', meaning: '' }, 'ja-JP')).toBeNull();
-    expect(speechText({ word: 'a', meaning: '  ' }, 'fr-FR')).toBeNull();
+    expect(speechText({ word: ' ', meaning: '' }, 'front')).toBeNull();
+    expect(speechText({ word: 'a', meaning: '  ' }, 'back')).toBeNull();
   });
 });
 

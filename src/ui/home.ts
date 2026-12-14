@@ -64,9 +64,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   const today = ctx.today();
   const flash = takeFlash();
   const [words, chapters, reviewedToday, logs, nudge] = await Promise.all([
-    getWords(ctx.db),
-    getChapters(ctx.db),
-    countReviewedOn(ctx.db, today),
+    getWords(ctx.db, ctx.deckId),
+    getChapters(ctx.db, ctx.deckId),
+    countReviewedOn(ctx.db, today, ctx.deckId),
+    // 連続学習日数は単語帳をまたいで数える(どの単語帳でも学習した日は続いている)
     getAll<ReviewLog>(ctx.db, 'reviewLogs'),
     // 書き出した・「あとで」を押したら、ホームを作り直して案内を消す
     backupNudgeCard(ctx, (message) => {
@@ -102,7 +103,13 @@ export async function renderHome(ctx: AppContext): Promise<void> {
 
   mount(
     ctx.root,
-    h('header', { class: 'topbar topbar--root' }, brandLogo()),
+    h(
+      'header',
+      { class: 'topbar topbar--root' },
+      brandLogo(),
+      // 開いている単語帳の名前。タップで単語帳の管理(切り替え・追加)へ
+      h('a', { class: 'deck-chip', href: '#/decks', 'aria-label': `${t('deckSwitch')}: ${ctx.deck.name}`, 'data-testid': 'deck-switch' }, h('span', { class: 'deck-chip__name' }, ctx.deck.name), h('span', { 'aria-hidden': 'true' }, '▾')),
+    ),
     h(
       'main',
       { class: 'content home' },

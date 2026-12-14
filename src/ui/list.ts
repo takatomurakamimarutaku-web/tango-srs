@@ -79,7 +79,7 @@ function parseLevel(v: string): LevelFilter {
 
 export async function renderList(ctx: AppContext): Promise<void> {
   const today = ctx.today();
-  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db), getChapters(ctx.db)]);
+  const [words, chaptersRaw] = await Promise.all([getWords(ctx.db, ctx.deckId), getChapters(ctx.db, ctx.deckId)]);
   const chapters: Chapter[] = sortChapters(chaptersRaw);
   const names = new Map(chapters.map((c) => [c.id, c.name]));
   const flash = takeFlashEntry();
@@ -95,7 +95,7 @@ export async function renderList(ctx: AppContext): Promise<void> {
     const shown = filterWords(words, chapters, query, today);
     countEl.textContent = t('listCount', { count: shown.length, total: words.length });
     clearBtn.hidden = !isQueryActive(query);
-    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.settings.furigana !== 'off')));
+    listEl.replaceChildren(...shown.map((w) => wordItem(w, today, ctx.deck.front === 'ja' && ctx.settings.furigana !== 'off')));
     if (shown.length === 0) listEl.appendChild(h('li', { class: 'muted center list-empty' }, t('listEmpty')));
   };
 

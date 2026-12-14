@@ -9,8 +9,9 @@ import { showFuriganaOnCard } from '../core/furigana';
 import { headwordContent } from './ruby';
 import type { CardDirection, Word } from '../core/types';
 import { directionsFor } from '../core/direction';
-import { t } from '../i18n';
-import { countReviewedOn, getAll, getChapters, getWords, saveReview, undoReview } from '../db/repo';
+import { langName, t } from '../i18n';
+import { speechTagOf } from '../core/deck';
+import { countReviewedOn, getChapters, getDeckLogs, getWords, saveReview, undoReview } from '../db/repo';
 import { applyWeakPractice, selectWeakWords, WEAK_GRADUATE_STREAK, weakPracticeWords } from '../core/weak';
 import type { ReviewLog } from '../core/types';
 import type { AppContext } from './app';
@@ -133,15 +134,21 @@ function mascotTip(...args: Parameters<typeof mascotLine>): HTMLElement {
 export type StudyMode = 'due' | 'mastered' | 'weak';
 
 export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Promise<void> {
+  // 単語帳の言語: 読み上げ・方向の表示・入力欄の言語に使う。ふりがなは表が日本語の単語帳だけ
+  const frontName = langName(ctx.deck.front);
+  const backName = langName(ctx.deck.back);
+  const frontTag = speechTagOf(ctx.deck.front);
+  const backTag = speechTagOf(ctx.deck.back);
+  const furiganaOk = ctx.deck.front === 'ja';
   const isMastered = mode === 'mastered';
   const isWeak = mode === 'weak';
   let showHintTip: boolean | null = null;
   const today = ctx.today();
   const [words, chapters, reviewedToday, initialLogs] = await Promise.all([
-    getWords(ctx.db),
-    getChapters(ctx.db),
-    countReviewedOn(ctx.db, today),
-    isWeak ? getAll<ReviewLog>(ctx.db, 'reviewLogs') : Promise.resolve([] as ReviewLog[]),
+    getWords(ctx.db, ctx.deckId),
+    getChapters(ctx.db, ctx.deckId),
+    countReviewedOn(ctx.db, today, ctx.deckId),
+    isWeak ? getDeckLogs(ctx.db, ctx.deckId) : Promise.resolve([] as ReviewLog[]),
   ]);
   const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
   // 苦手な単語の練習: 結果で「苦手から外れた数」を出すため、この回の採点も履歴に足していく
@@ -365,8 +372,8 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
     const frJa = directions[index] === 'frJa';
 
     const autoSpeakAnswer = () => {
-      const fr = speechText(w, 'fr-FR');
-      if (ctx.settings.autoSpeak && fr) speak(fr, 'fr-FR');
+      const back = speechText(w, 'back');
+      if (ctx.settings.autoSpeak && back) speak(back, backTag);
     };
     const check = () => {
       if (card.revealed) return;
@@ -394,9 +401,9 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             'div',
             { class: 'typed-form' },
             needReading
-              ? typedField('typed-reading', t('studyTypeReading'), t('studyTypeReadingPh'), card.readingInput, 'ja', frJa ? 'done' : 'next', (v) => { card.readingInput = v; }, frJa ? check : () => document.getElementById('typed-meaning')?.focus())
+              ? typedField('typed-reading', t('studyTypeReading'), t('studyTypeReadingPh'), card.readingInput, ctx.deck.front, frJa ? 'done' : 'next', (v) => { card.readingInput = v; }, frJa ? check : () => document.getElementById('typed-meaning')?.focus())
               : null,
-            frJa ? (needReading ? null : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))) : typedField('typed-meaning', t('studyTypeMeaning'), t('studyTypeMeaningPh'), card.meaningInput, 'fr', 'done', (v) => { card.meaningInput = v; }, check),
+            frJa ? (needReading ? null : h('p', { class: 'muted small' }, t('studyTypedFrJaNoReading'))) : typedField('typed-meaning', t('studyTypeMeaning'), t('studyTypeMeaningPh'), card.meaningInput, ctx.deck.back, 'done', (v) => { card.meaningInput = v; }, check),
           )
         : null;
 
@@ -411,17 +418,17 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
         'div',
         { class: 'card__chapter muted' },
         h('span', null, w.chapterId ? (chapterName.get(w.chapterId) ?? '') : ''),
-        h('span', { class: 'card__dir', 'data-testid': 'card-direction' }, frJa ? t('dirFrJa') : t('dirJaFr')),
+        h('span', { class: 'card__dir', 'data-testid': 'card-direction' }, frJa ? t('dirPair', { from: backName, to: frontName }) : t('dirPair', { from: frontName, to: backName })),
       ),
-      frJa ? frHeadword(w) : headword(w, showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
+      frJa ? frHeadword(w) : headword(w, furiganaOk && showFuriganaOnCard(ctx.settings.furigana, card.revealed)),
       // 日本語→フランス語: 見出し語の読み上げは読みの答えになるので、答えを見たあとだけ出す
       // フランス語→日本語: 見出しのフランス語はいつでも読み上げてよい(答えは分からない)
-      frJa ? speakRow(speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr')) : card.revealed ? speakRow(speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')) : null,
+      frJa ? speakRow(speakButton(speechText(w, 'back'), backTag, backName, 'speak-back')) : card.revealed ? speakRow(speakButton(speechText(w, 'front'), frontTag, frontName, 'speak-front')) : null,
       card.hint && !card.revealed
         ? h(
             'div',
             { class: 'hint', 'data-testid': 'hint' },
-            frJa ? h('div', null, h('span', { class: 'muted' }, `${t('studyJapanese')}: `), maskHint(w.word)) : null,
+            frJa ? h('div', null, h('span', { class: 'muted' }, `${frontName}: `), maskHint(w.word)) : null,
             needReading ? h('div', null, h('span', { class: 'muted' }, `${t('studyHintReading')}: `), maskHint(w.reading)) : null,
             frJa ? null : h('div', null, h('span', { class: 'muted' }, `${t('studyHintMeaning')}: `), maskHint(w.meaning)),
           )
@@ -432,12 +439,12 @@ export async function renderStudy(ctx: AppContext, mode: StudyMode = 'due'): Pro
             { class: 'answers' },
             frJa
               ? [
-                  gradeRow(t('studyJapanese'), headwordContent(w, ctx.settings.furigana !== 'off', 'card__focus-alt'), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'ja-JP'), 'ja-JP', 'speak-ja')),
+                  gradeRow(frontName, headwordContent(w, furiganaOk && ctx.settings.furigana !== 'off', 'card__focus-alt'), card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--ja', speakButton(speechText(w, 'front'), frontTag, frontName, 'speak-front')),
                   readingRow,
                 ]
               : [
                   readingRow,
-                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'fr-FR'), 'fr-FR', 'speak-fr'), typedOf(card.meaningInput, card.meaningVerdict)),
+                  gradeRow(t('studyMeaning'), w.meaning, card.meaningOk, (v) => { card.meaningOk = v; draw(); }, 'grade-meaning', 'grade__answer--fr', speakButton(speechText(w, 'back'), backTag, backName, 'speak-back'), typedOf(card.meaningInput, card.meaningVerdict)),
                 ],
             typedMode ? h('p', { class: 'muted small' }, t('studyTypedFixHint')) : null,
           )

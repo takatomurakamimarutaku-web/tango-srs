@@ -11,8 +11,8 @@ const ERR = { nameRequired: 'chaptersErrRequired', nameDuplicate: 'chaptersErrDu
 const errText = (e: ChapterNameError | null) => (e ? t(ERR[e]) : '');
 
 export async function renderChapters(ctx: AppContext): Promise<void> {
-  let chapters: Chapter[] = sortChapters(await getChapters(ctx.db));
-  let words: Word[] = await getWords(ctx.db);
+  let chapters: Chapter[] = sortChapters(await getChapters(ctx.db, ctx.deckId));
+  let words: Word[] = await getWords(ctx.db, ctx.deckId);
   let editingId: string | null = null;
   let busy = false;
 
