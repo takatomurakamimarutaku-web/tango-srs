@@ -5,6 +5,7 @@ import { getAll, getChapters, getWords, countTodayOn } from '../db/repo';
 import { homeMascot, streakStatus, todayGoal, type StreakStatus } from '../core/dailyGoal';
 import type { ReviewLog } from '../core/types';
 import { weakPracticeWords } from '../core/weak';
+import { todayAgainWords } from '../core/again';
 import type { AppContext } from './app';
 import { brandLogo } from './brand';
 import { firstTime, mascotLine } from './mascot';
@@ -101,6 +102,8 @@ export async function renderHome(ctx: AppContext): Promise<void> {
   ]);
   const stats = computeStats(words, today);
   const weakCount = weakPracticeWords(logs, words).length;
+  // 今日の単語をもう一度(今日の分が出せなくなったら、開始ボタンの代わりに出す)。履歴は全単語帳なので、この単語帳の単語だけが対象になる
+  const againCount = todayAgainWords(logs, words, today).all.length;
   const reviewedToday = counts.reviewed;
   const quota = dailyQuota(ctx.settings, counts);
   const todayCount = countTodayQuestions(words, today, quota);
@@ -190,7 +193,10 @@ export async function renderHome(ctx: AppContext): Promise<void> {
         ),
         // 主役は開始ボタン。その下に、回答の方法(○×/入力)と学習の長さ(すべて/10語/20語/5分/10分)の小さな切り替えを1行で置く
         // どちらもタップですぐ保存し、設定画面の同じ項目と同じ値(幅が足りない言語では2行に折り返す)
-        h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
+        // 今日の分が終わって出題できないときは、今日採点した単語をもう一度練習するボタンにする(§6 2g)
+        todayCount === 0 && againCount > 0
+          ? h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-again', onclick: () => ctx.navigate('#/study/again') }, t('homeAgain', { count: againCount }))
+          : h('button', { class: 'btn btn--hero', type: 'button', 'data-testid': 'home-start', disabled: todayCount === 0, onclick: () => ctx.navigate('#/study') }, startLabel),
         note ? h('p', { class: 'hero__note', 'data-testid': 'home-note' }, note) : null,
         h('div', { class: 'hero__opts' }, answerModeSwitch(ctx, 'mini', 'home-answer-mode'), sessionLengthSwitch(ctx, 'home-session-length')),
       ),

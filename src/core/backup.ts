@@ -127,7 +127,7 @@ function validLog(l: unknown): l is ReviewLog {
     isNumOrNull(l.levelAfter) &&
     typeof l.masteredAfter === 'boolean' &&
     optional(l.direction, (x) => x === 'jaFr' || x === 'frJa') &&
-    optional(l.mode, (x) => x === 'mastered' || x === 'weak')
+    optional(l.mode, (x) => x === 'mastered' || x === 'weak' || x === 'again')
   );
 }
 

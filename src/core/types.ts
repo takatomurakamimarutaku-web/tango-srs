@@ -53,10 +53,11 @@ export type ReviewLog = {
   /** 出題方向。v0.15.0 より前の履歴には無い(= 'jaFr') */
   direction?: CardDirection;
   /**
-   * 'mastered' = 習得済みの見直しでの採点、'weak' = 苦手な単語の練習での採点(どちらも1日の上限に数えない)。
+   * 'mastered' = 習得済みの見直しでの採点、'weak' = 苦手な単語の練習での採点、
+   * 'again' = 今日の単語をもう一度(繰り返し練習、v0.50.0)での採点(どれも1日の上限に数えない)。
    * 通常の復習は項目なし
    */
-  mode?: 'mastered' | 'weak';
+  mode?: 'mastered' | 'weak' | 'again';
   /** true = 学習画面で「次のレベル」を指定して、自動のレベル変化を上書きした採点(levelAfter は指定した値) */
   manualLevel?: true;
 };
