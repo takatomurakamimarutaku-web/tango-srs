@@ -370,6 +370,7 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 /* 結果発表: 正解数はポンと出す */
 .result-reveal { opacity: 0; transform: scale(0.85); transition: opacity 0.35s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .result-reveal.is-on { opacity: 1; transform: none; }
+.result-reveal:not(.is-on) { pointer-events: none; }
 .result-score { text-align: center; font-family: var(--serif); font-size: 3.25rem; line-height: 1; margin: 0 0 4px; }
 .result-score__sub { text-align: center; margin: 0 0 16px; }
 .result-skip { cursor: pointer; }
@@ -443,6 +444,13 @@ input[type='time'].field__input { -webkit-appearance: none; appearance: none; te
 .stats--3 .stat { padding: 10px 12px; }
 .stats--3 .stat__value { font-size: 1.875rem; }
 .stats--3 .stat__label { font-size: 0.8125rem; }
+.stats--2 { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stats--2 .stat { padding: 10px 12px; }
+.stats--2 .stat__value { font-size: 1.875rem; }
+.stats--2 .stat__label { font-size: 0.8125rem; }
+/* 結果画面の「もう一回くり返す?」 */
+.again { margin-top: 20px; }
+.again h2 { margin-top: 0; }
 /* まとまった行(1つの箱に罫線で区切る) */
 .group { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 14px; gap: 0; }
 .group > li { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0; }

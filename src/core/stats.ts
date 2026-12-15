@@ -101,7 +101,8 @@ export function weakWords(logs: readonly ReviewLog[], words: readonly Word[], li
   const byId = new Map(words.map((w) => [w.id, w]));
   const tally = new Map<string, { wrong: number; reviews: number }>();
   for (const l of logs) {
-    if (!byId.has(l.wordId)) continue;
+    // 「今日の単語をもう一度」の採点は数えない(苦手な単語の練習の対象 weakPracticeWords とそろえる)
+    if (!byId.has(l.wordId) || l.mode === 'again') continue;
     const e = tally.get(l.wordId) ?? { wrong: 0, reviews: 0 };
     e.reviews++;
     if (!isLogCorrect(l)) e.wrong++;

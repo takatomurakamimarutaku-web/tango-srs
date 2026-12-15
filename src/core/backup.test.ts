@@ -68,6 +68,8 @@ describe('buildBackup / parseBackup', () => {
     expect(r.ok && r.data.reviewLogs[0].mode).toBe('mastered');
     const w = parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'weak' }] }));
     expect(w.ok && w.data.reviewLogs[0].mode).toBe('weak');
+    const a = parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'again' }] }));
+    expect(a.ok && a.data.reviewLogs[0].mode).toBe('again');
     expect(parseBackup(text({ ...f, reviewLogs: [{ ...data.reviewLogs[0], mode: 'x' }] }))).toEqual({ ok: false, error: { code: 'invalid', where: 'reviewLogs[0]' } });
   });
   it('単語帳の目標日(任意項目)を往復で保ち、日付でない値は受け付けない', () => {

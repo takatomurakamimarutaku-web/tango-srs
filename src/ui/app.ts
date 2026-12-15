@@ -21,7 +21,7 @@ import { applyTheme } from './theme';
 import { applyTextSize } from './textSize';
 import { renderSettings } from './settings';
 import { renderStats } from './stats';
-import { renderStudy } from './study';
+import { againVariantOf, renderStudy } from './study';
 import { renderPace } from './pace';
 import { installBadgeUpdater, updateBadge } from './reminder';
 import { requestPersistentStorage } from './storage';
@@ -90,6 +90,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
         ? renderStudy(ctx, 'mastered')
       : route.startsWith('#/study/weak')
         ? renderStudy(ctx, 'weak')
+      : route.startsWith('#/study/again')
+        ? renderStudy(ctx, 'again', againVariantOf(route))
       : route.startsWith('#/study')
       ? renderStudy(ctx)
       : route.startsWith('#/stats')
